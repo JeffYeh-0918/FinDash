@@ -59,9 +59,9 @@ export const useMotion = (ctx) => {
             if (nv) { const box = nv.parentElement, kids = [].filter.call(box.children, el => el.classList.contains('fd-nav-item')); const ind = box.querySelector('.fd-nav-ind'); setDir(box, ind ? parseFloat(ind.style.getPropertyValue('--ni')) : NaN, kids.indexOf(nv), 'd', 'u'); }
         }, true);   // capture：不被其他元件的 @click.stop 擋掉
     }
-    const { selectedYear, selectedMonth, cardOffset } = ctx;
-    watch(() => [selectedYear.value, selectedMonth.value], () => replayIn('[data-fd-refresh~="month"]'));
+    const { selectedYear, selectedMonth } = ctx;
+    // 月份切換：往較新的月份＝內容向左滑（新內容從右邊進來），往較早的月份＝向右滑
+    watch(() => Number(selectedYear.value) * 12 + Number(selectedMonth.value), (n, o) => replayIn('[data-fd-refresh~="month"]', n > o ? 'r' : 'l'));
     // 信用卡「更早一期」＝內容從左邊滑入、「較新一期」＝從右邊滑入
-    watch(cardOffset, (n, o) => replayIn('[data-fd-refresh~="card"]', n > o ? 'l' : 'r'));
     return {};
 };

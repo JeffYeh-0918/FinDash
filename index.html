@@ -34,12 +34,13 @@
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=1",
     "./js/features/expenses.js": "./js/features/expenses.js?v=5",
     "./js/features/stocks.js": "./js/features/stocks.js?v=6",
-    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=8",
+    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=9",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=7",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=5",
-    "./js/features/nav.js": "./js/features/nav.js?v=1",
-    "./js/features/motion.js": "./js/features/motion.js?v=6",
-    "./js/features/theme.js": "./js/features/theme.js?v=3",
+    "./js/features/nav.js": "./js/features/nav.js?v=2",
+    "./js/features/motion.js": "./js/features/motion.js?v=7",
+    "./js/features/theme.js": "./js/features/theme.js?v=4",
+    "./js/features/fd-select.js": "./js/features/fd-select.js?v=1",
     "./js/logic/nav.js": "./js/logic/nav.js?v=1",
     "./js/logic/money.js": "./js/logic/money.js?v=2",
     "./js/logic/pl.js": "./js/logic/pl.js?v=1"
@@ -50,7 +51,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=30">
+    <link rel="stylesheet" href="css/app.css?v=32">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -83,11 +84,11 @@
         <span class="fd-label fd-logo-text">FinDash<small>智慧資產管理</small></span>
     </div>
     <nav class="fd-nav" :data-tab="activeTab" aria-label="分頁">
-        <span class="fd-nav-ind" aria-hidden="true" :style="{ '--ni': activeTabIndex }"></span>
-        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'expenses' }" :aria-current="activeTab === 'expenses' ? 'page' : null" title="日常收支" @click="setTab('expenses')"><i data-lucide="receipt" class="w-5 h-5"></i><span class="fd-label">日常收支</span></button>
-        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'investments' }" :aria-current="activeTab === 'investments' ? 'page' : null" title="ETF 與股票" @click="setTab('investments')"><i data-lucide="line-chart" class="w-5 h-5"></i><span class="fd-label">ETF 與股票</span></button>
-        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'monthly' }" :aria-current="activeTab === 'monthly' ? 'page' : null" title="月收支表" @click="setTab('monthly')"><i data-lucide="table" class="w-5 h-5"></i><span class="fd-label">月收支表</span></button>
-        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'cards' }" :aria-current="activeTab === 'cards' ? 'page' : null" title="信用卡" @click="setTab('cards')"><i data-lucide="credit-card" class="w-5 h-5"></i><span class="fd-label">信用卡</span></button>
+        <span class="fd-nav-ind" aria-hidden="true" :style="{ '--ni': navVisual }"></span>
+        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'expenses' }" :aria-current="activeTab === 'expenses' ? 'page' : null" title="日常收支" @click="navGo('expenses')"><i data-lucide="receipt" class="w-5 h-5"></i><span class="fd-label">日常收支</span></button>
+        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'investments' }" :aria-current="activeTab === 'investments' ? 'page' : null" title="ETF 與股票" @click="navGo('investments')"><i data-lucide="line-chart" class="w-5 h-5"></i><span class="fd-label">ETF 與股票</span></button>
+        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'monthly' }" :aria-current="activeTab === 'monthly' ? 'page' : null" title="月收支表" @click="navGo('monthly')"><i data-lucide="table" class="w-5 h-5"></i><span class="fd-label">月收支表</span></button>
+        <button type="button" class="fd-nav-item" :class="{ 'is-active': activeTab === 'cards' }" :aria-current="activeTab === 'cards' ? 'page' : null" title="信用卡" @click="navGo('cards')"><i data-lucide="credit-card" class="w-5 h-5"></i><span class="fd-label">信用卡</span></button>
     </nav>
     <div class="fd-side-scroll">
         <button type="button" class="fd-nav-item fd-tools-btn" title="工具與設定" aria-label="工具與設定" aria-haspopup="true" :aria-expanded="activeDropdown === 'tools'" @click.stop="toggleDropdown('tools')"><i data-lucide="settings" class="w-5 h-5"></i></button>
@@ -99,7 +100,7 @@
 <button type="button" class="fd-tool" @click="openCategorySettings('map')"><i data-lucide="list-tree" class="w-4 h-4 text-teal-300"></i><span>類別與項目</span><span v-if="mismatchTotal" class="fd-badge">{{ mismatchTotal }}</span></button>
 <button type="button" class="fd-tool" @click="openPaymentSettings('methods')"><i data-lucide="credit-card" class="w-4 h-4 text-amber-300"></i><span>付款與帳單</span></button>
 <div class="fd-group">外觀</div>
-<button type="button" class="fd-theme-switch" role="switch" :aria-checked="themeResolved === 'dark'" :aria-label="themeResolved === 'dark' ? '目前是深色模式，點一下切換為亮色' : '目前是亮色模式，點一下切換為深色'" @click.stop="onThemeClick($event)">
+<button type="button" class="fd-theme-switch" role="switch" :aria-checked="themeKnob === 'dark'" :aria-label="themeResolved === 'dark' ? '目前是深色模式，點一下切換為亮色' : '目前是亮色模式，點一下切換為深色'" @click.stop="onThemeClick($event)">
 <span class="fd-theme-lead" aria-hidden="true">
 <svg v-if="themeResolved === 'dark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
 <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -646,15 +647,15 @@
                         <p class="text-xs text-slate-400">依各卡結帳日推算帳期，金額為該帳期內「金額」欄的合計（記在「已付金額」欄的儲值／預付消費不重複計算）</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button @click="cardOffset++" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">◀ 更早一期</button>
-                        <button @click="cardOffset = Math.max(0, cardOffset - 1)" :disabled="cardOffset === 0" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40">較新一期 ▶</button>
+                        <button @click="goCardOlder()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">◀ 更早一期</button>
+                        <button @click="goCardNewer()" :disabled="cardOffset === 0" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40">較新一期 ▶</button>
                         <button @click="openPaymentSettings('methods')" class="px-3 py-1.5 rounded-lg text-xs bg-sky-700 hover:bg-sky-600 text-white">信用卡設定</button>
                     </div>
                 </div>
                 <div v-if="cardStatements.length === 0" class="glass-card rounded-2xl p-6 text-sm text-slate-400">
                     尚未設定信用卡。請按右上角「信用卡設定」，勾選屬於信用卡的付款方式並填入每月結帳日。
                 </div>
-                <div v-for="card in cardStatements" :key="card.name" class="glass-card rounded-2xl p-5 space-y-4" data-fd-refresh="card">
+                <div class="fd-cs-box" :data-slide="cardSlide"><Transition name="fd-cs" mode="out-in"><div :key="cardOffset" class="space-y-6"><div v-for="card in cardStatements" :key="card.name" class="glass-card rounded-2xl p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-base font-bold text-slate-100">{{ card.name }}</h3>
                         <span class="text-xs text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">每月 {{ card.closingDay }} 日結帳</span>
@@ -669,7 +670,7 @@
                             <div class="fd-meta text-xs text-slate-400 mt-1"><span>{{ p.start }} ～ {{ p.end }}</span><span>{{ p.count }} 筆</span><span>點擊看明細</span></div>
                         </button>
                     </div>
-                </div>
+                </div></div></Transition></div>
             </div>
 
             <div v-show="activeTab === 'investments'" data-fd-tab="investments" class="space-y-6">
@@ -882,12 +883,12 @@
 
 <!-- 手機／平板：底部導覽列（中央「＋」＝新增；工具與設定在右上角「⋯」） -->
 <nav class="fd-bottom" :data-tab="activeTab" aria-label="主要導覽">
-    <span class="fd-bn-ind" aria-hidden="true" :style="{ '--bn-i': activeTabIndex < 2 ? activeTabIndex : activeTabIndex + 1 }"></span>
-    <button type="button" class="fd-bn-item" data-tab="expenses" :class="{ 'is-active': activeTab === 'expenses' }" :aria-current="activeTab === 'expenses' ? 'page' : null" @click="setTab('expenses')"><span class="fd-bn-pill"><i data-lucide="receipt" class="w-5 h-5"></i></span>日常收支</button>
-    <button type="button" class="fd-bn-item" data-tab="investments" :class="{ 'is-active': activeTab === 'investments' }" :aria-current="activeTab === 'investments' ? 'page' : null" @click="setTab('investments')"><span class="fd-bn-pill"><i data-lucide="line-chart" class="w-5 h-5"></i></span>ETF 股票</button>
+    <span class="fd-bn-ind" aria-hidden="true" :style="{ '--bn-i': navVisual < 2 ? navVisual : navVisual + 1 }"></span>
+    <button type="button" class="fd-bn-item" data-tab="expenses" :class="{ 'is-active': activeTab === 'expenses' }" :aria-current="activeTab === 'expenses' ? 'page' : null" @click="navGo('expenses')"><span class="fd-bn-pill"><i data-lucide="receipt" class="w-5 h-5"></i></span>日常收支</button>
+    <button type="button" class="fd-bn-item" data-tab="investments" :class="{ 'is-active': activeTab === 'investments' }" :aria-current="activeTab === 'investments' ? 'page' : null" @click="navGo('investments')"><span class="fd-bn-pill"><i data-lucide="line-chart" class="w-5 h-5"></i></span>ETF 股票</button>
     <button type="button" class="fd-bn-item fd-bn-plus" :class="{ 'is-open': activeDropdown === 'add' }" aria-label="新增紀錄" aria-haspopup="true" :aria-expanded="activeDropdown === 'add'" @click.stop="toggleDropdown('add')"><span class="fd-bn-pill"><i data-lucide="plus" class="w-6 h-6"></i></span>新增</button>
-    <button type="button" class="fd-bn-item" data-tab="monthly" :class="{ 'is-active': activeTab === 'monthly' }" :aria-current="activeTab === 'monthly' ? 'page' : null" @click="setTab('monthly')"><span class="fd-bn-pill"><i data-lucide="table" class="w-5 h-5"></i></span>月收支</button>
-    <button type="button" class="fd-bn-item" data-tab="cards" :class="{ 'is-active': activeTab === 'cards' }" :aria-current="activeTab === 'cards' ? 'page' : null" @click="setTab('cards')"><span class="fd-bn-pill"><i data-lucide="credit-card" class="w-5 h-5"></i></span>信用卡</button>
+    <button type="button" class="fd-bn-item" data-tab="monthly" :class="{ 'is-active': activeTab === 'monthly' }" :aria-current="activeTab === 'monthly' ? 'page' : null" @click="navGo('monthly')"><span class="fd-bn-pill"><i data-lucide="table" class="w-5 h-5"></i></span>月收支</button>
+    <button type="button" class="fd-bn-item" data-tab="cards" :class="{ 'is-active': activeTab === 'cards' }" :aria-current="activeTab === 'cards' ? 'page' : null" @click="navGo('cards')"><span class="fd-bn-pill"><i data-lucide="credit-card" class="w-5 h-5"></i></span>信用卡</button>
     <div class="fd-fan" :class="{ 'is-open': activeDropdown === 'add' }" role="menu" aria-label="新增" @click.stop>
         <button type="button" class="fd-fan-item fd-fan-k" role="menuitem" @click="closeAllDropdowns(); openStockModal()"><span class="fd-fan-ic"><i data-lucide="trending-up" class="w-6 h-6"></i></span><span class="fd-fan-lb">記股票</span></button>
         <button type="button" class="fd-fan-item fd-fan-e" role="menuitem" @click="closeAllDropdowns(); openExpenseModal()"><span class="fd-fan-ic"><i data-lucide="plus" class="w-6 h-6"></i></span><span class="fd-fan-lb">記收支</span></button>
@@ -913,7 +914,7 @@
 <button type="button" class="fd-tool" @click="openCategorySettings('map')"><i data-lucide="list-tree" class="w-4 h-4 text-teal-300"></i><span>類別與項目</span><span v-if="mismatchTotal" class="fd-badge">{{ mismatchTotal }}</span></button>
 <button type="button" class="fd-tool" @click="openPaymentSettings('methods')"><i data-lucide="credit-card" class="w-4 h-4 text-amber-300"></i><span>付款與帳單</span></button>
 <div class="fd-group">外觀</div>
-<button type="button" class="fd-theme-switch" role="switch" :aria-checked="themeResolved === 'dark'" :aria-label="themeResolved === 'dark' ? '目前是深色模式，點一下切換為亮色' : '目前是亮色模式，點一下切換為深色'" @click.stop="onThemeClick($event)">
+<button type="button" class="fd-theme-switch" role="switch" :aria-checked="themeKnob === 'dark'" :aria-label="themeResolved === 'dark' ? '目前是深色模式，點一下切換為亮色' : '目前是亮色模式，點一下切換為深色'" @click.stop="onThemeClick($event)">
 <span class="fd-theme-lead" aria-hidden="true">
 <svg v-if="themeResolved === 'dark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
 <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -1062,7 +1063,7 @@
                             <span class="text-slate-400">{{ g.count }} 筆</span>
                             <span class="ml-auto flex items-center gap-2">
                                 <span class="text-slate-400">改成</span>
-                                <select :value="getFixTarget(g)" @change="fixTarget[g.key] = $event.target.value" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200">
+                                <select :value="getFixTarget(g)" @change="fixTarget[g.key] = $event.target.value" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
                                     <option value="">（請選擇類別）</option>
                                     <option v-for="c in catMapKeys" :key="c" :value="c">{{ c }}</option>
                                 </select>
@@ -1088,7 +1089,7 @@
                         </div>
                         <label class="flex items-center gap-2 text-xs text-slate-300">
                             <span>屬性</span>
-                            <select :value="categoryKind(cat)" @change="setCategoryKind(cat, $event.target.value)" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200">
+                            <select :value="categoryKind(cat)" @change="setCategoryKind(cat, $event.target.value)" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
                                 <option value="normal">一般消費</option>
                                 <option value="noncons">不算消費</option>
                                 <option value="pass">代墊</option>
@@ -1203,10 +1204,10 @@
                     <h4 class="text-sm font-semibold text-slate-200">儲值事件（先出錢、之後才分項使用）</h4>
                     <p class="text-xs text-slate-400">符合「類別＋項目」的支出會從項目圖排除（避免和之後的分項使用重複），但仍計入付款方式統計與月收支表。目前符合 {{ fundingMatchCount }} 筆。</p>
                     <div v-for="(r, i) in appSettings.fundingRules" :key="i" class="flex items-center gap-2">
-                        <select v-model="r.category" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+                        <select v-model="r.category" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200" v-fd-select>
                             <option v-for="c in categoriesList" :key="c" :value="c">{{ c }}</option>
                         </select>
-                        <select v-model="r.item" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+                        <select v-model="r.item" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200" v-fd-select>
                             <option v-for="it in itemsList" :key="it" :value="it">{{ it }}</option>
                         </select>
                         <button @click="removeFundingRule(i)" class="text-rose-400 hover:text-rose-300 text-xs px-2">刪除</button>
@@ -1450,7 +1451,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-slate-400 mb-1">類型</label>
-                            <select v-model="expenseForm.type" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                            <select v-model="expenseForm.type" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option value="支出">支出 (-)</option>
                                 <option value="收入">收入 (+)</option>
                             </select>
@@ -1469,7 +1470,7 @@
                                     <button type="button" @click="promptAddOption('category')" class="text-xs text-emerald-400 hover:underline">+ 新增</button>
                                 </span>
                             </div>
-                            <select v-model="expenseForm.category" @change="onCategoryChange" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                            <select v-model="expenseForm.category" @change="onCategoryChange" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-for="cat in formCategories" :key="cat" :value="cat">{{ cat }}</option>
                             </select>
                         </div>
@@ -1478,7 +1479,7 @@
                                 <label class="block text-slate-400">項目</label>
                                 <button type="button" @click="promptAddOption('item')" class="text-xs text-emerald-400 hover:underline">+ 新增</button>
                             </div>
-                            <select v-model="expenseForm.item" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                            <select v-model="expenseForm.item" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-if="formItems.legacy" :value="formItems.legacy">{{ formItems.legacy }}（不在此類別設定內）</option>
                                 <option v-for="it in formItems.list" :key="it" :value="it">{{ it }}</option>
                             </select>
@@ -1507,7 +1508,7 @@
                             <label class="block text-slate-400">付款方式</label>
                             <button type="button" @click="promptAddOption('payment')" class="text-xs text-emerald-400 hover:underline">+ 新增</button>
                         </div>
-                        <select v-model="expenseForm.paymentMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                        <select v-model="expenseForm.paymentMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                             <option v-for="pm in paymentMethodsList" :key="pm" :value="pm">{{ pm }}</option>
                         </select>
                     </div>
@@ -1543,7 +1544,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-slate-400 mb-1">交易類型</label>
-                            <select v-model="stockForm.action" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                            <select v-model="stockForm.action" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option value="買進">買進 (Buy)</option>
                                 <option value="賣出">賣出 (Sell)</option>
                             </select>
@@ -1585,7 +1586,7 @@
                     </div>
                     <div>
                         <label class="block text-slate-400 mb-1">付款方式／帳戶（會寫入自動產生的收支）</label>
-                        <select v-model="stockForm.payMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                        <select v-model="stockForm.payMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                                         <option v-for="pm in paymentMethodsList" :key="pm" :value="pm">{{ pm }}</option>
                         </select>
                         <p class="text-xs text-slate-400 mt-1">儲存後會自動新增一筆收支：{{ stockForm.action === '賣出' ? '收入／ETF賣出' : '支出／ETF投資' }}，類別「投資儲蓄」。</p>
@@ -1706,6 +1707,7 @@
         import { useNav } from './js/features/nav.js';
         import { useMotion, FdNum } from './js/features/motion.js';
         import { useTheme } from './js/features/theme.js';
+        import { FdSelect } from './js/features/fd-select.js';
         import { renameInSettings as renameInSettingsOn, removeFromSettings as removeFromSettingsOn } from './js/logic/settings-ops.js';
 
         const { createApp, ref, computed, onMounted, onUpdated, watch, nextTick, provide, inject } = Vue;
@@ -1735,7 +1737,7 @@
                         <span class="truncate">{{ label }}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-slate-400 ml-1 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
-                    <Transition name="fd-dd"><div v-if="isOpen" :class="wide ? 'min-w-full w-max max-w-[24rem]' : 'right-0'" class="absolute left-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
+                    <Transition name="fd-ms"><div v-if="isOpen" :class="wide ? 'min-w-full w-max max-w-[24rem]' : 'right-0'" class="absolute left-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
                         <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-emerald-400 font-bold border-b border-slate-800 whitespace-nowrap">
                             <input type="checkbox" :checked="modelValue.length === 0" @change="clear" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
                             <span>{{ allLabel }}</span>
@@ -1807,7 +1809,7 @@
                 });
 
                 // 範本（HTML）會用到的成員。範本新增用到的名稱時，要加在這裡；npm run check 會檢查每一個都存在。
-                const TEMPLATE_MEMBERS = ['themeResolved', 'toggleTheme', 'onThemeClick', 'swatchColor', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
+                const TEMPLATE_MEMBERS = ['themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
             // V24 導覽
             'navWide', 'toggleNavPref', 'activeTabIndex', 'activeTabInfo', 'setTab',
                 'COLOR_CHOICES', 'activeDropdown', 'activeTab', 'addFundingRule', 'allKnownItems',
@@ -1857,7 +1859,7 @@
                 ];
                 return Object.fromEntries(TEMPLATE_MEMBERS.map(k => [k, ctx[k]]));
             }
-        }).component('multi-select', MultiSelect).component('fd-num', FdNum).mount('#app');
+        }).component('multi-select', MultiSelect).component('fd-num', FdNum).directive('fd-select', FdSelect).mount('#app');
         // 載入骨架畫面：Vue 啟動完成後淡出並移除
         (function () { var b = document.getElementById('fd-boot'); if (b) { b.classList.add('is-done'); setTimeout(function () { b.remove(); }, 300); } })();
     </script>

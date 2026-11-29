@@ -38,6 +38,10 @@ export const useLedgerView = (ctx) => {
     };
     // ---------- 信用卡待結算 ----------
     const cardOffset = ref(0);
+    // V27.4：換期別的滑動方向——往更早一期＝'prev'（向右滑），往較新一期＝'next'（向左滑）；方向要在換期別「之前」先設定
+    const cardSlide = ref('next');
+    const goCardOlder = () => { cardSlide.value = 'prev'; cardOffset.value++; };
+    const goCardNewer = () => { if (cardOffset.value === 0) return; cardSlide.value = 'next'; cardOffset.value = Math.max(0, cardOffset.value - 1); };
     const cardDetail = ref(null);
     const cardRows = (name, p) => expenses.value
         .filter(e => e.type === '支出' && e.paymentMethod === name && e.date >= p.start && e.date <= p.end && Number(e.amount || 0) !== 0)
@@ -175,7 +179,7 @@ export const useLedgerView = (ctx) => {
 
     return {
         monthlyTotalIncome, monthlyTotalExpense, monthlyInvestNet, monthlySavingsRate, toggleCard, setCardDay,
-        cardOffset, cardDetail, cardStatements, openCardDetail, catColor, catThemed, swatchColor, catChartColor,
+        cardOffset, cardSlide, goCardOlder, goCardNewer, cardDetail, cardStatements, openCardDetail, catColor, catThemed, swatchColor, catChartColor,
         lightColor, itemChartData, chartCategoryLegend, chartHiddenCats, toggleChartCat, resetChartCats, paymentChartData, payChartMode, payChartClip, payChartClipNote, itemDetail, openItemDetail,
         monthlyInvestSummary, ledgerMonthRows, ledgerYearRows, showOtherCol, showAdvanceCol, goToMonth
     };

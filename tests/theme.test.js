@@ -145,16 +145,53 @@ test('V27.2 切換按鈕全部是膠囊型（fd-seg／fd-seg2）；亮色主按�
     assert.ok(!/#fde68a/i.test(html), '賣出圖示的淺黃字色要走色票，亮色才看得到');
 });
 
-test('V27.4 接線：日／夜開關依點擊位置切換、設定色票亮色顯示暖色、篩選下拉有 ease-out 轉場、側欄圖示亮色統一', async () => {
+test('V27.4 接線：日／夜開關點哪裡都切換、設定色票亮色顯示暖色、側欄圖示亮色統一', async () => {
     assert.equal((html.match(/@click\.stop="onThemeClick\(\$event\)"/g) || []).length, 2);
-    for (const m of ['onThemeClick', 'swatchColor']) assert.ok(html.includes(`'${m}'`), m + ' 不在 TEMPLATE_MEMBERS');
-    assert.match(html, /<Transition name="fd-dd"><div v-if="isOpen"/);
-    assert.match(app, /\.fd-dd-enter-active \{ transition: opacity \.16s ease-out/);
+    for (const m of ['onThemeClick', 'swatchColor', 'themeKnob']) assert.ok(html.includes(`'${m}'`), m + ' 不在 TEMPLATE_MEMBERS');
+    assert.equal((html.match(/:aria-checked="themeKnob === 'dark'"/g) || []).length, 2);   // 開關看「滑塊」狀態（點擊當下就動）
     assert.match(app, /:root\[data-theme="light"\] \.fd-tool > svg/);
     const th = read('js/features/theme.js');
-    assert.match(th, /if \(mode === themeResolved\.value\) return;/);            // 已經是該模式：不動作
-    assert.match(th, /ev\.clientX < r\.left \+ r\.width \/ 2 \? 'light' : 'dark'/);   // 左半＝亮色、右半＝深色
+    assert.match(th, /const onThemeClick = \(\) => toggleTheme\(\);/);              // 一般開關：點哪裡都切換
+    assert.ok(!/clientX/.test(th), '不再依點擊位置判斷');
+    assert.match(th, /THEME_APPLY_DELAY = 220/);                                       // 滑塊先動，整頁 220ms 後才換色
     const { inkOf } = await import('../js/logic/palette.js');
-    assert.notEqual(inkOf('#5b8db8'), '#5b8db8');                                  // 色塊上的圖示比色塊深
-    assert.match(read('js/features/motion.js'), /\}, true\);\s+\/\/ capture/);        // 果凍方向不被 @click.stop 擋掉
+    assert.notEqual(inkOf('#5b8db8'), '#5b8db8');
+    assert.match(read('js/features/motion.js'), /\}, true\);\s+\/\/ capture/);
+});
+test('V27.4c：按下只預告一小段（不是整段）、手機底部導覽不做預告、深色月亮＝深黃', () => {
+    assert.match(app, /\.fd-seg2:has\(> button:nth-child\(2\):active\) \{ --j: 1; --ext: 14px; \}/);
+    assert.match(app, /var\(--ext\) \* clamp\(0, var\(--i\) - var\(--j\), 1\)/);
+    assert.ok(!/min\(var\(--i\), var\(--j\)\)/.test(app), '不再把滑塊拉到按下位置');
+    assert.ok(!/\.fd-bottom:has\(> \.fd-bn-item/.test(app), '手機底部導覽不做按下預告');
+    assert.match(app, /\.fd-theme-switch\[aria-checked="true"\] \.fd-theme-ic\.is-moon \{ color: #b8860b; \}/);
+    assert.match(app, /\.fd-theme-switch\[aria-checked="true"\]:active \.fd-theme-knob \{ left: 23px; \}/);
+});
+test('V27.4c：導覽點擊指示條先動、換頁晚兩個畫面；信用卡／月份依方向滑動', () => {
+    const nav = read('js/features/nav.js');
+    assert.match(nav, /const navGo = /); assert.match(nav, /requestAnimationFrame\(\(\) => requestAnimationFrame/);
+    assert.equal((html.match(/@click="navGo\(/g) || []).length, 8);
+    assert.match(html, /'--ni': navVisual/);
+    assert.match(html, /<div class="fd-cs-box" :data-slide="cardSlide"><Transition name="fd-cs" mode="out-in"><div :key="cardOffset"/);
+    assert.match(html, /@click="goCardOlder\(\)"/); assert.match(html, /@click="goCardNewer\(\)"/);
+    const lv = read('js/features/ledger-view.js');
+    assert.match(lv, /goCardOlder = \(\) => \{ cardSlide\.value = 'prev'; cardOffset\.value\+\+; \}/);   // 方向先設、再換期別
+    for (const [a, b] of [['next', 'translateX\\(-40px\\)'], ['prev', 'translateX\\(40px\\)']]) assert.match(app, new RegExp('\\[data-slide="' + a + '"\\] \\.fd-cs-leave-to \\{ transform: ' + b));
+    assert.match(read('js/features/motion.js'), /n > o \? 'r' : 'l'/);               // 往較新月份＝新內容從右邊進來
+    assert.ok(!/data-fd-refresh="card"/.test(html));
+});
+test('V27.4c：自製下拉（v-fd-select）接到 10 個原生 select；篩選下拉用專屬 fd-ms 轉場，不動共用 fd-dd', async () => {
+    assert.equal((html.match(/<select\b[^>]*v-fd-select>/g) || []).length, 10);
+    assert.match(html, /\.directive\('fd-select', FdSelect\)/);
+    assert.match(html, /<Transition name="fd-ms">/);
+    assert.ok(!/\.fd-dd-enter-active \{ transition: clip-path/.test(app));
+    assert.match(app, /\.fd-ms-enter-active \{ transition: clip-path/);
+    assert.match(app, /\.fd-sel-pop\.is-open\.is-settled \{ clip-path: none; \}/);
+    const { nextIndex } = await import('../js/features/fd-select.js');
+    assert.equal(nextIndex(0, 'ArrowDown', [false, false, false]), 1);
+    assert.equal(nextIndex(2, 'ArrowDown', [false, false, false]), 0);          // 到底回頭
+    assert.equal(nextIndex(0, 'ArrowUp', [false, false, false]), 2);
+    assert.equal(nextIndex(0, 'ArrowDown', [false, true, false]), 2);           // 跳過 disabled
+    assert.equal(nextIndex(1, 'Home', [true, false, false]), 1);
+    assert.equal(nextIndex(0, 'End', [false, false, true]), 1);
+    assert.equal(nextIndex(0, 'ArrowDown', []), -1);
 });

@@ -27,14 +27,14 @@
     --c-emerald-400: 120 150 80; --c-emerald-500: 98 130 62; --c-emerald-600: 78 110 50; --c-emerald-700: 180 83 47; --c-emerald-800: 154 66 36;
     --c-fg: 74 52 38; --c-indigo-400: 60 120 145; --c-indigo-500: 31 86 108; --c-indigo-600: 40 105 131; --c-indigo-800: 160 195 210;
     --c-indigo-950: 225 238 244; --c-rose-400: 190 95 70; --c-rose-500: 170 70 48; --c-rose-600: 150 58 38; --c-sky-500: 192 100 66;
-    --c-sky-600: 154 66 36; --c-sky-700: 180 83 47; --c-slate-200: 86 64 48; --c-slate-400: 138 117 96; --c-slate-500: 160 142 118;
+    --c-sky-600: 154 66 36; --c-sky-700: 180 83 47; --c-slate-200: 112 92 74; --c-slate-400: 138 117 96; --c-slate-500: 160 142 118;
     --c-slate-600: 201 184 154; --c-slate-700: 224 210 184; --c-slate-800: 237 226 207; --c-slate-825: 244 236 220; --c-slate-840: 252 247 236;
     --c-slate-850: 250 244 232; --c-slate-875: 243 234 218; --c-slate-900: 246 238 224; --c-slate-950: 252 247 236; --c-slate-975: 235 223 201;
     --t-amber-200: 120 53 15; --t-amber-300: 120 53 15; --t-amber-400: 146 64 14; --t-emerald-200: 28 90 36; --t-emerald-300: 34 110 44;
     --t-emerald-400: 38 122 50; --t-emerald-500: 38 122 50; --t-hoverfg: 60 42 30; --t-indigo-200: 24 70 90; --t-indigo-300: 31 86 108;
     --t-indigo-400: 40 105 131; --t-indigo-500: 40 105 131; --t-rose-200: 120 28 20; --t-rose-300: 160 36 26; --t-rose-400: 186 44 32;
-    --t-sky-200: 110 44 22; --t-sky-300: 138 58 30; --t-sky-400: 169 73 42; --t-slate-100: 74 52 38; --t-slate-200: 86 64 48;
-    --t-slate-300: 106 86 68; --t-slate-400: 120 100 80; --t-slate-50: 60 42 30; --t-slate-500: 124 104 82; --t-slate-600: 201 184 154;
+    --t-sky-200: 110 44 22; --t-sky-300: 138 58 30; --t-sky-400: 169 73 42; --t-slate-100: 106 86 68; --t-slate-200: 112 92 74;
+    --t-slate-300: 120 100 80; --t-slate-400: 120 100 80; --t-slate-50: 98 77 60; --t-slate-500: 124 104 82; --t-slate-600: 201 184 154;
     --t-slate-900: 246 238 224; --t-slate-950: 252 247 236; --t-teal-300: 17 94 89; --t-teal-400: 15 118 110;
     color-scheme: light;
     --accent: #b4532f; --accent-text: #a9492a; --on-accent: #fff;
@@ -507,10 +507,10 @@ body.fdm-selecting .fd-bottom { transform: translateY(110%); }
 .fd-tabs2 > button.is-on { color: rgb(var(--t-emerald-400)); }
 @media (min-width: 640px) { .fd-tabs2 > button { font-size: .875rem; } }
 /* 信用卡切換期間：從左／右滑入 */
-.fd-slide-l { animation: fd-slide-l .22s ease-out; }
-.fd-slide-r { animation: fd-slide-r .22s ease-out; }
-@keyframes fd-slide-l { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
-@keyframes fd-slide-r { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.fd-slide-l { animation: fd-slide-l .3s cubic-bezier(.16, 1, .3, 1); }
+.fd-slide-r { animation: fd-slide-r .3s cubic-bezier(.16, 1, .3, 1); }
+@keyframes fd-slide-l { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+@keyframes fd-slide-r { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
     .fd-slide-l, .fd-slide-r { animation-name: fd-fade !important; animation-duration: .12s !important; }
     .fd-seg2::before, .fd-tabs2::after { transition: none !important; }
@@ -691,7 +691,6 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 .fd-theme-knob { translate: none !important; width: auto; top: 3px; bottom: 3px; left: 3px; right: 31px; border-radius: 999px; transition: right .3s var(--jelly), left .3s var(--jelly), background .25s ease; }
 .fd-theme-switch[aria-checked="true"] .fd-theme-knob { left: 31px; right: 3px; transition: right .2s var(--jelly-lead), left .34s .06s var(--jelly), background .25s ease; }
 .fd-theme-switch[aria-checked="false"] .fd-theme-knob { left: 3px; right: 31px; transition: left .2s var(--jelly-lead), right .34s .06s var(--jelly), background .25s ease; }
-.fd-theme-switch:active .fd-theme-knob { left: 3px; right: 3px; }
 
 /* ===== V27.3：亮色＝拿鐵奶茶（咖啡字、奶油卡、苔綠／磚紅語意色、松石藍「記股票」）===== */
 :root[data-theme="light"] .glass-card { background: rgb(var(--c-slate-950)); border: 1px solid rgb(var(--c-slate-700) / .75); backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -706,11 +705,6 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 :root[data-theme="light"] .fd-theme-track { background: #e8d9bd; border-color: #d6c4a2; }
 
 /* ===== V27.4 ===== */
-/* 篩選下拉清單：ease-out 展開／收合 */
-.fd-dd-enter-active { transition: opacity .16s ease-out, transform .16s ease-out; }
-.fd-dd-leave-active { transition: opacity .1s ease-in, transform .1s ease-in; }
-.fd-dd-enter-from, .fd-dd-leave-to { opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top center; }
-@media (prefers-reduced-motion: reduce) { .fd-dd-enter-active, .fd-dd-leave-active { transition: none; } }
 /* 切換主題的瞬間：暫停全頁過渡（只留開關自己的動畫），避免整頁顏色同時重算造成卡頓 */
 :root.fd-theme-swap *:not(.fd-theme-switch):not(.fd-theme-switch *) { transition: none !important; }
 /* 果凍節奏再誇張一點：前進側 .18s、後側延遲 .1s 再慢慢收，過衝 */
@@ -724,3 +718,88 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 :root[data-theme="light"] .fd-tool:hover > svg, :root[data-theme="light"] .fd-tool:hover > i { color: var(--accent-text) !important; }
 /* 亮色：表格裡的 ＋／－ 金額用半粗體，咖啡字旁邊才分得出來 */
 :root[data-theme="light"] table .text-emerald-300, :root[data-theme="light"] table .text-emerald-400, :root[data-theme="light"] table .text-rose-300, :root[data-theme="light"] table .text-rose-400 { font-weight: 600; }
+
+/* ===== V27.4b：回饋修正 ===== */
+/* 日夜開關：按下時滑塊只朝「要去的方向」加長，不蓋住另一個圖示；深色的太陽改灰色 */
+.fd-theme-switch[aria-checked="false"]:active .fd-theme-knob { right: 23px; }
+.fd-theme-switch[aria-checked="true"]:active .fd-theme-knob { left: 23px; }
+.fd-theme-switch[aria-checked="true"] .fd-theme-ic.is-sun { color: rgb(var(--t-slate-400)); }
+
+/* 輸入欄位跟著主題：拿掉數字欄的上下小箭頭、核取方塊／捲軸等原生元件改用主題強調色、焦點與下拉選項、自動填入都用主題色 */
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+:root { accent-color: rgb(var(--c-emerald-500)); }
+:root[data-theme="light"] { accent-color: var(--accent-solid); }
+:root[data-theme="light"] input:focus, :root[data-theme="light"] select:focus, :root[data-theme="light"] textarea:focus { border-color: var(--accent-solid); outline: none; box-shadow: 0 0 0 3px rgb(180 83 47 / .16); }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="month"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .75; }
+input[type="date"]::-webkit-calendar-picker-indicator:hover, input[type="month"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+select option, select optgroup { background-color: rgb(var(--c-slate-950)); color: rgb(var(--t-slate-100)); }
+input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px rgb(var(--c-slate-950)) inset; -webkit-text-fill-color: rgb(var(--t-slate-100)); caret-color: rgb(var(--t-slate-100)); }
+::selection { background: rgb(var(--c-indigo-500) / .35); }
+:root[data-theme="light"] ::selection { background: rgb(180 83 47 / .25); }
+.fd-seg2 > button:active { color: #fff; }   /* 按下時滑塊已拉長蓋住它，文字先變白才讀得到 */
+
+/* ===== V27.4c：點擊順暢、按下只預告一小段、下拉長出來、期別／月份滑動 ===== */
+/* 日夜開關：滑塊動畫縮短到 ~0.35s（整頁 0.22s 後才換色）；深色的月亮＝深黃色（與亮色的橘色太陽對稱） */
+.fd-theme-switch[aria-checked="true"] .fd-theme-knob { transition: right .14s var(--jelly-lead), left .3s .05s var(--jelly), background .25s ease; }
+.fd-theme-switch[aria-checked="false"] .fd-theme-knob { transition: left .14s var(--jelly-lead), right .3s .05s var(--jelly), background .25s ease; }
+.fd-theme-switch[aria-checked="true"] .fd-theme-ic.is-moon { color: #b8860b; }
+
+/* 按下預告：滑塊只朝「要去的那一側」多長出一小段（--ext），不是整段；真正的移動在放開後（果凍）。手機底部導覽不做預告 */
+.fd-seg2 { --j: var(--i); --ext: 0px; }
+.fd-seg2:has(> button:nth-child(1):active) { --j: 0; --ext: 14px; } .fd-seg2:has(> button:nth-child(2):active) { --j: 1; --ext: 14px; }
+.fd-seg2:has(> button:nth-child(3):active) { --j: 2; --ext: 14px; } .fd-seg2:has(> button:nth-child(4):active) { --j: 3; --ext: 14px; }
+.fd-seg2:has(> button:nth-child(5):active) { --j: 4; --ext: 14px; } .fd-seg2:has(> button:nth-child(6):active) { --j: 5; --ext: 14px; }
+.fd-seg2::before {
+    left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / var(--n) - var(--ext) * clamp(0, var(--i) - var(--j), 1));
+    right: calc(var(--pad) + (100% - 2 * var(--pad)) * (var(--n) - 1 - var(--i)) / var(--n) - var(--ext) * clamp(0, var(--j) - var(--i), 1));
+}
+.fd-seg2:has(> button:active)::before { transition: left .12s ease-out, right .12s ease-out, opacity .2s ease; }
+.fd-nav:has(> .fd-nav-item:nth-child(2):active) { --ni-j: 0; --ni-ext: 8px; } .fd-nav:has(> .fd-nav-item:nth-child(3):active) { --ni-j: 1; --ni-ext: 8px; }
+.fd-nav:has(> .fd-nav-item:nth-child(4):active) { --ni-j: 2; --ni-ext: 8px; } .fd-nav:has(> .fd-nav-item:nth-child(5):active) { --ni-j: 3; --ni-ext: 8px; }
+.fd-nav-ind {
+    top: calc(12px + var(--ni, 0) * 48px - var(--ni-ext, 0px) * clamp(0, var(--ni, 0) - var(--ni-j, var(--ni, 0)), 1));
+    bottom: calc(100% - 32px - var(--ni, 0) * 48px - var(--ni-ext, 0px) * clamp(0, var(--ni-j, var(--ni, 0)) - var(--ni, 0), 1));
+}
+.fd-nav:has(> .fd-nav-item:active) .fd-nav-ind { transition: top .12s ease-out, bottom .12s ease-out; }
+/* 手機底部導覽：回彈降低、節奏放順 */
+:root { --jelly-soft: cubic-bezier(.34, 1.12, .64, 1); }
+.fd-bn-ind { transition: left .3s var(--jelly-soft), right .3s var(--jelly-soft), background-color .2s ease; }
+.fd-bottom[data-dir="r"] .fd-bn-ind { transition: right .16s var(--jelly-lead), left .3s .04s var(--jelly-soft), background-color .2s ease; }
+.fd-bottom[data-dir="l"] .fd-bn-ind { transition: left .16s var(--jelly-lead), right .3s .04s var(--jelly-soft), background-color .2s ease; }
+
+/* 篩選下拉（多選）：由上往下長出來、往上縮回（clip-path 揭開，文字不變形） */
+.fd-ms-enter-active { transition: clip-path .26s cubic-bezier(.16, 1, .3, 1), opacity .14s ease-out; }
+.fd-ms-leave-active { transition: clip-path .18s cubic-bezier(.4, 0, 1, 1), opacity .18s ease-in; }
+.fd-ms-enter-from, .fd-ms-leave-to { clip-path: inset(0 0 100% 0 round .75rem); opacity: .3; }
+.fd-ms-enter-to, .fd-ms-leave-from { clip-path: inset(0 0 0 0 round .75rem); opacity: 1; }
+
+/* 自製下拉（v-fd-select：電腦版取代原生 select 的外觀；觸控裝置仍是原生） */
+.fd-sel-btn { display: flex; align-items: center; justify-content: space-between; gap: .5rem; text-align: left; cursor: pointer; min-width: 0; }
+.fd-sel-btn:disabled { opacity: .5; cursor: not-allowed; }
+.fd-sel-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.fd-sel-chev { width: .875rem; height: .875rem; flex: none; color: rgb(var(--t-slate-400)); transition: transform .2s ease; }
+.fd-sel-btn[aria-expanded="true"] .fd-sel-chev { transform: rotate(180deg); }
+.fd-sel-btn:focus, .fd-sel-btn[aria-expanded="true"] { border-color: rgb(var(--c-emerald-500)); outline: none; }
+:root[data-theme="light"] .fd-sel-btn:focus, :root[data-theme="light"] .fd-sel-btn[aria-expanded="true"] { border-color: var(--accent-solid); box-shadow: 0 0 0 3px rgb(180 83 47 / .16); }
+.fd-sel-pop { position: fixed; z-index: 100000; overflow-y: auto; padding: .375rem; font-size: .75rem; clip-path: inset(0 0 100% 0 round .75rem); opacity: .3; transition: clip-path .26s cubic-bezier(.16, 1, .3, 1), opacity .14s ease-out; }
+.fd-sel-pop.is-up { clip-path: inset(100% 0 0 0 round .75rem); }
+.fd-sel-pop.is-open { clip-path: inset(0 0 0 0 round .75rem); opacity: 1; }
+.fd-sel-pop.is-open.is-settled { clip-path: none; }   /* 展開完成後解除裁切，陰影才不會被切掉 */
+.fd-sel-pop:not(.is-open) { transition: clip-path .18s cubic-bezier(.4, 0, 1, 1), opacity .18s ease-in; pointer-events: none; }
+.fd-sel-opt { padding: .4rem .6rem; border-radius: .5rem; cursor: pointer; color: rgb(var(--t-slate-200)); white-space: nowrap; }
+.fd-sel-opt.is-active { background: rgb(var(--c-slate-800)); }
+.fd-sel-opt.is-on { color: rgb(var(--t-emerald-400)); font-weight: 700; }
+:root[data-theme="light"] .fd-sel-opt.is-on { color: var(--accent-text); }
+.fd-sel-opt.is-disabled { opacity: .4; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .fd-sel-pop, .fd-sel-pop:not(.is-open), .fd-sel-chev, .fd-ms-enter-active, .fd-ms-leave-active { transition: none; } }
+
+/* 信用卡待結算換期別：舊內容先往移動方向滑出，新內容從另一側滑入（往更早一期＝向右滑、往較新一期＝向左滑） */
+.fd-cs-box { overflow-x: clip; overflow-clip-margin: 24px; }
+.fd-cs-enter-active { transition: transform .28s cubic-bezier(.16, 1, .3, 1), opacity .22s ease-out; }
+.fd-cs-leave-active { transition: transform .14s cubic-bezier(.4, 0, 1, 1), opacity .14s ease-in; }
+.fd-cs-box[data-slide="next"] .fd-cs-leave-to { transform: translateX(-40px); opacity: 0; }
+.fd-cs-box[data-slide="next"] .fd-cs-enter-from { transform: translateX(40px); opacity: 0; }
+.fd-cs-box[data-slide="prev"] .fd-cs-leave-to { transform: translateX(40px); opacity: 0; }
+.fd-cs-box[data-slide="prev"] .fd-cs-enter-from { transform: translateX(-40px); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .fd-cs-enter-active, .fd-cs-leave-active { transition: opacity .12s ease; } .fd-cs-box .fd-cs-leave-to, .fd-cs-box .fd-cs-enter-from { transform: none !important; } }

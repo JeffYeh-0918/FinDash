@@ -24,6 +24,16 @@ export const useNav = (ctx) => {
     const activeTabIndex = computed(() => navTabIndex(activeTab.value));
     const activeTabInfo = computed(() => NAV_TABS[activeTabIndex.value]);
     const setTab = (key) => { closeAllDropdowns(); activeTab.value = key; };
+    // 點導覽（V27.4）：指示條立刻開始移動（navVisual），換頁內容晚兩個畫面（讓指示條先動起來，不被換頁的重畫卡住）
+    const navVisual = ref(activeTabIndex.value);
+    watch(activeTab, () => { navVisual.value = activeTabIndex.value; });
+    const navGo = (key) => {
+        if (key === activeTab.value) return;
+        closeAllDropdowns();
+        navVisual.value = navTabIndex(key);
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => { activeTab.value = key; }));
+        else activeTab.value = key;
+    };
 
     // 切換分頁：新顯示的那一頁淡入並上移（動畫在 app.css 的 .fd-tab-in；只動透明度與位移）
     watch(activeTab, () => nextTick(() => {
@@ -34,5 +44,5 @@ export const useNav = (ctx) => {
         el.classList.add('fd-tab-in');
     }));
 
-    return { navWide, toggleNavPref, activeTabIndex, activeTabInfo, setTab };
+    return { navWide, toggleNavPref, activeTabIndex, activeTabInfo, setTab, navVisual, navGo };
 };
