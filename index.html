@@ -147,7 +147,7 @@
         <div class="fd-mrow2">
             <div class="fd-month" role="group" aria-label="切換月份">
             <button type="button" class="fd-month-btn" title="上個月" aria-label="上一個月" @click="changeMonth(-1)"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-            <span class="fd-month-text"><span class="fd-mt-long">{{ selectedYear }} 年 {{ selectedMonth }} 月</span><span class="fd-mt-short">{{ selectedYear }}/{{ String(selectedMonth).padStart(2, '0') }}</span></span>
+            <span class="fd-month-text"><span class="fd-mt-long">{{ selectedYear }} 年 {{ selectedMonth }} 月</span><span class="fd-mt-short">{{ selectedYear }}<span class="fd-mt-sep">/</span>{{ String(selectedMonth).padStart(2, '0') }}</span></span>
             <button type="button" class="fd-month-btn" title="下個月" aria-label="下一個月" :disabled="isCurrentMonthOrFuture" @click="changeMonth(1)"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
         </div>
             <div class="fd-top-sp"></div>
