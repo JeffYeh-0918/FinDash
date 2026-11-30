@@ -841,6 +841,7 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 :root { --ease-menu: cubic-bezier(.25, .46, .45, .94); }
 /* 手機頂欄的月份選擇器：每個分頁寬度固定、文字置中；≤480px 改成 2026/11 的短寫法 */
 .fd-mt-short { display: none; }
+.fd-mt-sep { margin: 0 .2em; }
 .fd-mrow2 .fd-month { flex: none; }
 .fd-mrow2 .fd-month-text { display: block; flex: none; width: 7.25rem; padding: 0; text-align: center; }
 @media (max-width: 480px) {
