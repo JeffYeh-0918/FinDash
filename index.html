@@ -20,16 +20,18 @@
     "./js/logic/trades.js": "./js/logic/trades.js?v=1",
     "./js/logic/ledger.js": "./js/logic/ledger.js?v=3",
     "./js/logic/palette.js": "./js/logic/palette.js?v=3",
+    "./js/logic/chart-upsert.js": "./js/logic/chart-upsert.js?v=2",
+    "./js/logic/alloc.js": "./js/logic/alloc.js?v=1",
     "./js/logic/importer.js": "./js/logic/importer.js?v=1",
     "./js/data/convert.js": "./js/data/convert.js?v=1",
     "./js/data/api.js": "./js/data/api.js?v=1",
     "./js/data/sync.js": "./js/data/sync.js?v=1",
     "./js/features/state.js": "./js/features/state.js?v=4",
-    "./js/features/options.js": "./js/features/options.js?v=2",
+    "./js/features/options.js": "./js/features/options.js?v=3",
     "./js/features/ui.js": "./js/features/ui.js?v=1",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=2",
     "./js/features/modals.js": "./js/features/modals.js?v=4",
-    "./js/features/charts.js": "./js/features/charts.js?v=9",
+    "./js/features/charts.js": "./js/features/charts.js?v=13",
     "./js/features/import-export.js": "./js/features/import-export.js?v=4",
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=1",
     "./js/features/expenses.js": "./js/features/expenses.js?v=5",
@@ -38,9 +40,10 @@
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=7",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=5",
     "./js/features/nav.js": "./js/features/nav.js?v=2",
-    "./js/features/motion.js": "./js/features/motion.js?v=7",
-    "./js/features/theme.js": "./js/features/theme.js?v=4",
-    "./js/features/fd-select.js": "./js/features/fd-select.js?v=1",
+    "./js/features/motion.js": "./js/features/motion.js?v=8",
+    "./js/features/theme.js": "./js/features/theme.js?v=5",
+    "./js/features/fd-select.js": "./js/features/fd-select.js?v=2",
+    "./js/features/privacy.js": "./js/features/privacy.js?v=1",
     "./js/logic/nav.js": "./js/logic/nav.js?v=1",
     "./js/logic/money.js": "./js/logic/money.js?v=2",
     "./js/logic/pl.js": "./js/logic/pl.js?v=1"
@@ -51,7 +54,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=32">
+    <link rel="stylesheet" href="css/app.css?v=38">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -144,10 +147,11 @@
         <div class="fd-mrow2">
             <div class="fd-month" role="group" aria-label="切換月份">
             <button type="button" class="fd-month-btn" title="上個月" aria-label="上一個月" @click="changeMonth(-1)"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-            <span class="fd-month-text">{{ selectedYear }} 年 {{ selectedMonth }} 月</span>
+            <span class="fd-month-text"><span class="fd-mt-long">{{ selectedYear }} 年 {{ selectedMonth }} 月</span><span class="fd-mt-short">{{ selectedYear }}/{{ String(selectedMonth).padStart(2, '0') }}</span></span>
             <button type="button" class="fd-month-btn" title="下個月" aria-label="下一個月" :disabled="isCurrentMonthOrFuture" @click="changeMonth(1)"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
         </div>
             <div class="fd-top-sp"></div>
+            <button type="button" class="fd-top-btn text-slate-300" :aria-pressed="hideAmt ? 'true' : 'false'" :title="hideAmt ? '顯示金額' : '隱藏金額'" @click="toggleHideAmt()"><svg v-if="hideAmt" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg><svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span class="fd-btn-label">{{ hideAmt ? '顯示金額' : '隱藏金額' }}</span></button>
             <button type="button" class="fd-top-btn text-emerald-400" :class="{ 'is-dirty': syncState === 'dirty', 'is-error': syncState === 'error' }" @click="syncFromCloud()" :disabled="isSyncing" title="同步 Google 雲端試算表" aria-label="同步 Google 雲端試算表"><span :class="{ 'animate-bounce': isSyncing }" class="inline-flex"><i data-lucide="cloud-download" class="w-4 h-4"></i></span></button>
             <button type="button" v-if="activeTab === 'investments'" class="fd-top-btn text-indigo-300" @click="fetchStockPrices()" :disabled="isFetchingPrices" title="更新即時股價" aria-label="更新即時股價"><span :class="{ 'animate-spin': isFetchingPrices }" class="inline-flex"><i data-lucide="refresh-cw" class="w-4 h-4"></i></span></button>
             <button type="button" class="fd-top-btn" :class="{ 'is-dirty': syncState === 'dirty', 'is-error': syncState === 'error' }" aria-label="工具與設定" aria-haspopup="true" :aria-expanded="activeDropdown === 'tools'" @click.stop="toggleDropdown('tools')"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
@@ -163,6 +167,7 @@
         </div>
         <button type="button" v-if="gasApiUrl && syncBadge.text" @click="syncFromCloud()" :disabled="isSyncing" :title="syncBadge.title + '（點一下重新同步）'" :class="syncBadge.cls" class="fd-chip fd-chip-top">{{ syncBadge.text }}</button>
         <div class="fd-top-sp"></div>
+        <button type="button" class="fd-top-btn text-slate-300" :aria-pressed="hideAmt ? 'true' : 'false'" :title="hideAmt ? '顯示金額' : '隱藏金額'" @click="toggleHideAmt()"><svg v-if="hideAmt" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg><svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span class="fd-btn-label">{{ hideAmt ? '顯示金額' : '隱藏金額' }}</span></button>
         <button type="button" class="fd-top-btn text-emerald-400" :class="{ 'is-dirty': syncState === 'dirty', 'is-error': syncState === 'error' }" @click="syncFromCloud()" :disabled="isSyncing" title="同步 Google 雲端試算表"><span :class="{ 'animate-bounce': isSyncing }" class="inline-flex"><i data-lucide="cloud-download" class="w-4 h-4"></i></span><span class="fd-btn-label">{{ isSyncing ? '同步中' : '同步' }}</span></button>
         <button type="button" v-if="activeTab === 'investments'" class="fd-top-btn text-indigo-300" @click="fetchStockPrices()" :disabled="isFetchingPrices" title="更新即時股價"><span :class="{ 'animate-spin': isFetchingPrices }" class="inline-flex"><i data-lucide="refresh-cw" class="w-4 h-4"></i></span><span class="fd-btn-label">{{ isFetchingPrices ? '更新中' : '更新市價' }}</span></button>
         <button type="button" class="fd-add fd-add-e" @click="openExpenseModal()"><i data-lucide="plus" class="w-4 h-4"></i><span>記收支</span></button>
@@ -178,7 +183,7 @@
                         <div class="fd-ci p-1.5 sm:p-2 bg-emerald-500/10 rounded-lg text-emerald-400 shrink-0"><i data-lucide="arrow-down-left" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
                     </div>
                     <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold text-emerald-400 whitespace-nowrap"><fd-num :value="monthlyTotalIncome" compact></fd-num></div>
+                        <div class="text-lg sm:text-2xl font-bold text-emerald-400 whitespace-nowrap"><fd-num :value="monthlyTotalIncome" compact mask></fd-num></div>
                         <p class="text-xs sm:text-xs text-slate-400 mt-1">{{ selectedYear }} / {{ selectedMonth }} 月計</p>
                     </div>
                 </div>
@@ -188,12 +193,12 @@
                         <div class="fd-ci p-1.5 sm:p-2 bg-rose-500/10 rounded-lg text-rose-400 shrink-0"><i data-lucide="arrow-up-right" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
                     </div>
                     <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold text-rose-400 whitespace-nowrap"><fd-num :value="monthlyTotalExpense" compact></fd-num></div>
+                        <div class="text-lg sm:text-2xl font-bold text-rose-400 whitespace-nowrap"><fd-num :value="monthlyTotalExpense" compact mask></fd-num></div>
                         <p class="fd-kv text-xs sm:text-xs text-slate-400 mt-1">
                             <span>淨儲蓄率</span>
                             <span class="text-slate-200 font-bold">{{ monthlySavingsRate }}%</span>
                         </p>
-                        <p class="fd-kv text-xs sm:text-xs text-slate-400 mt-0.5"><span>{{ monthlyInvestNet < 0 ? '投資淨回收' : '投資淨投入' }}</span><span :class="monthlyInvestNet < 0 ? 'text-emerald-400' : 'text-slate-300'"><fd-num :value="Math.abs(monthlyInvestNet)" compact></fd-num></span></p>
+                        <p class="fd-kv text-xs sm:text-xs text-slate-400 mt-0.5"><span>{{ monthlyInvestNet < 0 ? '投資淨回收' : '投資淨投入' }}</span><span :class="monthlyInvestNet < 0 ? 'text-emerald-400' : 'text-slate-300'"><fd-num :value="Math.abs(monthlyInvestNet)" compact mask></fd-num></span></p>
                     </div>
                 </div>
                 <div class="glass-card rounded-2xl p-3 sm:p-5">
@@ -202,11 +207,11 @@
                         <div class="fd-ci p-1.5 sm:p-2 bg-indigo-500/10 rounded-lg text-indigo-400 shrink-0"><i data-lucide="pie-chart" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
                     </div>
                     <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold text-slate-100 whitespace-nowrap"><fd-num :value="totalInvestmentMarketValue" compact></fd-num></div>
+                        <div class="text-lg sm:text-2xl font-bold text-slate-100 whitespace-nowrap"><fd-num :value="totalInvestmentMarketValue" compact mask></fd-num></div>
                         <p class="text-xs sm:text-xs text-slate-400 mt-1 flex flex-col sm:flex-row sm:justify-between">
                             <span>未實現損益</span>
                             <span :class="plClass(totalUnrealizedPL)" class="font-medium">
-                                <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(totalUnrealizedPL) }}</span>{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact></fd-num> ({{ plSign(totalUnrealizedPL) }}{{ totalUnrealizedPLRate }}%)
+                                <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(totalUnrealizedPL) }}</span>{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact mask></fd-num> ({{ plSign(totalUnrealizedPL) }}{{ totalUnrealizedPLRate }}%)
                             </span>
                         </p>
                     </div>
@@ -218,10 +223,10 @@
                     </div>
                     <div class="mt-2 sm:mt-3">
                         <div class="text-lg sm:text-2xl font-bold whitespace-nowrap" :class="plClass(totalRealizedPL)">
-                            <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(totalRealizedPL) }}</span>{{ plSign(totalRealizedPL) }}<fd-num :value="totalRealizedPL" compact :compact-from="100000"></fd-num>
+                            <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(totalRealizedPL) }}</span>{{ plSign(totalRealizedPL) }}<fd-num :value="totalRealizedPL" compact :compact-from="100000" mask></fd-num>
                         </div>
                         <p class="hidden sm:block text-xs text-slate-400 mt-1">賣出後落袋的損益（移動平均成本，已扣手續費與稅）</p>
-                        <p class="text-xs sm:text-xs text-slate-400 mt-1 sm:mt-0.5">累積股息 <fd-num :value="totalDividend" compact></fd-num></p>
+                        <p class="text-xs sm:text-xs text-slate-400 mt-1 sm:mt-0.5">累積股息 <fd-num :value="totalDividend" compact mask></fd-num></p>
                         <p class="text-xs sm:text-xs text-amber-400/80 mt-0.5">點擊查看明細</p>
                     </div>
                 </div>
@@ -295,10 +300,10 @@
                         <span>本月投資</span><span class="fd-h3-note">（不計入上方消費圖表）</span>
                     </h3>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">買進</div><div class="text-base sm:text-lg font-bold text-rose-300 mt-0.5"><fd-num :value="monthlyInvestSummary.buy"></fd-num></div></div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">賣出</div><div class="text-base sm:text-lg font-bold text-emerald-300 mt-0.5"><fd-num :value="monthlyInvestSummary.sell"></fd-num></div></div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">淨投入</div><div class="text-base sm:text-lg font-bold mt-0.5" :class="monthlyInvestSummary.buy - monthlyInvestSummary.sell >= 0 ? 'text-slate-100' : 'text-emerald-300'"><fd-num :value="monthlyInvestSummary.buy - monthlyInvestSummary.sell"></fd-num></div></div>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">股息收入</div><div class="text-base sm:text-lg font-bold text-emerald-300 mt-0.5"><fd-num :value="monthlyInvestSummary.dividend"></fd-num></div></div>
+                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">買進</div><div class="text-base sm:text-lg font-bold text-rose-300 mt-0.5"><fd-num :value="monthlyInvestSummary.buy" mask></fd-num></div></div>
+                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">賣出</div><div class="text-base sm:text-lg font-bold text-emerald-300 mt-0.5"><fd-num :value="monthlyInvestSummary.sell" mask></fd-num></div></div>
+                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">淨投入</div><div class="text-base sm:text-lg font-bold mt-0.5" :class="monthlyInvestSummary.buy - monthlyInvestSummary.sell >= 0 ? 'text-slate-100' : 'text-emerald-300'"><fd-num :value="monthlyInvestSummary.buy - monthlyInvestSummary.sell" mask></fd-num></div></div>
+                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 text-left md:text-center"><div class="text-xs text-slate-400">股息收入</div><div class="text-base sm:text-lg font-bold text-emerald-300 mt-0.5"><fd-num :value="monthlyInvestSummary.dividend" mask></fd-num></div></div>
                     </div>
                     <div v-if="monthlyInvestSummary.list.length" class="mt-3 flex flex-wrap gap-2 text-xs">
                         <div v-for="x in monthlyInvestSummary.list" :key="x.symbol" class="fd-inv-row bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2">
@@ -335,61 +340,16 @@
 <button type="button" @click="expenseMonthFilterScope = 'ALL'; filterYears = []; filterMonths = []" :class="{ 'is-on': expenseMonthFilterScope === 'ALL' && !dateFilterActive }">全部歷史</button>
 </div>
                         
-                        <div class="relative" @click.stop>
-                            <button @click="toggleDropdown('category')" class="w-full h-10 bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 flex items-center justify-between focus:border-emerald-500 focus:outline-none">
-                                <span class="truncate">{{ categoryFilterLabel }}</span>
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 ml-1"></i>
-                            </button>
-                            <transition name="fd-dd" :duration="140">
-                            <div v-if="activeDropdown === 'category'" class="absolute left-0 right-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
-                                <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-emerald-400 font-bold border-b border-slate-800">
-                                    <input type="checkbox" :checked="selectedCategoryFilters.length === 0" @change="selectedCategoryFilters = []" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
-                                    <span>全部類別</span>
-                                </label>
-                                <label v-for="cat in categoriesList" :key="cat" class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-slate-200">
-                                    <input type="checkbox" :value="cat" v-model="selectedCategoryFilters" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
-                                    <span>{{ cat }}</span>
-                                </label>
-                            </div>
-                            </transition>
+                        <div>
+                            <multi-select v-model="selectedCategoryFilters" id="f-cat" :options="categorySelectOptions" all-label="全部類別" unit="個類別"></multi-select>
                         </div>
 
-                        <div class="relative" @click.stop>
-                            <button @click="toggleDropdown('item')" class="w-full h-10 bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 flex items-center justify-between focus:border-emerald-500 focus:outline-none">
-                                <span class="truncate">{{ itemFilterLabel }}</span>
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 ml-1"></i>
-                            </button>
-                            <transition name="fd-dd" :duration="140">
-                            <div v-if="activeDropdown === 'item'" class="absolute left-0 right-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
-                                <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-emerald-400 font-bold border-b border-slate-800">
-                                    <input type="checkbox" :checked="selectedItemFilters.length === 0" @change="selectedItemFilters = []" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
-                                    <span>全部項目</span>
-                                </label>
-                                <label v-for="it in itemsList" :key="it" class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-slate-200">
-                                    <input type="checkbox" :value="it" v-model="selectedItemFilters" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
-                                    <span>{{ it }}</span>
-                                </label>
-                            </div>
-                            </transition>
+                        <div>
+                            <multi-select v-model="selectedItemFilters" id="f-item" :options="itemSelectOptions" all-label="全部項目" unit="個項目"></multi-select>
                         </div>
 
-                        <div class="relative" @click.stop>
-                            <button @click="toggleDropdown('payment')" class="w-full h-10 bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 flex items-center justify-between focus:border-emerald-500 focus:outline-none">
-                                <span class="truncate">{{ paymentFilterLabel }}</span>
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 ml-1"></i>
-                            </button>
-                            <transition name="fd-dd" :duration="140">
-                            <div v-if="activeDropdown === 'payment'" class="absolute left-0 right-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
-                                <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-emerald-400 font-bold border-b border-slate-800">
-                                    <input type="checkbox" :checked="selectedPaymentFilters.length === 0" @change="selectedPaymentFilters = []" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
-                                    <span>全部付款方式</span>
-                                </label>
-                                <label v-for="pm in paymentMethodsList" :key="pm" class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-slate-200">
-                                    <input type="checkbox" :value="pm" v-model="selectedPaymentFilters" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
-                                    <span>{{ pm }}</span>
-                                </label>
-                            </div>
-                            </transition>
+                        <div>
+                            <multi-select v-model="selectedPaymentFilters" id="f-pay" :options="paymentSelectOptions" all-label="全部付款方式" unit="個付款"></multi-select>
                         </div>
 
                         <div>
@@ -701,26 +661,26 @@
                             <div class="fd-hold-grid grid grid-cols-2 text-xs bg-slate-900/50 p-3 rounded-xl border border-slate-800">
                                 <div>
                                     <span class="text-slate-400 block">持有股數</span>
-                                    <span class="fd-val font-medium text-slate-200">{{ holding.shares.toLocaleString() }} 股</span>
+                                    <span class="fd-val font-medium text-slate-200">{{ hideAmt ? '****' : holding.shares.toLocaleString() }} 股</span>
                                 </div>
                                 <div>
                                     <span class="text-slate-400 block">平均成本</span>
-                                    <span class="fd-val font-medium text-slate-200">$ {{ holding.avgCost.toFixed(2) }}</span>
+                                    <span class="fd-val font-medium text-slate-200">$ {{ hideAmt ? '****' : holding.avgCost.toFixed(2) }}</span>
                                 </div>
                                 <div>
                                     <span class="text-slate-400 block">投入總成本</span>
-                                    <span class="fd-val font-medium text-slate-200"><fd-num :value="holding.totalCost"></fd-num></span>
+                                    <span class="fd-val font-medium text-slate-200"><fd-num :value="holding.totalCost" mask></fd-num></span>
                                 </div>
                                 <div>
                                     <span class="text-slate-400 block">目前總市值</span>
-                                    <span class="fd-val font-medium text-slate-200"><fd-num :value="holding.marketValue"></fd-num></span>
+                                    <span class="fd-val font-medium text-slate-200"><fd-num :value="holding.marketValue" mask></fd-num></span>
                                 </div>
                             </div>
                             <div class="flex items-center justify-between pt-1 border-t border-slate-800/60">
                                 <span class="text-xs text-slate-400">未實現損益</span>
                                 <div class="text-right" :class="plClass(holding.unrealizedPL)">
                                     <span class="text-sm font-bold">
-                                        <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(holding.unrealizedPL) }}</span>{{ plSign(holding.unrealizedPL) }}<fd-num :value="holding.unrealizedPL"></fd-num>
+                                        <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(holding.unrealizedPL) }}</span>{{ plSign(holding.unrealizedPL) }}<fd-num :value="holding.unrealizedPL" mask></fd-num>
                                     </span>
                                     <span class="text-xs block font-semibold">
                                         ({{ plSign(holding.unrealizedPL) }}{{ holding.unrealizedPLRate }}%)
@@ -729,10 +689,10 @@
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-xs text-slate-400">含息損益
-                                    <span class="block text-xs text-slate-400">已領股息 {{ formatCurrency(holding.dividends) }}</span>
+                                    <span class="block text-xs text-slate-400">已領股息 {{ hideAmt ? '$ ****' : formatCurrency(holding.dividends) }}</span>
                                 </span>
                                 <div class="text-right" :class="plClass(holding.totalPL)">
-                                    <span class="text-sm font-bold"><span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(holding.totalPL) }}</span>{{ plSign(holding.totalPL) }}<fd-num :value="holding.totalPL"></fd-num></span>
+                                    <span class="text-sm font-bold"><span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(holding.totalPL) }}</span>{{ plSign(holding.totalPL) }}<fd-num :value="holding.totalPL" mask></fd-num></span>
                                     <span class="text-xs block font-semibold">({{ plSign(holding.totalPL) }}{{ holding.totalPLRate }}%)</span>
                                 </div>
                             </div>
@@ -753,7 +713,8 @@
                             <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-400"></i>
                             投資組合市值比重分布
                         </h3>
-                        <div class="relative flex items-center justify-center h-60"><canvas id="stockAllocationChart" role="img" aria-label="持股配置甜甜圈圖"></canvas></div>
+                        <div class="fd-alloc-box"><div class="fd-alloc"><div class="fd-alloc-cv"><canvas id="stockAllocationChart" role="img" aria-label="持股配置甜甜圈圖"></canvas></div>
+                    <ul class="fd-alloc-legend" role="list" aria-label="持股占比圖例"><li v-for="(a, i) in allocLegend" :key="a.key" :class="{ 'is-hot': allocHover === i }"><span class="fd-alloc-dot" :style="{ background: a.color }"></span><span class="fd-alloc-sym">{{ a.symbol }}</span><span class="fd-alloc-name">{{ a.name }}</span><span class="fd-alloc-pct">{{ a.pct }}%</span></li></ul></div></div>
                     </div>
                 </div>
 
@@ -1708,6 +1669,7 @@
         import { useMotion, FdNum } from './js/features/motion.js';
         import { useTheme } from './js/features/theme.js';
         import { FdSelect } from './js/features/fd-select.js';
+        import { usePrivacy } from './js/features/privacy.js';
         import { renameInSettings as renameInSettingsOn, removeFromSettings as removeFromSettingsOn } from './js/logic/settings-ops.js';
 
         const { createApp, ref, computed, onMounted, onUpdated, watch, nextTick, provide, inject } = Vue;
@@ -1733,11 +1695,11 @@
             },
             template: `
                 <div class="relative" @click.stop>
-                    <button type="button" @click="toggle" class="w-full h-10 bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 flex items-center justify-between focus:border-emerald-500 focus:outline-none">
+                    <button type="button" @click="toggle" :aria-expanded="isOpen ? 'true' : 'false'" class="fd-ms-btn w-full h-10 bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 flex items-center justify-between focus:border-emerald-500 focus:outline-none">
                         <span class="truncate">{{ label }}</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-slate-400 ml-1 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fd-ms-chev w-3.5 h-3.5 text-slate-400 ml-1 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
-                    <Transition name="fd-ms"><div v-if="isOpen" :class="wide ? 'min-w-full w-max max-w-[24rem]' : 'right-0'" class="absolute left-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
+                    <div :class="[wide ? 'min-w-full w-max max-w-[24rem]' : 'right-0', isOpen ? 'is-open' : '']" :aria-hidden="isOpen ? 'false' : 'true'" class="fd-ms-pop absolute left-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
                         <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-emerald-400 font-bold border-b border-slate-800 whitespace-nowrap">
                             <input type="checkbox" :checked="modelValue.length === 0" @change="clear" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
                             <span>{{ allLabel }}</span>
@@ -1746,7 +1708,7 @@
                             <input type="checkbox" :checked="isOn(o.value)" @change="flip(o.value)" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
                             <span>{{ o.label }}</span>
                         </label>
-                    </div></Transition>
+                    </div>
                 </div>`
         };
         createApp({
@@ -1769,6 +1731,7 @@
         Object.assign(ctx, useCardDrag(ctx));
         Object.assign(ctx, useMotion(ctx));
         Object.assign(ctx, useTheme(ctx));
+        Object.assign(ctx, usePrivacy(ctx));
                 Object.assign(ctx, { COLOR_CHOICES });   // 範本用到的 import 進來的常數
 
                 const {
@@ -1809,14 +1772,14 @@
                 });
 
                 // 範本（HTML）會用到的成員。範本新增用到的名稱時，要加在這裡；npm run check 會檢查每一個都存在。
-                const TEMPLATE_MEMBERS = ['themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
+                const TEMPLATE_MEMBERS = ['hideAmt', 'toggleHideAmt', 'allocLegend', 'allocHover', 'themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
             // V24 導覽
             'navWide', 'toggleNavPref', 'activeTabIndex', 'activeTabInfo', 'setTab',
                 'COLOR_CHOICES', 'activeDropdown', 'activeTab', 'addFundingRule', 'allKnownItems',
                 'appSettings', 'applyBatchCopy', 'applyBatchDate', 'applyCategoryFix', 'batchDateType',
                 'calculatedStockTotal', 'cancelDialog', 'cardDetail', 'cardOffset', 'cardStatements',
                 'catColor', 'catHasItem', 'catMapKeys', 'catTab', 'categoriesList',
-                'categoryFilterLabel', 'categoryKind', 'changeMonth', 'closeAllDropdowns', 'colorPanelCat',
+                'categorySelectOptions', 'itemSelectOptions', 'paymentSelectOptions', 'categoryKind', 'changeMonth', 'closeAllDropdowns', 'colorPanelCat',
                 'commitImport', 'confirmBatchDeleteExpenses', 'confirmBatchDeleteStockTrades', 'confirmDeleteExpense', 'confirmDeleteStockTrade',
                 'confirmResetAll', 'dateFilterActive', 'deleteOptionItem', 'dialog', 'dismissToast',
                 'displayedExpenses', 'downloadTemplateExcel', 'editOptionName', 'editingExpenseId',
@@ -1828,13 +1791,13 @@
                 'importIssues', 'importPreview', 'importSummary', 'includeInvest', 'inputApiUrl',
                 'isAllExpensesSelected', 'isAllItems', 'isAllStocksSelected', 'isCard', 'isCurrentMonthOrFuture',
                 'isFetchingPrices', 'isSyncing', 'itemChartData', 'payChartMode', 'payChartClipNote', 'chartCategoryLegend', 'chartHiddenCats', 'toggleChartCat', 'resetChartCats', 'itemDetail',
-                'itemFilterLabel', 'itemGroups', 'itemsList', 'lastPriceUpdate', 'ledgerMonthRows',
+                'itemGroups', 'itemsList', 'lastPriceUpdate', 'ledgerMonthRows',
                 'ledgerYearRows', 'loadMoreExpenses', 'mismatchGroups', 'mismatchTotal', 'monthSelectOptions',
                 'monthlyInvestNet', 'monthlyInvestSummary', 'monthlySavingsRate', 'monthlyTotalExpense', 'monthlyTotalIncome',
                 'onBackdrop', 'onCategoryChange',
                 'onExpenseScroll', 'openBatchCopyModal', 'openBatchDateModal', 'openCardDetail',
                 'openCategorySettings', 'openExpenseModal', 'openPaymentSettings', 'openResetModal', 'openStockModal',
-                'payTab', 'paymentChartData', 'paymentFilterLabel', 'paymentMethodsList', 'prepaidUseCount',
+                'payTab', 'paymentChartData', 'paymentMethodsList', 'prepaidUseCount',
                 'promptAddOption', 'realizedBySymbolList', 'realizedInfo', 'realizedRowsDesc', 'removeFundingRule',
                 'requestClose', 'resetAllData', 'resetConfirmText', 'resetFilters', 'resetStockFilters',
                 'runToastAction', 'saveApiUrl', 'saveExpenseSubmit', 'saveStockTradeSubmit', 'selectedCategoryFilters',
@@ -1866,7 +1829,7 @@
     <div id="app-version" class="fd-version select-none"></div>
     <script>
         (function () {
-            var APP = 'V27.4';
+            var APP = 'V27.5';
             try {
                 var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
                 var el = document.getElementById('app-version');

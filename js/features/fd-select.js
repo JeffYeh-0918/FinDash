@@ -109,7 +109,7 @@ const build = (el) => {
         window.removeEventListener('scroll', onScroll, true);
         window.removeEventListener('resize', close);
         if (openState === close) openState = null;
-        closeTimer = setTimeout(() => p.remove(), 200);        // 等收合動畫跑完再移除
+        closeTimer = setTimeout(() => p.remove(), 260);        // 等收合動畫跑完再移除
     }
     const choose = (i) => {
         if (el.selectedIndex !== i) {

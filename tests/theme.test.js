@@ -159,7 +159,7 @@ test('V27.4 接線：日／夜開關點哪裡都切換、設定色票亮色顯�
     assert.match(read('js/features/motion.js'), /\}, true\);\s+\/\/ capture/);
 });
 test('V27.4c：按下只預告一小段（不是整段）、手機底部導覽不做預告、深色月亮＝深黃', () => {
-    assert.match(app, /\.fd-seg2:has\(> button:nth-child\(2\):active\) \{ --j: 1; --ext: 14px; \}/);
+    assert.match(app, /\.fd-seg2:has\(> button:nth-child\(2\):active\) \{ --j: 1; --ext: var\(--ext-press\); \}/);
     assert.match(app, /var\(--ext\) \* clamp\(0, var\(--i\) - var\(--j\), 1\)/);
     assert.ok(!/min\(var\(--i\), var\(--j\)\)/.test(app), '不再把滑塊拉到按下位置');
     assert.ok(!/\.fd-bottom:has\(> \.fd-bn-item/.test(app), '手機底部導覽不做按下預告');
@@ -182,9 +182,11 @@ test('V27.4c：導覽點擊指示條先動、換頁晚兩個畫面；信用卡�
 test('V27.4c：自製下拉（v-fd-select）接到 10 個原生 select；篩選下拉用專屬 fd-ms 轉場，不動共用 fd-dd', async () => {
     assert.equal((html.match(/<select\b[^>]*v-fd-select>/g) || []).length, 10);
     assert.match(html, /\.directive\('fd-select', FdSelect\)/);
-    assert.match(html, /<Transition name="fd-ms">/);
+    assert.match(html, /class="fd-ms-pop absolute left-0 top-full/);
+    assert.ok(!/<Transition name="fd-ms">/.test(html), 'MultiSelect 不再用 v-if + Transition（開關都走同一套 CSS transition）');
     assert.ok(!/\.fd-dd-enter-active \{ transition: clip-path/.test(app));
-    assert.match(app, /\.fd-ms-enter-active \{ transition: clip-path/);
+    assert.match(app, /\.fd-ms-pop\.is-open \{ clip-path: inset\(0 -24px -40px -24px round \.75rem\); opacity: 1; visibility: visible;/);
+    assert.match(app, /\.fd-ms-pop \{ clip-path: inset\(0 -24px 100% -24px round \.75rem\);[^}]*transition: clip-path \.22s var\(--ease-menu\)/);   // 關也是減速曲線（方向相反）
     assert.match(app, /\.fd-sel-pop\.is-open\.is-settled \{ clip-path: none; \}/);
     const { nextIndex } = await import('../js/features/fd-select.js');
     assert.equal(nextIndex(0, 'ArrowDown', [false, false, false]), 1);
@@ -194,4 +196,51 @@ test('V27.4c：自製下拉（v-fd-select）接到 10 個原生 select；篩選�
     assert.equal(nextIndex(1, 'Home', [true, false, false]), 1);
     assert.equal(nextIndex(0, 'End', [false, false, true]), 1);
     assert.equal(nextIndex(0, 'ArrowDown', []), -1);
+});
+
+test('V27.5b：長按預告只長 8px（小於按鈕左右內距 12px，不會蓋到另一個選項的文字）', () => {
+    assert.ok(!/--ext: 14px/.test(app));
+    assert.match(app, /\.fd-seg2 > button \{[^}]*padding: \.25rem \.75rem;/);       // 內距 .75rem＝12px
+});
+
+test('V27.5c：電腦版長按預告 8px、觸控／窄螢幕依格子寬度（10～28px）；頂欄手機與桌面都有眼睛；版本 V27.5', () => {
+    assert.match(app, /\.fd-seg2 \{ --ext-press: 8px; \}/);
+    assert.match(app, /@media \(pointer: coarse\), \(max-width: 640px\) \{ \.fd-seg2 \{ --ext-press: clamp\(10px, calc\(\(100% - 2 \* var\(--pad\)\) \/ var\(--n\) \* \.2\), 28px\); \} \}/);
+    assert.equal((html.match(/@click="toggleHideAmt\(\)"/g) || []).length, 2);      // 手機頂欄（fd-mhead）＋桌面頂欄
+    assert.match(html, /var APP = 'V27\.5'/);
+    const header = html.slice(html.indexOf('<header class="fd-top">'), html.indexOf('</header>'));
+    assert.ok(header.indexOf('toggleHideAmt()', header.indexOf('fd-mrow2') + 1) > 0);
+    const desktop = header.slice(header.lastIndexOf('<div class="fd-top-sp"></div>'));
+    assert.ok(desktop.includes('toggleHideAmt()'), '桌面頂欄要有眼睛按鈕');
+});
+test('V27.5c 圖表：切換主題／隱藏金額立刻換色（update none，不播漸變）；甜甜圈 hover 顯示在圓心、關掉會蓋住圓心的提示框；圖例欄位對齊', () => {
+    const ch = read('js/features/charts.js'), th = read('js/features/theme.js'), up = read('js/logic/chart-upsert.js');
+    assert.match(ch, /opts\.instant === true \? 'none' : undefined/);
+    assert.equal((ch.match(/\}, Chart, mode\);/g) || []).length, 4);
+    assert.match(ch, /watch\(hideAmt, \(\) => nextTick\(\(\) => renderCharts\(\{ instant: true \}\)\)\)/);
+    assert.match(th, /ctx\.renderCharts\(\{ instant: true \}\)/); assert.ok(!/setTimeout\(\(\) => nextTick/.test(th), '不再延遲 380ms 重畫');
+    assert.match(up, /prev\.update\(mode\)/);
+    assert.match(ch, /tooltip: \{ enabled: false \}/); assert.match(ch, /hoverLines/); assert.match(ch, /allocHover\.value = /);
+    assert.match(ch, /grace: '12%'/);                                  // 損益圖上下留白，數字不壓到刻度文字
+    assert.match(app, /\.fd-alloc-legend li \{ display: contents; \}/);
+});
+
+test('V27.5d：隱藏金額時股數、平均成本、已領股息也遮；手機頂欄不換行；圖例離甜甜圈更遠', () => {
+    assert.match(html, /\{\{ hideAmt \? '\*\*\*\*' : holding\.shares\.toLocaleString\(\) \}\} 股/);
+    assert.match(html, /\$ \{\{ hideAmt \? '\*\*\*\*' : holding\.avgCost\.toFixed\(2\) \}\}/);
+    assert.match(html, /已領股息 \{\{ hideAmt \? '\$ \*\*\*\*' : formatCurrency\(holding\.dividends\) \}\}/);
+    assert.match(app, /\.fd-mrow2 \{ flex-wrap: nowrap; \}/);
+    assert.match(app, /@container \(min-width: 500px\) \{ \.fd-alloc \{ flex-direction: row; gap: 3rem; \}/);
+    const ch = read('js/features/charts.js');
+    assert.ok(!/chartZero/.test(ch), '損益圖 0 線與其他格線相同');
+});
+
+test('V27.5e：下拉開／關同一條減速曲線；手機月份選擇器寬度固定、文字置中、≤480px 短寫法', () => {
+    assert.match(app, /:root \{ --ease-menu: cubic-bezier\(\.25, \.46, \.45, \.94\); \}/);
+    assert.ok(!/cubic-bezier\(\.4, 0, 1, 1\)[^;]*;[^}]*visibility 0s linear/.test(app), '多選下拉關閉不再用 ease-in');
+    assert.match(app, /\.fd-sel-pop:not\(\.is-open\) \{ transition: clip-path \.22s var\(--ease-menu\), opacity \.2s ease-out;/);
+    assert.match(app, /\.fd-mrow2 \.fd-month-text \{ display: block; flex: none; width: 7\.25rem; padding: 0; text-align: center; \}/);
+    assert.match(app, /@media \(max-width: 480px\) \{\s+\.fd-mrow2 \.fd-mt-long \{ display: none; \}/);
+    assert.equal((html.match(/class="fd-mt-short"/g) || []).length, 1);                 // 只有手機頂欄有短寫法
+    assert.match(read('js/features/fd-select.js'), /setTimeout\(\(\) => p\.remove\(\), 260\)/);
 });

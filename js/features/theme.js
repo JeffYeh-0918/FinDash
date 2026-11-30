@@ -34,8 +34,8 @@ export const useTheme = (ctx) => {
     const onTheme = (ev) => {
         const t = (ev && ev.detail) || themeResolved.value;
         themeResolved.value = t; themeKnob.value = t;
-        // 圖表等開關動畫跑完再重畫（重畫比較吃資源，同時進行會讓滑塊卡頓）
-        setTimeout(() => nextTick(() => { if (ctx.renderCharts) ctx.renderCharts(); }), 380);
+        // 換主題的同一刻圖表也立刻換色（instant：不播舊色→新色的漸變動畫，否則會看到一秒多的過渡畫面）
+        nextTick(() => { if (ctx.renderCharts) ctx.renderCharts({ instant: true }); });
     };
     onMounted(() => { if (typeof window !== 'undefined') window.addEventListener('fd-theme', onTheme); });
 

@@ -11,7 +11,8 @@ for (const f of fs.readdirSync(DIR).filter(n => n.endsWith('.js'))) {
     const ast = parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
     let body = null;
     // 只看「use 開頭、函式本體是區塊」的匯出（motion.js 另外匯出元件與小工具，略過）
-    ast.body.forEach(n => { const init = n.type === 'ExportNamedDeclaration' && n.declaration && n.declaration.declarations && n.declaration.declarations[0].init; if (init && init.type === 'ArrowFunctionExpression' && init.body && init.body.body) body = init.body.body; });
+    ast.body.forEach(n => { const init = n.type === 'ExportNamedDeclaration' && n.declaration && n.declaration.declarations && n.declaration.declarations[0].init; if (init && /^use[A-Z]/.test(n.declaration.declarations[0].id.name) && init.type === 'ArrowFunctionExpression' && init.body && init.body.body) body = init.body.body; });
+    if (!body) continue;   // use 開頭的匯出才檢查（fd-select.js 這類只匯出指令／工具的檔案略過）
     const lets = body.filter(s => s.type === 'VariableDeclaration' && s.kind === 'let').flatMap(s => s.declarations.map(d => d.id.name));
     const ret = body.find(s => s.type === 'ReturnStatement').argument.properties.map(p => p.key.name);
     const exported = lets.filter(n => ret.includes(n));

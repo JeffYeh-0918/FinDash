@@ -737,7 +737,6 @@ select option, select optgroup { background-color: rgb(var(--c-slate-950)); colo
 input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px rgb(var(--c-slate-950)) inset; -webkit-text-fill-color: rgb(var(--t-slate-100)); caret-color: rgb(var(--t-slate-100)); }
 ::selection { background: rgb(var(--c-indigo-500) / .35); }
 :root[data-theme="light"] ::selection { background: rgb(180 83 47 / .25); }
-.fd-seg2 > button:active { color: #fff; }   /* 按下時滑塊已拉長蓋住它，文字先變白才讀得到 */
 
 /* ===== V27.4c：點擊順暢、按下只預告一小段、下拉長出來、期別／月份滑動 ===== */
 /* 日夜開關：滑塊動畫縮短到 ~0.35s（整頁 0.22s 後才換色）；深色的月亮＝深黃色（與亮色的橘色太陽對稱） */
@@ -747,9 +746,9 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 
 /* 按下預告：滑塊只朝「要去的那一側」多長出一小段（--ext），不是整段；真正的移動在放開後（果凍）。手機底部導覽不做預告 */
 .fd-seg2 { --j: var(--i); --ext: 0px; }
-.fd-seg2:has(> button:nth-child(1):active) { --j: 0; --ext: 14px; } .fd-seg2:has(> button:nth-child(2):active) { --j: 1; --ext: 14px; }
-.fd-seg2:has(> button:nth-child(3):active) { --j: 2; --ext: 14px; } .fd-seg2:has(> button:nth-child(4):active) { --j: 3; --ext: 14px; }
-.fd-seg2:has(> button:nth-child(5):active) { --j: 4; --ext: 14px; } .fd-seg2:has(> button:nth-child(6):active) { --j: 5; --ext: 14px; }
+.fd-seg2:has(> button:nth-child(1):active) { --j: 0; --ext: var(--ext-press); } .fd-seg2:has(> button:nth-child(2):active) { --j: 1; --ext: var(--ext-press); }
+.fd-seg2:has(> button:nth-child(3):active) { --j: 2; --ext: var(--ext-press); } .fd-seg2:has(> button:nth-child(4):active) { --j: 3; --ext: var(--ext-press); }
+.fd-seg2:has(> button:nth-child(5):active) { --j: 4; --ext: var(--ext-press); } .fd-seg2:has(> button:nth-child(6):active) { --j: 5; --ext: var(--ext-press); }
 .fd-seg2::before {
     left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / var(--n) - var(--ext) * clamp(0, var(--i) - var(--j), 1));
     right: calc(var(--pad) + (100% - 2 * var(--pad)) * (var(--n) - 1 - var(--i)) / var(--n) - var(--ext) * clamp(0, var(--j) - var(--i), 1));
@@ -768,11 +767,8 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 .fd-bottom[data-dir="r"] .fd-bn-ind { transition: right .16s var(--jelly-lead), left .3s .04s var(--jelly-soft), background-color .2s ease; }
 .fd-bottom[data-dir="l"] .fd-bn-ind { transition: left .16s var(--jelly-lead), right .3s .04s var(--jelly-soft), background-color .2s ease; }
 
-/* 篩選下拉（多選）：由上往下長出來、往上縮回（clip-path 揭開，文字不變形） */
-.fd-ms-enter-active { transition: clip-path .26s cubic-bezier(.16, 1, .3, 1), opacity .14s ease-out; }
-.fd-ms-leave-active { transition: clip-path .18s cubic-bezier(.4, 0, 1, 1), opacity .18s ease-in; }
-.fd-ms-enter-from, .fd-ms-leave-to { clip-path: inset(0 0 100% 0 round .75rem); opacity: .3; }
-.fd-ms-enter-to, .fd-ms-leave-from { clip-path: inset(0 0 0 0 round .75rem); opacity: 1; }
+/* 篩選下拉（多選）：一直存在、用 .is-open 切換；開＝上→下「長出來」（ease-out，約 .26s），關＝下→上「縮回去」（ease-in，約 .18s）。
+   開關都是同一套 CSS transition，不依賴 Vue 的離場時機。clip-path 左右／下方留負值，陰影才不會被切掉 */
 
 /* 自製下拉（v-fd-select：電腦版取代原生 select 的外觀；觸控裝置仍是原生） */
 .fd-sel-btn { display: flex; align-items: center; justify-content: space-between; gap: .5rem; text-align: left; cursor: pointer; min-width: 0; }
@@ -782,17 +778,17 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 .fd-sel-btn[aria-expanded="true"] .fd-sel-chev { transform: rotate(180deg); }
 .fd-sel-btn:focus, .fd-sel-btn[aria-expanded="true"] { border-color: rgb(var(--c-emerald-500)); outline: none; }
 :root[data-theme="light"] .fd-sel-btn:focus, :root[data-theme="light"] .fd-sel-btn[aria-expanded="true"] { border-color: var(--accent-solid); box-shadow: 0 0 0 3px rgb(180 83 47 / .16); }
-.fd-sel-pop { position: fixed; z-index: 100000; overflow-y: auto; padding: .375rem; font-size: .75rem; clip-path: inset(0 0 100% 0 round .75rem); opacity: .3; transition: clip-path .26s cubic-bezier(.16, 1, .3, 1), opacity .14s ease-out; }
+.fd-sel-pop { position: fixed; z-index: 100000; overflow-y: auto; padding: .375rem; font-size: .75rem; clip-path: inset(0 0 100% 0 round .75rem); opacity: .3; transition: clip-path .3s var(--ease-menu), opacity .18s ease-out; }
 .fd-sel-pop.is-up { clip-path: inset(100% 0 0 0 round .75rem); }
 .fd-sel-pop.is-open { clip-path: inset(0 0 0 0 round .75rem); opacity: 1; }
 .fd-sel-pop.is-open.is-settled { clip-path: none; }   /* 展開完成後解除裁切，陰影才不會被切掉 */
-.fd-sel-pop:not(.is-open) { transition: clip-path .18s cubic-bezier(.4, 0, 1, 1), opacity .18s ease-in; pointer-events: none; }
+.fd-sel-pop:not(.is-open) { transition: clip-path .22s var(--ease-menu), opacity .2s ease-out; pointer-events: none; }
 .fd-sel-opt { padding: .4rem .6rem; border-radius: .5rem; cursor: pointer; color: rgb(var(--t-slate-200)); white-space: nowrap; }
 .fd-sel-opt.is-active { background: rgb(var(--c-slate-800)); }
 .fd-sel-opt.is-on { color: rgb(var(--t-emerald-400)); font-weight: 700; }
 :root[data-theme="light"] .fd-sel-opt.is-on { color: var(--accent-text); }
 .fd-sel-opt.is-disabled { opacity: .4; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) { .fd-sel-pop, .fd-sel-pop:not(.is-open), .fd-sel-chev, .fd-ms-enter-active, .fd-ms-leave-active { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fd-sel-pop, .fd-sel-pop:not(.is-open), .fd-sel-chev, .fd-ms-pop { transition: none; } }
 
 /* 信用卡待結算換期別：舊內容先往移動方向滑出，新內容從另一側滑入（往更早一期＝向右滑、往較新一期＝向左滑） */
 .fd-cs-box { overflow-x: clip; overflow-clip-margin: 24px; }
@@ -803,3 +799,61 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 .fd-cs-box[data-slide="prev"] .fd-cs-leave-to { transform: translateX(40px); opacity: 0; }
 .fd-cs-box[data-slide="prev"] .fd-cs-enter-from { transform: translateX(-40px); opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .fd-cs-enter-active, .fd-cs-leave-active { transition: opacity .12s ease; } .fd-cs-box .fd-cs-leave-to, .fd-cs-box .fd-cs-enter-from { transform: none !important; } }
+
+/* ===== V27.5b：持股配置甜甜圈＋圖例 ===== */
+.fd-alloc { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.fd-alloc-cv { position: relative; height: 15rem; width: 100%; }
+.fd-alloc-legend { list-style: none; margin: 0; padding: 0; min-width: 0; max-width: 100%; display: grid; grid-template-columns: .625rem max-content minmax(0, max-content) max-content; column-gap: .75rem; row-gap: .5rem; align-items: center; justify-content: start; font-size: .75rem; }
+.fd-alloc-legend li { display: contents; }
+.fd-alloc-dot { width: .625rem; height: .625rem; border-radius: 2px; transition: transform .15s ease; }
+.fd-alloc-sym { font-weight: 600; color: rgb(var(--t-slate-200)); white-space: nowrap; }
+.fd-alloc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--t-slate-400)); }
+.fd-alloc-pct { justify-self: end; color: rgb(var(--t-slate-300)); font-variant-numeric: tabular-nums; }
+.fd-alloc-legend li.is-hot .fd-alloc-dot { transform: scale(1.35); }
+.fd-alloc-legend li.is-hot .fd-alloc-name, .fd-alloc-legend li.is-hot .fd-alloc-pct { color: rgb(var(--t-slate-100)); }
+/* 依「卡片自己的寬度」決定左右並排或上下排（卡片窄時圖例放下方，才不會把名稱擠成 …） */
+.fd-alloc-box { container-type: inline-size; }
+@container (min-width: 500px) { .fd-alloc { flex-direction: row; gap: 3rem; } .fd-alloc-cv { width: 15rem; flex: none; } }
+
+/* ===== V27.5c ===== */
+.fd-seg2 { --ext-press: 8px; }
+@media (pointer: coarse), (max-width: 640px) { .fd-seg2 { --ext-press: clamp(10px, calc((100% - 2 * var(--pad)) / var(--n) * .2), 28px); } }
+
+/* ===== V27.5d ===== */
+/* 篩選下拉（多選）：常駐＋class 切換 */
+.fd-ms-pop { clip-path: inset(0 -24px 100% -24px round .75rem); opacity: .3; visibility: hidden; pointer-events: none; transition: clip-path .22s var(--ease-menu), opacity .2s ease-out, visibility 0s linear .22s; }
+.fd-ms-pop.is-open { clip-path: inset(0 -24px -40px -24px round .75rem); opacity: 1; visibility: visible; pointer-events: auto; transition: clip-path .3s var(--ease-menu), opacity .18s ease-out, visibility 0s; }
+/* 手機頂欄：多了眼睛後同一列放不下 → 不換行，並把月份選擇器與按鈕收窄一點（ETF 頁有 4 顆按鈕時最擠） */
+@media (max-width: 1023px) {
+    .fd-mrow2 { flex-wrap: nowrap; }
+    .fd-mrow2 .fd-month { flex: 0 1 auto; min-width: 0; }
+    .fd-mrow2 .fd-month-text { white-space: nowrap; }
+}
+@media (max-width: 480px) {
+    .fd-mrow2 { gap: 2px; }
+    .fd-mrow2 .fd-month-btn { width: 32px; }
+    .fd-mrow2 .fd-month-text { padding: 0 4px; font-size: 13px; }
+    .fd-mrow2 .fd-top-btn { min-width: 36px; padding: 0 6px; }
+}
+
+/* ===== V27.5e ===== */
+/* 下拉清單的緩動：開、關都用「減速」曲線（ease-out 系，起頭明顯、尾端緩收），只有展開／收合的方向相反；開 .30s、關 .22s */
+:root { --ease-menu: cubic-bezier(.25, .46, .45, .94); }
+/* 手機頂欄的月份選擇器：每個分頁寬度固定、文字置中；≤480px 改成 2026/11 的短寫法 */
+.fd-mt-short { display: none; }
+.fd-mrow2 .fd-month { flex: none; }
+.fd-mrow2 .fd-month-text { display: block; flex: none; width: 7.25rem; padding: 0; text-align: center; }
+@media (max-width: 480px) {
+    .fd-mrow2 .fd-mt-long { display: none; }
+    .fd-mrow2 .fd-mt-short { display: inline; }
+    .fd-mrow2 .fd-month-text { width: 4.75rem; }
+}
+@media (max-width: 360px) {
+    .fd-mrow2 .fd-month-btn { width: 28px; }
+    .fd-mrow2 .fd-top-btn { min-width: 34px; }
+}
+
+/* ===== V27.5f：篩選下拉箭頭（展開轉 180°，收合轉回；和自製下拉 .fd-sel-chev 同一套） ===== */
+.fd-ms-chev { transition: transform .2s ease; }
+.fd-ms-btn[aria-expanded="true"] .fd-ms-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .fd-ms-chev { transition: none; } }

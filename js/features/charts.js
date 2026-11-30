@@ -1,4 +1,11 @@
 import { themedHex } from '../logic/palette.js';
+import { upsertChart } from '../logic/chart-upsert.js';
+import { assignColors, buildAlloc, ALLOC_DARK, ALLOC_LIGHT, OTHER_DARK, OTHER_LIGHT } from '../logic/alloc.js';
+import { fmtMoney, fmtCompact } from '../logic/money.js';
+import { hideAmt, MASK_TEXT } from './privacy.js';
+
+const { ref, watch, nextTick } = Vue;
+const COLOR_KEY = 'findash.stockColors';
 // FinDash 功能模組：圖表（Chart.js）
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 
@@ -16,10 +23,11 @@ export const useCharts = (ctx) => {
     const payChartClip = { get value() { return ctx.payChartClip.value; } };
     const stockHoldings = { get value() { return ctx.stockHoldings.value; }, set value(v) { ctx.stockHoldings.value = v; } };
 
-    let categoryChartInstance = null;
-    let paymentChartInstance = null;
-    let stockPLChartInstance = null;
-    let stockAllocationChartInstance = null;
+    // V27.5：四個圖表各建立一次，之後只更新資料與選項（見 js/logic/chart-upsert.js）；進場動畫只在第一次建立時播
+    const charts = { item: null, payment: null, stockPL: null, stockAlloc: null };
+    const allocLegend = ref([]);
+    const allocHover = ref(-1);                                   // 目前滑到的甜甜圈切片（圖例同步亮起）                                  // 甜甜圈右側（手機在下方）的圖例：代碼、名稱、占比、顏色
+    watch(hideAmt, () => nextTick(() => renderCharts({ instant: true })));         // 切換「隱藏金額」：重畫（提示框與圓心的金額跟著遮）
     // ---------- 圖表共用樣式：格線、刻度顏色、數值標籤（所有長條圖一致） ----------
     // V27：圖表顏色從 CSS 色票（--c-*／--t-*）讀取，亮色／深色主題各自正確；切換主題時由 theme 模組呼叫 renderCharts 重畫
     const cssVar = (name) => { try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); } catch (e) { return ''; } };
@@ -67,14 +75,35 @@ if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
             ctx.restore();
         }
     };
-    const renderCharts = () => {
+    // 甜甜圈中心文字（總市值、未實現損益）。內容由 options.plugins.fdCenter.lines 提供，update() 時會跟著更新
+    const centerPlugin = {
+        id: 'fdCenter',
+        afterDraw(chart, args, opts) {
+            if (!opts) return;
+            const act = chart.getActiveElements ? chart.getActiveElements() : [];
+            const hi = act.length ? act[0].index : -1;
+            const lines = (hi >= 0 && opts.hoverLines && opts.hoverLines[hi]) || opts.lines;
+            if (!lines || !lines.length) return;
+            const { ctx: c, chartArea: a } = chart;
+            const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+            c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+            lines.forEach(l => {
+                c.font = l.font; c.fillStyle = l.color;
+                let t = String(l.text);
+                if (l.maxWidth && c.measureText(t).width > l.maxWidth) { while (t.length > 1 && c.measureText(t + '…').width > l.maxWidth) t = t.slice(0, -1); t += '…'; }
+                c.fillText(t, cx, cy + l.dy);
+            });
+            c.restore();
+        }
+    };
+    // opts.instant：不播動畫、直接換（切換主題或隱藏金額時用，避免舊色新色漸變的過渡畫面）
+    const renderCharts = (opts) => {
+        const mode = opts && opts.instant === true ? 'none' : undefined;
         if (typeof Chart !== 'undefined' && Chart.defaults) Chart.defaults.color = chartMuted();
-        const itemCtx = document.getElementById('itemChart')?.getContext('2d');
-        if (itemCtx) {
-            if (categoryChartInstance) categoryChartInstance.destroy();
+        upsertChart(charts, 'item', document.getElementById('itemChart'), () => {
             const items = itemChartData.value;
             const base = items.map(x => x.isOther ? tok('--c-slate-500', '100 116 139') : catChartColor(x.category));
-            categoryChartInstance = new Chart(itemCtx, {
+            return {
                 type: 'bar',
                 data: {
                     labels: items.map(x => x.item),
@@ -97,17 +126,15 @@ if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
                     onHover: (evt, els) => { if (evt.native && evt.native.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; }
                 },
                 plugins: [valueLabelPlugin]
-            });
-        }
+            };
+        }, Chart, mode);
 
-        const paymentCtx = document.getElementById('paymentChart')?.getContext('2d');
-        if (paymentCtx) {
-            if (paymentChartInstance) paymentChartInstance.destroy();
+        upsertChart(charts, 'payment', document.getElementById('paymentChart'), () => {
             const pay = paymentChartData.value;   // { categories, rows }：每個付款管道一條，條內依類別堆疊（顏色與項目圖的類別色一致）
             const share = payChartMode.value === 'share', clip = payChartClip.value;   // 占比：每條都當 100%；金額：有大額離群值時刻度上限截斷
             const totals = pay.rows.map(r => r.total);
             const rawOf = (c) => (c.dataset.raw ? c.dataset.raw[c.dataIndex] : c.raw);
-            paymentChartInstance = new Chart(paymentCtx, {
+            return {
                 type: 'bar',
                 data: {
                     labels: pay.rows.map(r => r.method),
@@ -134,14 +161,12 @@ if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
                     scales: { x: valueAxisStyle({ stacked: true, ...(share ? { max: 100, ticks: { color: chartMuted(), callback: (v) => v + '%' } } : (clip.max ? { max: clip.max } : {})) }), y: categoryAxisStyle({ stacked: true }) }
                 },
                 plugins: [valueLabelPlugin]
-            });
-        }
+            };
+        }, Chart, mode);
 
-        const stockPLCtx = document.getElementById('stockPLChart')?.getContext('2d');
-        if (stockPLCtx) {
-            if (stockPLChartInstance) stockPLChartInstance.destroy();
+        upsertChart(charts, 'stockPL', document.getElementById('stockPLChart'), () => {
             const holdings = stockHoldings.value;
-            stockPLChartInstance = new Chart(stockPLCtx, {
+            return {
                 type: 'bar',
                 data: {
                     labels: holdings.map(h => h.symbol),
@@ -152,28 +177,63 @@ if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
                     responsive: true, maintainAspectRatio: false,
                     layout: { padding: { top: 18, bottom: 6 } },
                     plugins: { legend: { display: false }, valueLabels: { display: true } },
-                    scales: { x: categoryAxisStyle(), y: valueAxisStyle({ beginAtZero: false }) }
+                    scales: { x: categoryAxisStyle(), y: valueAxisStyle({ beginAtZero: true, grace: '12%' }) }
                 },
                 plugins: [valueLabelPlugin]
-            });
-        }
+            };
+        }, Chart, mode);
 
-        const stockAllocCtx = document.getElementById('stockAllocationChart')?.getContext('2d');
-        if (stockAllocCtx) {
-            if (stockAllocationChartInstance) stockAllocationChartInstance.destroy();
+        upsertChart(charts, 'stockAlloc', document.getElementById('stockAllocationChart'), () => {
             const holdings = stockHoldings.value;
-            stockAllocationChartInstance = new Chart(stockAllocCtx, {
+            // 顏色分配：每個代碼固定一色（記在這台裝置）；不再持有的代碼釋放顏色，給之後新增的股票
+            let saved = {}; try { saved = JSON.parse(localStorage.getItem(COLOR_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+            const map = assignColors(holdings, saved);
+            try { localStorage.setItem(COLOR_KEY, JSON.stringify(map)); } catch (e) { /* 無痕模式：略過 */ }
+            const slices = buildAlloc(holdings, map);
+            const light = document.documentElement.getAttribute('data-theme') === 'light';
+            const pal = light ? ALLOC_LIGHT : ALLOC_DARK, other = light ? OTHER_LIGHT : OTHER_DARK;
+            const colors = slices.map(x => (x.isOther ? other : pal[x.colorIndex]));
+            allocLegend.value = slices.map((x, i) => ({ key: x.symbol, symbol: x.symbol, name: x.name, pct: (x.share * 100).toFixed(1), color: colors[i], isOther: !!x.isOther }));
+            const hide = hideAmt.value;
+            const money = (v) => (hide ? '$ ' + MASK_TEXT : fmtCompact(v));
+            // 中心文字：總市值＋未實現損益（單位 $，100 萬以上用「萬」「億」）；損益用 --gain／--loss（紅漲綠跌）並帶 ▲▼ 與正負號
+            const total = Number(ctx.totalInvestmentMarketValue.value) || 0, pl = Number(ctx.totalUnrealizedPL.value) || 0;
+            const plColor = (cssVar(pl >= 0 ? '--gain' : '--loss') || (pl >= 0 ? '#ff6b7a' : '#34d399'));
+            const lines = slices.length ? [
+                { text: '總市值', font: '12px sans-serif', color: chartMuted(), dy: -26 },
+                { text: money(total), font: '600 20px sans-serif', color: chartStrong(), dy: -6 },
+                { text: `${ctx.plArrow(pl)}${ctx.plSign(pl)}${hide ? '$ ' + MASK_TEXT : fmtCompact(pl)}`, font: '13px sans-serif', color: plColor, dy: 16 },
+                { text: `(${ctx.plSign(pl)}${ctx.totalUnrealizedPLRate.value}%)`, font: '12px sans-serif', color: plColor, dy: 34 }
+            ] : [];
+            // hover 某一塊：圓心改顯示該標的（代碼、名稱、金額、占比），取代會蓋住圓心文字的浮動提示框
+            const hoverLines = slices.map(x => [
+                { text: x.symbol, font: '600 14px sans-serif', color: chartStrong(), dy: -26, maxWidth: 120 },
+                { text: x.isOther ? x.name : x.name, font: '11px sans-serif', color: chartMuted(), dy: -9, maxWidth: 120 },
+                { text: money(x.value), font: '600 18px sans-serif', color: chartStrong(), dy: 14, maxWidth: 124 },
+                { text: `占比 ${(x.share * 100).toFixed(1)}%`, font: '12px sans-serif', color: chartMuted(), dy: 35 }
+            ]);
+            return {
                 type: 'doughnut',
                 data: {
-                    labels: holdings.map(h => `${h.symbol} ${h.name}`),
-                    datasets: [{ data: holdings.map(h => h.marketValue), backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'].map(c => themedHex(c, document.documentElement.getAttribute('data-theme') === 'light')), borderWidth: 0 }]
+                    labels: slices.map(x => (x.isOther ? x.symbol : `${x.symbol} ${x.name}`)),
+                    datasets: [{ data: slices.map(x => x.value), backgroundColor: colors, borderColor: light ? tok('--c-slate-950', '252 247 236') : tok('--c-slate-850', '19 30 50'), borderWidth: 2, hoverOffset: 6 }]
                 },
-                options: { animation: CHART_ANIM, responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: chartMuted() } } } }
-            });
-        }
+                options: {
+                    animation: CHART_ANIM, responsive: true, maintainAspectRatio: false, cutout: '64%',
+                    layout: { padding: 6 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false },
+                        fdCenter: { lines, hoverLines }
+                    },
+                    onHover: (evt, els) => { allocHover.value = els && els.length ? els[0].index : -1; }
+                },
+                plugins: [centerPlugin]
+            };
+        }, Chart, mode);
     };
 
     return {
-        renderCharts
+        renderCharts, allocLegend, allocHover
     };
 };

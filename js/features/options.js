@@ -17,21 +17,6 @@ export const useOptions = (ctx) => {
     const pushToCloud = (...args) => ctx.pushToCloud(...args);
     const askConfirm = (...args) => ctx.askConfirm(...args);
 
-    const categoryFilterLabel = computed(() => {
-        if (selectedCategoryFilters.value.length === 0) return '所有類別';
-        if (selectedCategoryFilters.value.length === 1) return selectedCategoryFilters.value[0];
-        return `已選 ${selectedCategoryFilters.value.length} 個類別`;
-    });
-    const itemFilterLabel = computed(() => {
-        if (selectedItemFilters.value.length === 0) return '所有項目';
-        if (selectedItemFilters.value.length === 1) return selectedItemFilters.value[0];
-        return `已選 ${selectedItemFilters.value.length} 個項目`;
-    });
-    const paymentFilterLabel = computed(() => {
-        if (selectedPaymentFilters.value.length === 0) return '所有付款方式';
-        if (selectedPaymentFilters.value.length === 1) return selectedPaymentFilters.value[0];
-        return `已選 ${selectedPaymentFilters.value.length} 個付款`;
-    });
     const defaultCategories = ['固定支出', '變動支出', '投資儲蓄', '保險', '儲值', '墊付', '固定收入'];
     const defaultItems = ['交通費', '飲食費', '電話費', '剪頭髮', '保險費', '採買費', '每月費用', '出遊', '房租', '購物', '醫療', '額外交通費', '額外飲食費', 'ETF投資', 'ETF賣出', '薪資', '福利獎金', '年終', '年度獎金', '股息'];
     const defaultPayments = ['每月預付', '國泰信用卡', '玉山信用卡', '國泰帳戶', '玉山帳戶', '付現', '悠遊卡儲值', '待付', '已付'];
@@ -141,8 +126,13 @@ export const useOptions = (ctx) => {
         }
     };
 
+    const toOpts = (arr) => arr.map(v => ({ value: v, label: v }));
+    const categorySelectOptions = computed(() => toOpts(categoriesList.value));
+    const itemSelectOptions = computed(() => toOpts(itemsList.value));
+    const paymentSelectOptions = computed(() => toOpts(paymentMethodsList.value));
+
     return {
-        categoryFilterLabel, itemFilterLabel, paymentFilterLabel, categoriesList, itemsList, paymentMethodsList,
+        categorySelectOptions, itemSelectOptions, paymentSelectOptions, categoriesList, itemsList, paymentMethodsList,
         blacklistedOptions, refreshDynamicOptions, editOptionName, deleteOptionItem, promptAddOption
     };
 };
