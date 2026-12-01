@@ -52,7 +52,6 @@ export const useModals = (ctx) => {
         if (ev.key === 'Escape') {
             const top = topModalEl();
             if (dialog.value) { ev.preventDefault(); cancelDialog(); return; }
-            if (ctx.activeDropdown && ctx.activeDropdown.value === 'paidHint') { ev.preventDefault(); closeAllDropdowns(); return; }   // 先關說明氣泡，不要連整個視窗一起關
             if (top && top.dataset.modal) { ev.preventDefault(); requestClose(top.dataset.modal); return; }
             closeAllDropdowns();
         } else if (ev.key === 'Tab') {

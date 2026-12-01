@@ -4,6 +4,7 @@ import { deriveLedger, DEFAULT_CATEGORY_COLORS, aggregateItems, buildItemRows, a
 import { ymd, cardPeriod } from '../logic/trades.js';
 import { cleanSymbol } from '../logic/symbol.js';
 import { themedHex, isLightTheme } from '../logic/palette.js';
+import { savingsRate, shiftMonthKey, changeVsPrev, balanceSeries, trendGeometry } from '../logic/hero.js';
 
 const { computed, ref, watch, nextTick } = Vue;
 
@@ -25,7 +26,15 @@ export const useLedgerView = (ctx) => {
     const monthlyTotalIncome = computed(() => monthlyLedger.value.income);
     const monthlyTotalExpense = computed(() => monthlyLedger.value.consume);
     const monthlyInvestNet = computed(() => monthlyLedger.value.invest);
-    const monthlySavingsRate = computed(() => monthlyLedger.value.income === 0 ? 0 : Math.max(0, Math.round(monthlyLedger.value.net / monthlyLedger.value.income * 100)));
+    // V27.6：淨儲蓄率不再夾在 0（入不敷出時顯示負值）
+    const monthlySavingsRate = computed(() => savingsRate(monthlyLedger.value.income, monthlyLedger.value.net));
+    const monthlyNet = computed(() => monthlyLedger.value.net);
+    // V27.6：主角區／KPI 的「較上月」與近 6 個月結餘趨勢（同一套月收支定義，上月沒有記錄就當 0）
+    const prevLedger = computed(() => deriveLedger(ledger.value.months[shiftMonthKey(monthKey.value, -1)] || { income: 0, consume: 0, buy: 0, sell: 0, other: 0, advanceOut: 0, advanceIn: 0 }));
+    const netVsPrev = computed(() => changeVsPrev(monthlyLedger.value.net, prevLedger.value.net));
+    const incomeVsPrev = computed(() => changeVsPrev(monthlyLedger.value.income, prevLedger.value.income));
+    const expenseVsPrev = computed(() => changeVsPrev(monthlyLedger.value.consume, prevLedger.value.consume));
+    const balanceTrend = computed(() => trendGeometry(balanceSeries(ledger.value.months, monthKey.value, 6)));
     const toggleCard = (name) => {
         const list = appSettings.value.creditCards;
         const i = list.findIndex(c => c.name === name);
@@ -178,7 +187,7 @@ export const useLedgerView = (ctx) => {
     };
 
     return {
-        monthlyTotalIncome, monthlyTotalExpense, monthlyInvestNet, monthlySavingsRate, toggleCard, setCardDay,
+        monthlyTotalIncome, monthlyTotalExpense, monthlyInvestNet, monthlySavingsRate, monthKey, monthlyNet, netVsPrev, incomeVsPrev, expenseVsPrev, balanceTrend, toggleCard, setCardDay,
         cardOffset, cardSlide, goCardOlder, goCardNewer, cardDetail, cardStatements, openCardDetail, catColor, catThemed, swatchColor, catChartColor,
         lightColor, itemChartData, chartCategoryLegend, chartHiddenCats, toggleChartCat, resetChartCats, paymentChartData, payChartMode, payChartClip, payChartClipNote, itemDetail, openItemDetail,
         monthlyInvestSummary, ledgerMonthRows, ledgerYearRows, showOtherCol, showAdvanceCol, goToMonth

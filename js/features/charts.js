@@ -109,7 +109,7 @@ if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
                     labels: items.map(x => x.item),
                     datasets: [
                         { label: '自己付', data: items.map(x => x.self), backgroundColor: base, borderRadius: 4 },
-                        { label: '每月預付', data: items.map(x => x.prepaid), backgroundColor: base.map(c => lightColor(c)), borderColor: base, borderWidth: 1, borderRadius: 4 }
+                        { label: '預付', data: items.map(x => x.prepaid), backgroundColor: base.map(c => lightColor(c)), borderColor: base, borderWidth: 1, borderRadius: 4 }
                     ]
                 },
                 options: {

@@ -30,23 +30,25 @@
     "./js/features/options.js": "./js/features/options.js?v=3",
     "./js/features/ui.js": "./js/features/ui.js?v=1",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=2",
-    "./js/features/modals.js": "./js/features/modals.js?v=4",
-    "./js/features/charts.js": "./js/features/charts.js?v=13",
+    "./js/features/modals.js": "./js/features/modals.js?v=5",
+    "./js/features/charts.js": "./js/features/charts.js?v=14",
     "./js/features/import-export.js": "./js/features/import-export.js?v=4",
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=1",
     "./js/features/expenses.js": "./js/features/expenses.js?v=5",
-    "./js/features/stocks.js": "./js/features/stocks.js?v=6",
-    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=9",
+    "./js/features/stocks.js": "./js/features/stocks.js?v=7",
+    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=10",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=7",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=5",
     "./js/features/nav.js": "./js/features/nav.js?v=2",
     "./js/features/motion.js": "./js/features/motion.js?v=8",
     "./js/features/theme.js": "./js/features/theme.js?v=5",
     "./js/features/fd-select.js": "./js/features/fd-select.js?v=2",
+    "./js/features/info.js": "./js/features/info.js?v=2",
     "./js/features/privacy.js": "./js/features/privacy.js?v=1",
     "./js/logic/nav.js": "./js/logic/nav.js?v=1",
     "./js/logic/money.js": "./js/logic/money.js?v=2",
-    "./js/logic/pl.js": "./js/logic/pl.js?v=1"
+    "./js/logic/pl.js": "./js/logic/pl.js?v=1",
+    "./js/logic/hero.js": "./js/logic/hero.js?v=1"
   }
 }
     </script>
@@ -54,7 +56,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=38">
+    <link rel="stylesheet" href="css/app.css?v=44">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -176,61 +178,86 @@
 </header>
 <main class="fd-content space-y-6">
 
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="glass-card rounded-2xl p-3 sm:p-5">
-                    <div class="flex items-center justify-between gap-1">
-                        <span class="fd-ct text-xs sm:text-xs font-medium text-slate-400">當月總收入</span>
-                        <div class="fd-ci p-1.5 sm:p-2 bg-emerald-500/10 rounded-lg text-emerald-400 shrink-0"><i data-lucide="arrow-down-left" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+<!-- V27.6：頂部主角區＋KPI 列。日常收支、ETF 各用各的內容；月收支、信用卡不顯示 -->
+            <div class="fd-top-wrap" v-show="activeTab === 'expenses' || activeTab === 'investments'">
+            <section v-show="activeTab === 'expenses'" data-fd-hero="expenses" class="fd-top-block">
+                <div class="fd-hero fd-hero-e">
+                    <div class="fd-hero-main">
+                        <div class="fd-hero-k">本月結餘</div>
+                        <div class="fd-hero-num" :class="monthlyNet < 0 ? 'text-rose-400' : ''"><fd-num :value="monthlyNet" mask></fd-num></div>
+                        <div class="fd-hero-sub"><span v-if="netVsPrev.pct !== null" :class="netVsPrev.dir === 'up' ? 'text-emerald-400' : netVsPrev.dir === 'down' ? 'text-rose-400' : ''">較上月 {{ netVsPrev.dir === 'up' ? '▲' : netVsPrev.dir === 'down' ? '▼' : '' }} {{ Math.abs(netVsPrev.pct) }}%</span><span v-else>較上月 —</span></div>
                     </div>
-                    <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold text-emerald-400 whitespace-nowrap"><fd-num :value="monthlyTotalIncome" compact mask></fd-num></div>
-                        <p class="text-xs sm:text-xs text-slate-400 mt-1">{{ selectedYear }} / {{ selectedMonth }} 月計</p>
-                    </div>
-                </div>
-                <div class="glass-card rounded-2xl p-3 sm:p-5">
-                    <div class="flex items-center justify-between gap-1">
-                        <span class="fd-ct text-xs sm:text-xs font-medium text-slate-400">當月消費支出</span>
-                        <div class="fd-ci p-1.5 sm:p-2 bg-rose-500/10 rounded-lg text-rose-400 shrink-0"><i data-lucide="arrow-up-right" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
-                    </div>
-                    <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold text-rose-400 whitespace-nowrap"><fd-num :value="monthlyTotalExpense" compact mask></fd-num></div>
-                        <p class="fd-kv text-xs sm:text-xs text-slate-400 mt-1">
-                            <span>淨儲蓄率</span>
-                            <span class="text-slate-200 font-bold">{{ monthlySavingsRate }}%</span>
-                        </p>
-                        <p class="fd-kv text-xs sm:text-xs text-slate-400 mt-0.5"><span>{{ monthlyInvestNet < 0 ? '投資淨回收' : '投資淨投入' }}</span><span :class="monthlyInvestNet < 0 ? 'text-emerald-400' : 'text-slate-300'"><fd-num :value="Math.abs(monthlyInvestNet)" compact mask></fd-num></span></p>
+                    <div class="fd-trend" :key="monthKey" v-if="balanceTrend.dots.length > 1">
+                        <svg viewBox="0 0 440 120" role="img" :aria-label="'近 ' + balanceTrend.dots.length + ' 個月結餘趨勢'">
+                            <line v-if="balanceTrend.zeroY !== null" x1="22" x2="418" :y1="balanceTrend.zeroY" :y2="balanceTrend.zeroY" class="fd-tr-zero"></line>
+                            <polyline class="fd-draw" pathLength="1" :points="balanceTrend.points"></polyline>
+                            <g v-for="d in balanceTrend.dots" :key="d.key">
+                                <circle :class="d.last ? 'fd-tr-dot fd-tr-last' : 'fd-tr-dot'" :cx="d.x" :cy="d.y" :r="d.last ? 5 : 3.5"><title>{{ d.label }}結餘 {{ hideAmt ? '****' : d.text }}</title></circle>
+                                <text class="fd-tr-val" :x="d.x" :y="d.y - 11" text-anchor="middle">{{ hideAmt ? '****' : d.text }}</text>
+                                <text class="fd-tr-mon" :x="d.x" y="114" text-anchor="middle">{{ d.label }}</text>
+                            </g>
+                        </svg>
+                        <div class="fd-tr-cap">近 {{ balanceTrend.dots.length }} 個月結餘</div>
                     </div>
                 </div>
-                <div class="glass-card rounded-2xl p-3 sm:p-5">
-                    <div class="flex items-center justify-between gap-1">
-                        <span class="fd-ct text-xs sm:text-xs font-medium text-slate-400">投資資產總市值</span>
-                        <div class="fd-ci p-1.5 sm:p-2 bg-indigo-500/10 rounded-lg text-indigo-400 shrink-0"><i data-lucide="pie-chart" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                <p class="fd-kpi-note">以下皆為 {{ selectedYear }} 年 {{ selectedMonth }} 月單月數字</p>
+                <div class="fd-kpis">
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">當月總收入</div>
+                        <div class="fd-kcard-v text-emerald-400"><fd-num :value="monthlyTotalIncome" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-s"><span v-if="incomeVsPrev.pct !== null" :class="incomeVsPrev.dir === 'up' ? 'text-emerald-400' : incomeVsPrev.dir === 'down' ? 'text-rose-400' : ''">較上月 {{ incomeVsPrev.dir === 'up' ? '▲' : incomeVsPrev.dir === 'down' ? '▼' : '' }} {{ Math.abs(incomeVsPrev.pct) }}%</span><span v-else>較上月 —</span></div>
                     </div>
-                    <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold text-slate-100 whitespace-nowrap"><fd-num :value="totalInvestmentMarketValue" compact mask></fd-num></div>
-                        <p class="text-xs sm:text-xs text-slate-400 mt-1 flex flex-col sm:flex-row sm:justify-between">
-                            <span>未實現損益</span>
-                            <span :class="plClass(totalUnrealizedPL)" class="font-medium">
-                                <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(totalUnrealizedPL) }}</span>{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact mask></fd-num> ({{ plSign(totalUnrealizedPL) }}{{ totalUnrealizedPLRate }}%)
-                            </span>
-                        </p>
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">當月消費支出</div>
+                        <div class="fd-kcard-v text-rose-400"><fd-num :value="monthlyTotalExpense" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-s"><span v-if="expenseVsPrev.pct !== null" :class="expenseVsPrev.dir === 'up' ? 'text-rose-400' : expenseVsPrev.dir === 'down' ? 'text-emerald-400' : ''">較上月 {{ expenseVsPrev.dir === 'up' ? '▲' : expenseVsPrev.dir === 'down' ? '▼' : '' }} {{ Math.abs(expenseVsPrev.pct) }}%</span><span v-else>較上月 —</span></div>
                     </div>
-                </div>
-                <div @click="showRealizedModal = true" role="button" tabindex="0" aria-label="查看累積已實現損益明細" @keydown.enter.self="showRealizedModal = true" @keydown.space.prevent.self="showRealizedModal = true" class="glass-card rounded-2xl p-3 sm:p-5 cursor-pointer hover:border-amber-500/40 transition">
-                    <div class="flex items-center justify-between gap-1">
-                        <span class="fd-ct text-xs sm:text-xs font-medium text-slate-400">累積已實現損益</span>
-                        <div class="fd-ci p-1.5 sm:p-2 bg-amber-500/10 rounded-lg text-amber-400 shrink-0"><i data-lucide="coins" class="w-4 h-4 sm:w-5 sm:h-5"></i></div>
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">當月淨儲蓄率</div>
+                        <div class="fd-kcard-v" :class="monthlySavingsRate < 0 ? 'text-rose-400' : ''">{{ monthlySavingsRate }}%</div>
+                        <div class="fd-kcard-s">結餘 ÷ 收入</div>
                     </div>
-                    <div class="mt-2 sm:mt-3">
-                        <div class="text-lg sm:text-2xl font-bold whitespace-nowrap" :class="plClass(totalRealizedPL)">
-                            <span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(totalRealizedPL) }}</span>{{ plSign(totalRealizedPL) }}<fd-num :value="totalRealizedPL" compact :compact-from="100000" mask></fd-num>
-                        </div>
-                        <p class="hidden sm:block text-xs text-slate-400 mt-1">賣出後落袋的損益（移動平均成本，已扣手續費與稅）</p>
-                        <p class="text-xs sm:text-xs text-slate-400 mt-1 sm:mt-0.5">累積股息 <fd-num :value="totalDividend" compact mask></fd-num></p>
-                        <p class="text-xs sm:text-xs text-amber-400/80 mt-0.5">點擊查看明細</p>
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">{{ monthlyInvestNet < 0 ? '當月投資淨回收' : '當月投資淨投入' }}</div>
+                        <div class="fd-kcard-v" :class="monthlyInvestNet < 0 ? 'text-emerald-400' : ''"><fd-num :value="Math.abs(monthlyInvestNet)" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-s">ETF 買進 − 賣出</div>
                     </div>
                 </div>
             </section>
+            <section v-show="activeTab === 'investments'" data-fd-hero="investments" class="fd-top-block">
+                <div class="fd-hero fd-hero-i">
+                    <div class="fd-hero-main">
+                        <div class="fd-hero-k">投資資產總市值</div>
+                        <div class="fd-hero-num"><fd-num :value="totalInvestmentMarketValue" compact mask></fd-num></div>
+                        <div class="fd-hero-sub">未實現損益 <span :class="plClass(totalUnrealizedPL)" class="font-medium">{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact :compact-from="100000" mask></fd-num>（{{ plSign(totalUnrealizedPL) }}{{ totalUnrealizedPLRate }}%）</span></div>
+                    </div>
+                </div>
+                <p class="fd-kpi-note">以下數字不受月份影響</p>
+                <div class="fd-kpis">
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">未實現損益</div>
+                        <div class="fd-kcard-v" :class="plClass(totalUnrealizedPL)">{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-s">持有成本 <fd-num :value="etfSummary.cost" compact :compact-from="100000" mask></fd-num></div>
+                    </div>
+                    <div @click="showRealizedModal = true" role="button" tabindex="0" aria-label="查看累積已實現損益明細" @keydown.enter.self="showRealizedModal = true" @keydown.space.prevent.self="showRealizedModal = true" class="fd-kcard fd-kcard-link">
+                        <div class="fd-kcard-k">累積已實現損益</div>
+                        <div class="fd-kcard-v" :class="plClass(totalRealizedPL)">{{ plSign(totalRealizedPL) }}<fd-num :value="totalRealizedPL" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-s text-amber-400/80">點擊查看明細</div>
+                    </div>
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">累積股息</div>
+                        <div class="fd-kcard-v"><fd-num :value="totalDividend" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-s">不受月份影響</div>
+                    </div>
+                    <div class="fd-kcard">
+                        <div class="fd-kcard-k">持股報酬率（含息）</div>
+                        <div class="fd-kcard-v" :class="plClass(etfSummary.incAmount)">{{ plSign(etfSummary.incAmount) }}{{ etfSummary.rateInc }}%</div>
+                        <div class="fd-kcard-s">不含息 {{ plSign(totalUnrealizedPL) }}{{ etfSummary.rateEx }}%</div>
+                        <div class="fd-kcard-s">含息金額 <fd-num :value="etfSummary.incAmount" compact :compact-from="100000" mask></fd-num></div>
+                    </div>
+                </div>
+            </section>
+            </div>
 
             <!-- TAB 1: 日常收支儀表板 -->
             <div v-show="activeTab === 'expenses'" data-fd-tab="expenses" class="space-y-6">
@@ -245,7 +272,7 @@
 <button type="button" @click="includeInvest = true" :class="{ 'is-on': includeInvest }" :aria-pressed="includeInvest">含投資</button>
 </div>
                     </div>
-                    <p class="text-xs text-slate-400">預設不含投資（ETF 買賣、投資儲蓄），避免大額投資稀釋其他項目；投資另外顯示在下方區塊。</p>
+                    <p class="text-xs text-slate-400">預設不含投資，投資另外顯示在下方區塊。<fd-info label="為什麼預設不含投資"><span class="fd-tip-line">預設不含投資類支出（ETF 買賣等），避免大額投資稀釋其他項目。</span><span class="fd-tip-line">想一起看，切到「含投資」即可。</span></fd-info></p>
                     <div class="fd-catbar" role="group" aria-label="類別篩選：點一下可從下面兩張圖隱藏或顯示">
                         <div class="fd-catbar-head">
                             <span class="fd-catbar-label">類別（點一下隱藏／顯示）</span>
@@ -264,14 +291,14 @@
                             <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
                             支出項目占比（前 5 名）
                         </h3></div>
-                        <p class="text-xs text-slate-400 mb-3 fd-chart-desc">點選長條可看明細。每月預付的使用以「已付金額」計入，儲值事件不重複計算。</p>
+                        <p class="text-xs text-slate-400 mb-3 fd-chart-desc">點選長條可看明細。<fd-info label="已付金額與儲值事件"><span class="fd-tip-line"><b>已付金額</b>：設為「預付類」的付款方式，使用時記在這欄，「金額」欄為 0。信用卡帳單只加總「金額」欄。</span><span class="fd-tip-line"><b>儲值事件</b>：先出錢、之後才分項使用的支出（在「規則」設定）。不列入項目圖，避免與實際使用重複，但仍計入付款方式統計與月收支表。</span></fd-info></p>
                         <div class="relative h-56 w-full">
                             <canvas id="itemChart" role="img" aria-label="支出項目占比長條圖，詳細數字可點選長條查看明細"></canvas>
                             <div v-if="!itemChartData.length" class="absolute inset-0 flex items-center justify-center text-xs text-slate-400">{{ chartHiddenCats.length ? '目前的類別篩選下沒有紀錄' : '本月沒有符合的消費紀錄' }}</div>
                         </div>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 fd-chart-foot">
                             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-400"></span>實心＝自己付</span>
-                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border border-slate-400" style="background: rgb(var(--c-slate-400) / 0.35)"></span>淺色＝每月預付</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border border-slate-400" style="background: rgb(var(--c-slate-400) / 0.35)"></span>淺色＝預付</span>
                         </div>
                     </div>
                     <div class="glass-card rounded-2xl p-5 flex flex-col fd-chart-card" data-fd-refresh="paymode">
@@ -285,7 +312,7 @@
                                 <button type="button" :class="{ 'is-on': payChartMode === 'share' }" :aria-pressed="payChartMode === 'share'" @click="payChartMode = 'share'">占比</button>
                             </div>
                         </div>
-                        <p class="text-xs text-slate-400 mb-3 fd-chart-desc">{{ payChartMode === 'share' ? '占比：每個付款方式都當成 100%，看錢花在哪些類別；右側數字是該付款方式的實際總額。' : '以「金額」計，代表錢實際從哪個付款方式流出（含給家裡的每月費用、悠遊卡儲值）；長條內依類別分色，顏色與左圖相同。' }}</p>
+                        <p class="text-xs text-slate-400 mb-3 fd-chart-desc">{{ payChartMode === 'share' ? '占比：每個付款方式都當成 100%。' : '以「金額」計，代表錢實際從哪個付款方式流出。' }}<fd-info label="付款方式圖怎麼看"><span v-if="payChartMode === 'share'" class="fd-tip-line">看錢花在哪些類別；右側數字是該付款方式的實際總額。</span><span v-else class="fd-tip-line">長條內依類別分色，顏色與左圖相同。包含儲值事件這類項目圖不顯示的支出。</span></fd-info></p>
                         <div class="relative h-56 w-full">
                             <canvas id="paymentChart" role="img" aria-label="付款方式支出統計堆疊長條圖，每個付款方式依類別分段"></canvas>
                             <div v-if="!paymentChartData.rows.length" class="absolute inset-0 flex items-center justify-center text-xs text-slate-400">{{ chartHiddenCats.length ? '目前的類別篩選下沒有紀錄' : '本月沒有支出紀錄' }}</div>
@@ -319,7 +346,7 @@
                     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-200">日常交易明細清單</h3>
-                            <p class="fd-desktop text-xs text-slate-400">點選可修改；<span class="text-emerald-400 font-semibold">點左側圓形圖示可勾選，按住列並拖曳可調整順序</span>（勾選的會整疊一起搬，Esc 取消）；勾選後可批次複製、填日期或刪除</p>
+                            <p class="fd-desktop text-xs text-slate-400">點選可修改，左側圓形圖示可勾選與拖曳排序。<fd-info label="明細清單操作"><span class="fd-tip-line">點選一列可修改。</span><span class="fd-tip-line">點左側圓形圖示勾選；按住列拖曳可調整順序（Esc 取消）。</span><span class="fd-tip-line">勾選後可批次複製、填日期或刪除。</span></fd-info></p>
                         </div>
                         <div class="fd-desktop grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:grid-cols-[repeat(4,7.5rem)]">
                             <button @click="openBatchCopyModal" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap fd-btn-primary">批次複製 ({{ selectedExpenseIds.length }})</button>
@@ -502,7 +529,7 @@
                             <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>規則
                         </button>
                     </div>
-                    <p class="text-xs text-slate-400 mt-1">以「金額」計算。收入＝薪資等收入＋股息（不含 ETF賣出與代墊回收）；消費支出＝支出且不屬於投資、代墊；結餘＝收入 − 消費支出；投資淨投入＝ETF投資 − ETF賣出（為負代表賣出多於買進，稱為淨回收，現金會增加）；代墊淨額＝墊付支出（算在消費月份）− 收回（以結算日所在月份為準，沒填結算日就是還沒收回）；投資後現金＝結餘 − 投資淨投入 − 代墊淨額。點任一個月可跳到該月明細。</p>
+                    <p class="text-xs text-slate-400 mt-1">以「金額」計算；點任一個月可跳到該月明細。<fd-info label="月收支欄位怎麼算"><span class="fd-tip-line"><b>收入</b>：收入類紀錄＋股息（不含 ETF 賣出與代墊回收）</span><span class="fd-tip-line"><b>消費支出</b>：不屬於投資、代墊的支出</span><span class="fd-tip-line"><b>結餘</b>：收入 − 消費支出</span><span class="fd-tip-line"><b>投資淨投入</b>：ETF 投資 − ETF 賣出（負值代表淨回收，現金增加）</span><span class="fd-tip-line"><b>代墊淨額</b>：設為「代墊」的支出（算在消費月份）− 收回（以結算日所在月份為準；沒填結算日視為未收回）</span><span class="fd-tip-line"><b>其他儲蓄</b>：設為「不算消費」、且不是 ETF 的支出</span><span class="fd-tip-line"><b>投資後現金</b>：結餘 − 投資淨投入 − 其他儲蓄 − 代墊淨額</span></fd-info></p>
                 </div>
                 <!-- 手機版：一月一張卡片 -->
                 <div class="fd-mobile fdm" style="--fdm-accent:#fbbf24;--fdm-accent-bg:rgba(251,191,36,.15)">
@@ -554,9 +581,9 @@
                                     <th scope="col" class="py-3 px-4 text-right">消費支出</th>
                                     <th scope="col" class="py-3 px-4 text-right">結餘</th>
                                     <th scope="col" class="py-3 px-4 text-right">投資淨投入／回收</th>
-                                    <th v-if="showAdvanceCol" scope="col" class="py-3 px-4 text-right">代墊淨額</th>
-                                    <th v-if="showOtherCol" scope="col" class="py-3 px-4 text-right">其他儲蓄</th>
-                                    <th scope="col" class="py-3 px-4 text-right">投資後現金</th>
+                                    <th v-if="showAdvanceCol" scope="col" class="py-3 px-4 text-right">代墊淨額<fd-info label="代墊淨額"><span class="fd-tip-line">設為「代墊」的支出 − 收回。收回以結算日所在月份為準，沒填結算日視為未收回。</span></fd-info></th>
+                                    <th v-if="showOtherCol" scope="col" class="py-3 px-4 text-right">其他儲蓄<fd-info label="其他儲蓄"><span class="fd-tip-line">設為「不算消費」、且不是 ETF 的支出。有這類支出時才會出現這一欄。</span></fd-info></th>
+                                    <th scope="col" class="py-3 px-4 text-right">投資後現金<fd-info label="投資後現金"><span class="fd-tip-line">結餘 − 投資淨投入 − 其他儲蓄 − 代墊淨額，也就是扣完之後實際留下的現金。</span></fd-info></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800/60">
@@ -597,14 +624,14 @@
                         </table>
                     </div>
                 </div>
-                <p class="text-xs text-slate-400">比較說明：消費支出比上月或去年同月「減少」顯示綠色、增加顯示紅色；結餘則相反。「其他儲蓄」欄只在有「非消費類別、且不是 ETF」的支出時才會出現。</p>
+                <p class="text-xs text-slate-400">綠色表示比上月或去年同月變好，紅色表示變差。<fd-info label="顏色怎麼判斷"><span class="fd-tip-line">消費支出比上月或去年同月減少顯示綠色、增加顯示紅色；結餘則相反。</span></fd-info></p>
             </div>
 
             <div v-show="activeTab === 'cards'" data-fd-tab="cards" class="space-y-6">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div>
                         <h2 class="text-lg font-semibold text-slate-200">信用卡待結算</h2>
-                        <p class="text-xs text-slate-400">依各卡結帳日推算帳期，金額為該帳期內「金額」欄的合計（記在「已付金額」欄的儲值／預付消費不重複計算）</p>
+                        <p class="text-xs text-slate-400">依各卡結帳日推算帳期。<fd-info label="帳期金額怎麼算"><span class="fd-tip-line">金額為該帳期內「金額」欄的合計；已付金額欄的預付消費不重複計算。</span></fd-info></p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button @click="goCardOlder()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">◀ 更早一期</button>
@@ -647,7 +674,7 @@
                             <span v-else class="text-amber-400">按上方「更新市價」取得報價</span>
                         </div>
                     </div>
-                    <p v-if="!gasApiUrl && stockHoldings.length" class="text-xs text-amber-400 leading-relaxed mb-3">尚未連接 API：目前只能取得「前一個交易日的收盤價」。到「API 設定」連接後，盤中可看到即時價。</p>
+                    <p v-if="!gasApiUrl && stockHoldings.length" class="text-xs text-amber-400 leading-relaxed mb-3">尚未連接 API：目前只有前一個交易日的收盤價。<fd-info label="連接 API 之後"><span class="fd-tip-line">到「API 設定」連接後，盤中可看到即時價。</span></fd-info></p>
             <div v-if="!stockHoldings.length" class="glass-card rounded-2xl p-6"><div class="fd-empty"><b>目前沒有持股</b><span>記下第一筆買進後，這裡會顯示持股、成本與損益</span><button type="button" class="fd-empty-btn" @click="openStockModal()">記第一筆股票交易</button></div></div>
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div v-for="holding in stockHoldings" :key="holding.symbol" class="glass-card rounded-2xl p-4 space-y-3 relative overflow-hidden group hover:border-indigo-500/40 transition">
@@ -722,7 +749,7 @@
                     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-200">ETF 與股票交易歷史紀錄</h3>
-                            <p class="fd-desktop text-xs text-slate-400"><span class="text-indigo-400 font-semibold">點左側圓形圖示可勾選，按住列並拖曳可調整順序</span>，系統自動依買賣計算總市值與平均成本</p>
+                            <p class="fd-desktop text-xs text-slate-400">系統自動依買賣計算總市值與平均成本。<fd-info label="交易紀錄操作"><span class="fd-tip-line">點左側圓形圖示勾選；按住列拖曳可調整順序。</span></fd-info></p>
                         </div>
                         <div class="fd-desktop w-full lg:w-auto lg:ml-auto">
                             <button @click="confirmBatchDeleteStockTrades" :disabled="selectedStockIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap lg:w-[7.5rem] bg-rose-600 hover:bg-rose-500">批次刪除 ({{ selectedStockIds.length }})</button>
@@ -953,7 +980,7 @@
                 <div class="flex justify-between items-start border-b border-slate-800 pb-3">
                     <div>
                         <h3 class="text-base font-bold text-slate-100">{{ itemDetail.title }}</h3>
-                        <p class="text-xs text-slate-400 mt-1">{{ itemDetail.rows.length }} 筆・合計 <b class="text-rose-300">{{ formatCurrency(itemDetail.total) }}</b>（自己付 {{ formatCurrency(itemDetail.self) }}・每月預付 {{ formatCurrency(itemDetail.prepaid) }}）</p>
+                        <p class="text-xs text-slate-400 mt-1">{{ itemDetail.rows.length }} 筆・合計 <b class="text-rose-300">{{ formatCurrency(itemDetail.total) }}</b>（自己付 {{ formatCurrency(itemDetail.self) }}・預付 {{ formatCurrency(itemDetail.prepaid) }}）</p>
                     </div>
                     <button @click="requestClose('itemDetail')" class="text-slate-400 hover:text-white text-lg leading-none" aria-label="關閉">✕</button>
                 </div>
@@ -1452,11 +1479,11 @@
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-slate-400 mb-1">金額</label>
+                            <div class="fd-lbl-row"><label class="text-slate-400">金額</label></div>
                             <input v-model.number="expenseForm.amount" type="number" inputmode="numeric" min="0" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                         </div>
                         <div>
-                            <div class="fd-lbl-row"><label class="text-slate-400">已付金額</label><span class="relative" @click.stop><button type="button" class="fd-info-btn" aria-label="已付金額說明" :aria-expanded="activeDropdown === 'paidHint'" @click="toggleDropdown('paidHint')"><i data-lucide="info" class="w-4 h-4"></i></button><div v-if="activeDropdown === 'paidHint'" class="fd-info-pop" role="note">供預付類付款方式使用</div></span></div>
+                            <div class="fd-lbl-row"><label class="text-slate-400">已付金額</label><fd-info label="已付金額"><span class="fd-tip-line">供預付類付款方式使用：使用的金額記在這裡，「金額」欄為 0。</span></fd-info></div>
                             <input v-model.number="expenseForm.paidAmount" type="number" inputmode="numeric" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                         </div>
                     </div>
@@ -1668,7 +1695,8 @@
         import { useNav } from './js/features/nav.js';
         import { useMotion, FdNum } from './js/features/motion.js';
         import { useTheme } from './js/features/theme.js';
-        import { FdSelect } from './js/features/fd-select.js';
+        import { FdSelect } from './js/features/fd-select.js'
+import { FdInfo } from './js/features/info.js';
         import { usePrivacy } from './js/features/privacy.js';
         import { renameInSettings as renameInSettingsOn, removeFromSettings as removeFromSettingsOn } from './js/logic/settings-ops.js';
 
@@ -1793,7 +1821,7 @@
                 'isFetchingPrices', 'isSyncing', 'itemChartData', 'payChartMode', 'payChartClipNote', 'chartCategoryLegend', 'chartHiddenCats', 'toggleChartCat', 'resetChartCats', 'itemDetail',
                 'itemGroups', 'itemsList', 'lastPriceUpdate', 'ledgerMonthRows',
                 'ledgerYearRows', 'loadMoreExpenses', 'mismatchGroups', 'mismatchTotal', 'monthSelectOptions',
-                'monthlyInvestNet', 'monthlyInvestSummary', 'monthlySavingsRate', 'monthlyTotalExpense', 'monthlyTotalIncome',
+                'monthlyInvestNet', 'monthlyInvestSummary', 'monthlySavingsRate', 'monthlyNet', 'netVsPrev', 'incomeVsPrev', 'expenseVsPrev', 'balanceTrend', 'monthKey', 'etfSummary', 'monthlyTotalExpense', 'monthlyTotalIncome',
                 'onBackdrop', 'onCategoryChange',
                 'onExpenseScroll', 'openBatchCopyModal', 'openBatchDateModal', 'openCardDetail',
                 'openCategorySettings', 'openExpenseModal', 'openPaymentSettings', 'openResetModal', 'openStockModal',
@@ -1822,14 +1850,14 @@
                 ];
                 return Object.fromEntries(TEMPLATE_MEMBERS.map(k => [k, ctx[k]]));
             }
-        }).component('multi-select', MultiSelect).component('fd-num', FdNum).directive('fd-select', FdSelect).mount('#app');
+        }).component('multi-select', MultiSelect).component('fd-num', FdNum).component('fd-info', FdInfo).directive('fd-select', FdSelect).mount('#app');
         // 載入骨架畫面：Vue 啟動完成後淡出並移除
         (function () { var b = document.getElementById('fd-boot'); if (b) { b.classList.add('is-done'); setTimeout(function () { b.remove(); }, 300); } })();
     </script>
     <div id="app-version" class="fd-version select-none"></div>
     <script>
         (function () {
-            var APP = 'V27.5';
+            var APP = 'V27.6';
             try {
                 var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
                 var el = document.getElementById('app-version');

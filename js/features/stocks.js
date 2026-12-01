@@ -5,6 +5,7 @@ import { sortTrades, calcRealized, calcDividends } from '../logic/trades.js';
 import { dropHiddenSelection } from '../logic/selection.js';
 import { sortByDateDesc, insertAtDayStart, putRecord } from '../logic/order.js';
 import { plClass, plArrow, plSign } from '../logic/pl.js';
+import { etfReturn } from '../logic/hero.js';
 
 const { computed, nextTick, watch } = Vue;
 
@@ -151,6 +152,8 @@ export const useStocks = (ctx) => {
         const cost = stockHoldings.value.reduce((s, h) => s + h.totalCost, 0);
         return cost === 0 ? '0.00' : ((totalUnrealizedPL.value / cost) * 100).toFixed(2);
     });
+    // V27.6：ETF 頁 KPI 的持股報酬率（含息／不含息）與持有成本，定義見 logic/hero.js
+    const etfSummary = computed(() => etfReturn(stockHoldings.value));
     const realizedInfo = computed(() => calcRealized(stockTrades.value));
     const totalRealizedPL = computed(() => roundTwo(realizedInfo.value.total));
     const realizedRowsDesc = computed(() => [...realizedInfo.value.rows].reverse());
@@ -344,7 +347,7 @@ export const useStocks = (ctx) => {
 
     return {
         calculatedStockTotal, selectedStockStats, fetchStockPrices, isMarketOpen, stockHoldings, totalInvestmentMarketValue,
-        totalUnrealizedPL, totalUnrealizedPLRate, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList,
+        totalUnrealizedPL, totalUnrealizedPLRate, etfSummary, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList,
         totalDividend, stockSymbolOptions, stockYearOptions, filteredStockTrades, stockFilterActive, resetStockFilters,
         stockYearSelectOptions, stockSymbolSelectOptions, stockActionSelectOptions, isAllStocksSelected, toggleSelectAllStocks, stockExpenseFields,
         openStockModal, saveStockTradeSubmit, confirmDeleteStockTrade, deleteEditingStock, confirmBatchDeleteStockTrades, syncLegacyStockExpenses,

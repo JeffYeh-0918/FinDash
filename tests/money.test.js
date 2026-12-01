@@ -38,11 +38,14 @@ test('V26.2 頂部四張卡的數字都標 compact，窄螢幕才縮寫', () => 
     assert.match(css, /@media \(max-width: 479px\) \{ \.fd-amt-full \{ display: none; \} \.fd-amt-short \{ display: inline; \} \}/);
     assert.match(read('../js/features/motion.js'), /compact: \{ type: Boolean/);
 });
-test('V26.2 已付金額說明是 ⓘ 按鈕＋氣泡（用 activeDropdown，Esc 先關氣泡）', () => {
-    assert.match(html, /class="fd-info-btn"[^>]*aria-label="已付金額說明"/);
-    assert.match(html, /v-if="activeDropdown === 'paidHint'" class="fd-info-pop"/);
-    assert.ok(html.includes('供預付類付款方式使用') && !html.includes('預付類付款方式使用時，記在這裡'));
-    assert.match(read('../js/features/modals.js'), /'paidHint'\) \{ ev\.preventDefault\(\); closeAllDropdowns\(\)/);
+test('V27.6c 已付金額說明改用統一的 fd-info 元件（不再有舊的 activeDropdown 氣泡）；金額與已付金額的標籤列同高', () => {
+    assert.match(html, /<div class="fd-lbl-row"><label class="text-slate-400">已付金額<\/label><fd-info label="已付金額">/);
+    assert.match(html, /<div class="fd-lbl-row"><label class="text-slate-400">金額<\/label><\/div>/);
+    assert.ok(html.includes('供預付類付款方式使用'));
+    assert.ok(!html.includes('fd-info-btn') && !html.includes('fd-info-pop') && !html.includes("'paidHint'"), '舊氣泡要整套拆掉');
+    assert.ok(!/\.fd-info-(btn|pop)/.test(css), '舊氣泡的樣式要一起拆掉');
+    assert.ok(!/paidHint/.test(read('../js/features/modals.js')));
+    assert.match(css, /\.fd-lbl-row \{[^}]*height: 1\.5rem/);
 });
 test('V26.2 焦點外框統一（input／textarea／select 同一個 --focus 色）；彈窗只在開啟時自動聚焦一次', () => {
     assert.match(css, /select:focus-visible, input:focus-visible, textarea:focus-visible[^{]*\{ outline: 2px solid var\(--focus\)/);

@@ -412,11 +412,12 @@ body.fdm-selecting .fd-bottom { transform: translateY(110%); }
 .fd-fan-item:active .fd-fan-ic { filter: brightness(1.15); }
 .fd-fan-k .fd-fan-ic { background: rgb(var(--c-indigo-600)); }
 .fd-fan-e .fd-fan-ic { background: rgb(var(--c-emerald-700)); }
-.fd-fan-lb { text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+/* 標籤的暈影用「主題底色」：深色版是深色暈影、暖色版是奶油色暈影，兩個主題同一條規則（原本固定黑色，在奶油色背景上會把字糊成一團） */
+.fd-fan-lb { text-shadow: 0 0 6px rgb(var(--c-slate-950) / .95), 0 1px 3px rgb(var(--c-slate-950) / .9); }
 
 /* --- 工具面板：手機／平板＝底部面板；窄欄側邊欄＝左下角彈出 --- */
 .fd-scrim { position: fixed; inset: 0; z-index: 44; background: rgb(var(--c-slate-950) / 0.55); }
-.fd-scrim-add { z-index: 39; background: rgb(var(--c-slate-950) / 0.45); }
+.fd-scrim-add { z-index: 39; background: rgb(var(--c-slate-950) / 0.82); }   /* 兩個主題相同：遮蓋夠深，後面的內容才不會干擾展開的選單 */
 .fd-pop { position: fixed; z-index: 45; display: flex; flex-direction: column; background: rgb(var(--c-slate-900)); border: 1px solid rgb(var(--c-slate-700)); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); overflow: hidden; }
 .fd-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 8px; color: rgb(var(--t-slate-100)); }
 .fd-pop-body { overflow-y: auto; padding: 0 8px 12px; }
@@ -471,8 +472,6 @@ body.fdm-selecting .fd-bottom { transform: translateY(110%); }
 .fd-toast-leave-active { position: absolute; left: 0; right: 0; }
 .fd-toast-move { transition: transform .2s ease; }
 /* 篩選下拉選單 */
-.fd-dd-enter-active, .fd-dd-leave-active { transition: opacity .12s ease, transform .12s ease; }
-.fd-dd-enter-from, .fd-dd-leave-to { opacity: 0; transform: translateY(-4px); }
 /* 工具選單遮罩與彈出面板（電腦＝左下角彈出，手機／平板＝底部面板） */
 .fd-scrim-enter-active, .fd-scrim-leave-active { transition: opacity .2s ease; }
 .fd-scrim-enter-from, .fd-scrim-leave-to { opacity: 0; }
@@ -486,7 +485,7 @@ body.fdm-selecting .fd-bottom { transform: translateY(110%); }
 .fd-pop-leave-active, .fd-scrim-leave-active { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
     .fd-modal-enter-active > div, .fd-modal-leave-active > div, .fd-pop-enter-active, .fd-pop-leave-active { transition-property: opacity !important; transition-duration: .12s !important; }
-    .fd-modal-enter-from > div, .fd-modal-leave-to > div, .fd-pop-enter-from, .fd-pop-leave-to, .fd-toast-enter-from, .fd-toast-leave-to, .fd-dd-enter-from, .fd-dd-leave-to { transform: none !important; }
+    .fd-modal-enter-from > div, .fd-modal-leave-to > div, .fd-pop-enter-from, .fd-pop-leave-to, .fd-toast-enter-from, .fd-toast-leave-to { transform: none !important; }
     .fd-toast-move { transition: none !important; }
 }
 
@@ -607,11 +606,8 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 /* ===== V26.2：窄螢幕大卡片的金額縮寫（100 萬以上顯示萬／億）、欄位說明 ⓘ 氣泡 ===== */
 .fd-amt-short { display: none; }
 @media (max-width: 479px) { .fd-amt-full { display: none; } .fd-amt-short { display: inline; } }
-.fd-lbl-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem; }
-.fd-info-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; color: rgb(var(--t-slate-400)); cursor: pointer; }
-.fd-info-btn::after { content: ""; position: absolute; inset: -10px; }
-.fd-info-btn:hover { color: var(--focus); }
-.fd-info-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: max-content; max-width: min(220px, 60vw); padding: 8px 10px; border-radius: 8px; background: rgb(var(--c-slate-800)); border: 1px solid rgb(var(--c-slate-700)); color: rgb(var(--t-slate-200)); font-size: 12px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+/* 表單標籤列：每一格都用同一個固定高度，旁邊有沒有 ⓘ 都不會讓下面的輸入框錯位 */
+.fd-lbl-row { display: flex; align-items: center; gap: .25rem; height: 1.5rem; margin-bottom: 0.25rem; line-height: 1.5rem; }
 
 /* ===== V27.1：外觀主題（亮色）專屬調整與外觀切換元件 =====
    色票在最前面的 THEME-TOKENS 區塊；這裡只放「換主題後必須另外處理」的規則。 */
@@ -858,3 +854,75 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 .fd-ms-chev { transition: transform .2s ease; }
 .fd-ms-btn[aria-expanded="true"] .fd-ms-chev { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .fd-ms-chev { transition: none; } }
+
+/* ===== V27.6：頂部主角區＋KPI 列（日常收支、ETF 各自內容；月收支、信用卡不顯示）===== */
+/* 毛玻璃只留給主角區（這裡用光暈＋漸層邊框），KPI 卡片是實色，不用 backdrop-filter。
+   顏色一律走主題變數：亮色版的卡片底與其他 .glass-card 相同（slate-950）、強調色是單一陶土橘、說明文字用 --t-slate-400（比 --c-slate-400 深） */
+.fd-top-block { --fd-acc: var(--c-emerald-400); --fd-card: rgb(var(--c-slate-800)); --fd-edge: rgb(var(--c-fg) / .16); --fd-edge2: rgb(var(--c-fg) / .05); --fd-mute: rgb(var(--t-slate-400)); --fd-glow: .22; display: flex; flex-direction: column; gap: .75rem; }
+.fd-top-block[data-fd-hero="investments"] { --fd-acc: var(--c-indigo-400); }
+[data-theme="light"] .fd-top-block { --fd-acc: var(--c-emerald-700); --fd-card: rgb(var(--c-slate-950)); --fd-edge: rgb(var(--c-slate-700) / .95); --fd-edge2: rgb(var(--c-slate-700) / .6); --fd-glow: .14; }
+.fd-top-wrap { margin-bottom: 1.5rem; }
+/* 頂部區塊與各分頁內容的間距由 .fd-top-wrap 的下邊距負責（space-y-6 靠相鄰兄弟加間距，被 v-show 藏起來的區塊仍會讓下一個多出 24px） */
+.fd-content > [data-fd-tab] { margin-top: 0 !important; }
+.fd-hero { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 7.25rem; padding: 1.1rem 1.25rem; border: 1px solid transparent; border-radius: 1.25rem;
+    background: radial-gradient(circle at 12% 0%, rgb(var(--fd-acc) / var(--fd-glow)), transparent 55%) padding-box, linear-gradient(var(--fd-card), var(--fd-card)) padding-box, linear-gradient(135deg, rgb(var(--fd-acc) / .7), var(--fd-edge)) border-box; }
+[data-theme="light"] .fd-hero, [data-theme="light"] .fd-kcard { box-shadow: 0 4px 20px rgba(120, 85, 40, .10); }
+.fd-hero-main { min-width: 0; }
+.fd-hero-k { font-size: .875rem; color: var(--fd-mute); }
+.fd-hero-num { font-size: 2.375rem; font-weight: 800; line-height: 1.1; margin: .25rem 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fd-hero-sub { font-size: .9375rem; color: var(--fd-mute); }
+.fd-kpi-note { margin: 0; font-size: .8125rem; color: var(--fd-mute); }
+.fd-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.fd-kcard { min-width: 0; padding: .75rem; border: 1px solid transparent; border-radius: 1rem;
+    background: linear-gradient(var(--fd-card), var(--fd-card)) padding-box, linear-gradient(135deg, var(--fd-edge), var(--fd-edge2)) border-box; }
+.fd-kcard-k { font-size: .875rem; color: var(--fd-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-kcard-v { font-size: 1.25rem; font-weight: 700; margin: .3rem 0 .1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fd-kcard-s { font-size: .8125rem; line-height: 1.4; color: var(--fd-mute); }
+.fd-kcard-link { cursor: pointer; transition: transform .15s ease; }
+.fd-kcard-link:hover { transform: translateY(-1px); }
+.fd-kcard-link:focus-visible { outline: 2px solid rgb(var(--c-indigo-400)); outline-offset: 2px; }
+/* 近 6 個月結餘趨勢：只在電腦版（手機版不放，兩個分頁的主角區才會等高） */
+.fd-trend { display: none; flex: 0 0 min(48%, 26rem); }
+.fd-trend svg { width: 100%; height: auto; display: block; overflow: visible; }
+.fd-trend polyline { fill: none; stroke: rgb(var(--fd-acc)); stroke-width: 2.75; stroke-linejoin: round; stroke-linecap: round; }
+.fd-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fd-tr-draw .8s ease-out forwards; }
+.fd-tr-dot { fill: rgb(var(--fd-acc)); }
+.fd-tr-last { transform-box: fill-box; transform-origin: center; opacity: 0; animation: fd-tr-pop .3s ease-out .7s forwards; }
+.fd-tr-val { font-size: 15px; font-weight: 700; fill: rgb(var(--c-fg)); }
+.fd-tr-mon { font-size: 13px; fill: var(--fd-mute); }
+.fd-tr-zero { stroke: rgb(var(--c-fg) / .28); stroke-width: 1; stroke-dasharray: 3 4; }
+.fd-tr-cap { font-size: .8125rem; color: var(--fd-mute); text-align: right; margin-top: .125rem; }
+@keyframes fd-tr-draw { to { stroke-dashoffset: 0; } }
+@keyframes fd-tr-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+@media (min-width: 1024px) {
+    /* 電腦版兩個分頁的主角區固定同高（用 height，不是 min-height：日常收支有趨勢圖、ETF 沒有，min-height 會讓兩邊不一樣高） */
+    .fd-hero { height: 12rem; padding: 1.5rem 1.75rem; }
+    .fd-hero-num { font-size: 3.375rem; }
+    .fd-trend { display: block; }
+    .fd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .fd-kcard { padding: 1.1rem; }
+    .fd-kcard-v { font-size: 1.5rem; }
+}
+
+/* ===== V27.6c：ⓘ 說明（fd-info 元件，樣式類別為 fd-tip-*；與「記收支」視窗裡既有的 .fd-tip-btn／.fd-tip-pop 是兩套）。電腦版浮窗、手機（< 640px）底部面板；顏色走主題變數 ===== */
+.fd-tip { display: inline-flex; vertical-align: middle; margin-left: .3rem; }
+.fd-tip-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; padding: 0; border-radius: 50%; border: 1px solid rgb(var(--t-slate-400) / .7); background: transparent; color: rgb(var(--t-slate-400)); font: italic 700 .6875rem/1 Georgia, 'Times New Roman', serif; cursor: pointer; transition: color .15s ease, border-color .15s ease; }
+.fd-tip-btn::after { content: ''; position: absolute; inset: -.5rem; }   /* 點擊範圍擴大到約 34px */
+.fd-tip-btn:hover, .fd-tip-btn[aria-expanded="true"] { color: rgb(var(--t-slate-200)); border-color: rgb(var(--t-slate-200)); }
+.fd-tip-btn:focus-visible { outline: 2px solid rgb(var(--c-indigo-400)); outline-offset: 2px; }
+.fd-tip-layer { position: fixed; inset: 0; z-index: 80; }
+.fd-tip-back { position: absolute; inset: 0; }
+.fd-tip-dim { background: rgb(0 0 0 / .45); }
+.fd-tip-pop { position: fixed; z-index: 81; box-sizing: border-box; max-height: min(70vh, 28rem); overflow: auto; padding: .875rem 1rem; border: 1px solid rgb(var(--c-fg) / .18); border-radius: .875rem; background: rgb(var(--c-slate-900)); color: rgb(var(--t-slate-200)); font-size: .875rem; line-height: 1.65; text-align: left; font-weight: 400; box-shadow: 0 12px 32px rgb(0 0 0 / .35); outline: none; animation: fd-tip-in .15s ease-out; }
+[data-theme="light"] .fd-tip-pop { background: rgb(var(--c-slate-950)); box-shadow: 0 12px 32px rgba(120, 85, 40, .22); }
+/* 手機：浮在畫面下方、左右各留 12px，四邊都是圓角（不貼邊、不整條佔滿） */
+.fd-tip-sheet { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); top: auto; width: auto; max-height: 70vh; border-radius: 1rem; padding-bottom: 1rem; animation: fd-tip-up .2s ease-out; }
+.fd-tip-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; font-weight: 700; }
+.fd-tip-x { flex: none; width: 2rem; height: 2rem; border: 0; border-radius: .5rem; background: transparent; color: rgb(var(--t-slate-400)); font-size: .875rem; cursor: pointer; }
+.fd-tip-x:hover { color: rgb(var(--t-slate-200)); }
+.fd-tip-line { display: block; }
+.fd-tip-line + .fd-tip-line { margin-top: .5rem; }
+.fd-tip-line b { color: rgb(var(--t-slate-50)); }
+th .fd-tip { margin-left: .25rem; }
+@keyframes fd-tip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes fd-tip-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }

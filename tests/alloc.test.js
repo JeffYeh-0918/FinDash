@@ -48,7 +48,7 @@ test('V27.5b buildAlloc：沒有色序的併入其他、市值 ≤ 0 不列入�
 });
 test('V27.5b 隱藏金額：只有指定的金額加 mask；眼睛按鈕、圖例、元件接線都在', () => {
     const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    assert.equal((html.match(/<fd-num [^>]*\bmask>/g) || []).length, 15);          // 摘要卡片 7＋本月投資 4＋持股卡 4
+    assert.equal((html.match(/<fd-num [^>]*\bmask>/g) || []).length, 19);          // V27.6 頂部：日常收支 4＋ETF 7；本月投資 4＋持股卡 4
     assert.ok(!/<fd-num :value="r\.(income|consume)"[^>]*mask/.test(html), '月收支表不遮');
     assert.match(html, /@click="toggleHideAmt\(\)"/);
     assert.match(html, /<li v-for="\(a, i\) in allocLegend"/);
