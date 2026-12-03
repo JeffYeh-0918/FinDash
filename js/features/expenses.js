@@ -1,6 +1,7 @@
 // FinDash 功能模組：日常收支：篩選、分頁、勾選合計、拖曳排序、新增／編輯／刪除、批次操作
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
-import { dropHiddenSelection } from '../logic/selection.js';
+import { syncSelection, isExactSelection } from '../logic/selection.js';
+import { classifyRecord } from '../logic/ledger.js';
 import { sortByDateDesc, insertAtDayStart, putRecord } from '../logic/order.js';
 
 const { ref, nextTick, computed, watch } = Vue;
@@ -22,14 +23,18 @@ export const useExpenses = (ctx) => {
     // ---------- 勾選紀錄的合計 ----------
     const selectedExpenseStats = computed(() => {
         const ids = new Set(selectedExpenseIds.value.map(String));
-        const r = { n: 0, exp: 0, inc: 0, paidExp: 0, paidInc: 0, hidden: 0 };
+        // V27.7：支出／收入合計與月收支表同一套——不含儲蓄投資（ETF 買賣、定存）與代墊；那兩類另外列在 xferOut／xferIn（存入、買進／領回、賣出）與 advance（代墊）
+        const r = { n: 0, exp: 0, inc: 0, paidExp: 0, paidInc: 0, hidden: 0, xferOut: 0, xferIn: 0, advance: 0 };
         const visible = new Set(filteredExpenses.value.map(e => String(e.id)));
         expenses.value.forEach(e => {
             if (!ids.has(String(e.id))) return;
             r.n++;
             if (!visible.has(String(e.id))) r.hidden++;
             const amt = Number(e.amount || 0), paid = Number(e.paidAmount || 0);
-            if (e.type === '收入') { r.inc += amt; r.paidInc += paid; } else { r.exp += amt; r.paidExp += paid; }
+            const kind = classifyRecord(e, appSettings.value);
+            if (kind === 'advance') r.advance += amt;
+            else if (kind === 'buy' || kind === 'sell' || kind === 'saving') { if (e.type === '收入') r.xferIn += amt; else r.xferOut += amt; }
+            else if (e.type === '收入') { r.inc += amt; r.paidInc += paid; } else { r.exp += amt; r.paidExp += paid; }
         });
         return r;
     });
@@ -75,12 +80,21 @@ export const useExpenses = (ctx) => {
         filterYears.value = [];
         filterMonths.value = [];
     };
-    watch(filteredExpenses, (list) => dropHiddenSelection(selectedExpenseIds, list));
+    // 篩選改變：看不到的勾選暫存起來，篩選放寬後自動補回；使用者自己動手改選取（點選、清除、批次操作）就不再補回
+    const hiddenExpenseSel = ref([]);
+    let expSyncing = false;
+    watch(filteredExpenses, (list) => {
+        const r = syncSelection(selectedExpenseIds.value, hiddenExpenseSel.value, list);
+        hiddenExpenseSel.value = r.stash;
+        if (r.changed) { expSyncing = true; selectedExpenseIds.value = r.ids; }
+    });
+    // 暫存只在「重新開始」時清掉：選取被清空（完成、取消全選、清除勾選、批次操作後）或按「全選」。手動點掉一筆不影響暫存
+    watch(selectedExpenseIds, (ids) => { if (expSyncing) { expSyncing = false; return; } if (!ids.length) hiddenExpenseSel.value = []; });
     const monthSelectOptions = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1} 月` }));
     const typeSelectOptions = [{ value: '支出', label: '支出 (-)' }, { value: '收入', label: '收入 (+)' }];
     const expenseYearSelectOptions = computed(() => expenseYearOptions.value.map(y => ({ value: y, label: `${y} 年` })));
-    const isAllExpensesSelected = computed(() => filteredExpenses.value.length > 0 && selectedExpenseIds.value.length === filteredExpenses.value.length);
-    const toggleSelectAllExpenses = (e) => { selectedExpenseIds.value = e.target.checked ? filteredExpenses.value.map(x => x.id) : []; };
+    const isAllExpensesSelected = computed(() => isExactSelection(selectedExpenseIds.value, filteredExpenses.value));
+    const toggleSelectAllExpenses = (e) => { hiddenExpenseSel.value = []; selectedExpenseIds.value = e.target.checked ? filteredExpenses.value.map(x => x.id) : []; };
     // 執行批次複製功能
     const openBatchCopyModal = () => {
         if (selectedExpenseIds.value.length === 0) return;
@@ -218,7 +232,7 @@ export const useExpenses = (ctx) => {
     return {
         selectedExpenseStats,
         loadMoreExpenses, onExpenseScroll, dateFilterActive, yearsOf, expenseYearOptions, filteredExpenses,
-        displayedExpenses, expenseFilterActive, resetFilters, monthSelectOptions, typeSelectOptions, expenseYearSelectOptions,
+        displayedExpenses, hiddenExpenseSel, expenseFilterActive, resetFilters, monthSelectOptions, typeSelectOptions, expenseYearSelectOptions,
         isAllExpensesSelected, toggleSelectAllExpenses, openBatchCopyModal, applyBatchCopy, openExpenseModal, saveExpenseSubmit,
         confirmDeleteExpense, expenseDeleteNeedsConfirm, deleteEditingExpense, confirmBatchDeleteExpenses, newExpenseId, openBatchDateModal, applyBatchDate, changeMonth
     };

@@ -1,4 +1,6 @@
 import { themedHex, isLightTheme, inkOf } from '../logic/palette.js';
+import { classifyRecord } from '../logic/ledger.js';
+import { isExactSelection } from '../logic/selection.js';
 // FinDash 功能模組：手機與平板的卡片（畫面寬度 < 1024px 才會顯示；電腦版仍是表格）
 // 內容：依日期分組、類別圖示、選取／取消選取、月收支表比例條。（V18：畫面寬度 < 1024px 顯示卡片；長按選取與拖曳排序在 card-drag.js）
 // 卡片的 HTML 在 index.html（class 以 fdm- 開頭），樣式在 css/app.css。
@@ -6,7 +8,7 @@ const { ref, computed, watch, onMounted } = Vue;
 
 export const useMobileCards = (ctx) => {
     // 取用前面模組已建立的成員
-    const { displayedExpenses, filteredExpenses, filteredStockTrades, selectedExpenseIds, selectedStockIds, openExpenseModal, openStockModal, catColor } = ctx;
+    const { displayedExpenses, filteredExpenses, filteredStockTrades, selectedExpenseIds, selectedStockIds, hiddenExpenseSel, hiddenStockSel, openExpenseModal, openStockModal, catColor, appSettings } = ctx;
 
     /* ---------- 依日期分組 ---------- */
     const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
@@ -26,7 +28,8 @@ export const useMobileCards = (ctx) => {
     };
     const expenseDayGroups = computed(() => groupRuns(displayedExpenses.value, e => e.date || '').map(g => {
         let exp = 0, inc = 0;
-        g.items.forEach(e => { const a = Number(e.amount || 0); if (e.type === '收入') inc += a; else exp += a; });
+        // V27.7：每日小計與月收支表同一套——只算「收入」與「消費支出」，不含儲蓄投資（ETF 買賣、定存）與代墊；那些筆數仍列在下方
+        g.items.forEach(e => { const a = Number(e.amount || 0), k = classifyRecord(e, appSettings.value); if (k === 'income') inc += a; else if (k === 'consume') exp += a; });
         return { id: g.items[0].id, label: dayLabel(g.key), exp, inc, items: g.items };
     }));
     const stockDayGroups = computed(() => groupRuns(filteredStockTrades.value, t => t.date || '').map(g => ({ id: g.items[0].id, label: dayLabel(g.key), items: g.items })));
@@ -64,13 +67,29 @@ export const useMobileCards = (ctx) => {
     const fdmDone = (kind) => { modes[kind].value = false; listOf(kind).value = []; batchMenuOpen.value = false; };
     // 全選＝目前「篩選結果」的全部紀錄（不只已載入的 100 筆）
     const filteredOf = (kind) => (kind === 'stock' ? filteredStockTrades : filteredExpenses).value;
-    const fdmAllSelected = (kind) => { const all = filteredOf(kind); return all.length > 0 && all.every(x => listOf(kind).value.includes(x.id)); };
-    const fdmToggleAll = (kind) => { listOf(kind).value = fdmAllSelected(kind) ? [] : filteredOf(kind).map(x => x.id); };
+    const fdmAllSelected = (kind) => isExactSelection(listOf(kind).value, filteredOf(kind));
+    const fdmToggleAll = (kind) => { (kind === 'stock' ? hiddenStockSel : hiddenExpenseSel).value = []; listOf(kind).value = fdmAllSelected(kind) ? [] : filteredOf(kind).map(x => x.id); };
     // 有選取時：隱藏浮動「＋」按鈕（底部要放操作列），並收起批次選單
     watch([selectedExpenseIds, selectedStockIds, modes.expense, modes.stock], ([a, b, me, ms]) => {
         if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('fdm-selecting', a.length + b.length > 0 || me || ms);
         if (!a.length && !b.length) batchMenuOpen.value = false;
     });
+
+    // V27.7：量底部操作列的實際高度 → 浮動篩選鈕永遠停在它的上緣（列變高變矮都不會被擋）
+    let barRO = null;
+    const measureBar = () => {
+        if (typeof document === 'undefined') return;
+        const bar = document.querySelector('.fdm-bar');
+        document.documentElement.style.setProperty('--fdm-bar-h', bar ? Math.ceil(bar.getBoundingClientRect().height) + 'px' : '0px');
+    };
+    watch([selectedExpenseIds, selectedStockIds, modes.expense, modes.stock, batchMenuOpen], () => {
+        measureBar();
+        if (typeof ResizeObserver === 'undefined' || typeof document === 'undefined') return;
+        if (!barRO) barRO = new ResizeObserver(measureBar);
+        barRO.disconnect();
+        const bar = document.querySelector('.fdm-bar');
+        if (bar) barRO.observe(bar);
+    }, { flush: 'post' });
 
     /* ---------- 月收支表 ---------- */
     // 比例條：收入當 100%，依序是 消費、投資、剩餘；沒有收入就不畫
@@ -110,6 +129,29 @@ export const useMobileCards = (ctx) => {
     const expandedMonths = ref({});
     const toggleMonthDetail = (key) => { expandedMonths.value = { ...expandedMonths.value, [key]: !expandedMonths.value[key] }; };
 
+    // V27.7：手機／平板的篩選區是底部抽屜（浮動漏斗鈕開啟）；電腦版維持頁面上方的篩選列
+    const { expenseSearch, selectedCategoryFilters, selectedItemFilters, selectedPaymentFilters, selectedTypeFilters, filterYears, filterMonths, activeTab, activeDropdown, closeAllDropdowns } = ctx;
+    const mq = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(max-width: 1023.98px)') : null;
+    const filterDrawerMode = ref(!!(mq && mq.matches));
+    const filterDrawerOpen = ref(false);
+    const filterAppliedCount = computed(() => ((expenseSearch.value || '').trim() ? 1 : 0)
+        + [selectedCategoryFilters, selectedItemFilters, selectedPaymentFilters, selectedTypeFilters, filterYears, filterMonths].filter(r => r.value.length > 0).length);
+    const openFilterDrawer = () => { closeAllDropdowns(); filterDrawerOpen.value = true; Vue.nextTick(() => { const b = document.querySelector('#expense-filters .fd-fd-close'); if (b) b.focus(); }); };
+    const closeFilterDrawer = () => {
+        const was = filterDrawerOpen.value; closeAllDropdowns(); filterDrawerOpen.value = false;
+        if (was) Vue.nextTick(() => { const b = document.querySelector('.fdm-fbtn'); if (b) b.focus(); });
+    };
+    watch(filterDrawerOpen, (o) => { if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('fdm-fdrawer-open', o); });
+    watch(activeTab, () => { filterDrawerOpen.value = false; });
+    onMounted(() => {
+        if (mq) {
+            const on = (e) => { filterDrawerMode.value = e.matches; if (!e.matches) filterDrawerOpen.value = false; };
+            if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on);
+        }
+        // Esc：先讓全域處理（收起開著的下拉）；沒有下拉才關抽屜
+        document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && filterDrawerOpen.value && !activeDropdown.value) { ev.preventDefault(); closeFilterDrawer(); } }, true);
+    });
+
     // 手機的固定標題列要貼在「分頁列」下方：量分頁列的高度
     onMounted(() => {
         const sync = () => {
@@ -121,7 +163,7 @@ export const useMobileCards = (ctx) => {
     });
 
     return {
-        expenseDayGroups, stockDayGroups, expenseIconName, catCircleStyle,
+        expenseDayGroups, stockDayGroups, expenseIconName, catCircleStyle, filterDrawerMode, filterDrawerOpen, filterAppliedCount, openFilterDrawer, closeFilterDrawer,
         fdmIsSel, fdmToggleSel, fdmTap, fdmSelecting, fdmEnter, fdmDone, fdmAllSelected, fdmToggleAll, batchMenuOpen,
         monthBar, monthFlow, expandedMonths, toggleMonthDetail
     };

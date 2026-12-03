@@ -12,14 +12,16 @@
 {
   "imports": {
     "./js/logic/symbol.js": "./js/logic/symbol.js?v=1",
-    "./js/logic/selection.js": "./js/logic/selection.js?v=1",
-    "./js/logic/settings-ops.js": "./js/logic/settings-ops.js?v=1",
+    "./js/logic/selection.js": "./js/logic/selection.js?v=3",
+    "./js/logic/settings-ops.js": "./js/logic/settings-ops.js?v=2",
     "./js/logic/reorder.js": "./js/logic/reorder.js?v=2",
     "./js/logic/drag.js": "./js/logic/drag.js?v=3",
     "./js/logic/order.js": "./js/logic/order.js?v=2",
-    "./js/logic/trades.js": "./js/logic/trades.js?v=1",
-    "./js/logic/ledger.js": "./js/logic/ledger.js?v=3",
-    "./js/logic/palette.js": "./js/logic/palette.js?v=3",
+    "./js/logic/trades.js": "./js/logic/trades.js?v=3",
+    "./js/logic/roles.js": "./js/logic/roles.js?v=5",
+    "./js/logic/multiselect.js": "./js/logic/multiselect.js?v=2",
+    "./js/logic/ledger.js": "./js/logic/ledger.js?v=8",
+    "./js/logic/palette.js": "./js/logic/palette.js?v=4",
     "./js/logic/chart-upsert.js": "./js/logic/chart-upsert.js?v=2",
     "./js/logic/alloc.js": "./js/logic/alloc.js?v=1",
     "./js/logic/importer.js": "./js/logic/importer.js?v=1",
@@ -27,17 +29,17 @@
     "./js/data/api.js": "./js/data/api.js?v=1",
     "./js/data/sync.js": "./js/data/sync.js?v=1",
     "./js/features/state.js": "./js/features/state.js?v=4",
-    "./js/features/options.js": "./js/features/options.js?v=3",
+    "./js/features/options.js": "./js/features/options.js?v=6",
     "./js/features/ui.js": "./js/features/ui.js?v=1",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=2",
     "./js/features/modals.js": "./js/features/modals.js?v=5",
     "./js/features/charts.js": "./js/features/charts.js?v=14",
     "./js/features/import-export.js": "./js/features/import-export.js?v=4",
-    "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=1",
-    "./js/features/expenses.js": "./js/features/expenses.js?v=5",
-    "./js/features/stocks.js": "./js/features/stocks.js?v=7",
-    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=10",
-    "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=7",
+    "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=8",
+    "./js/features/expenses.js": "./js/features/expenses.js?v=10",
+    "./js/features/stocks.js": "./js/features/stocks.js?v=12",
+    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=11",
+    "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=12",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=5",
     "./js/features/nav.js": "./js/features/nav.js?v=2",
     "./js/features/motion.js": "./js/features/motion.js?v=8",
@@ -56,7 +58,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=44">
+    <link rel="stylesheet" href="css/app.css?v=50">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -356,13 +358,19 @@
                         </div>
                     </div>
 
-                    <!-- Filters Bar -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 pt-2 border-t border-slate-800">
-                        <div>
+                    <!-- Filters Bar（V27.7：手機／平板搬到 body，變成底部抽屜；電腦版維持原位） -->
+                    <teleport to="body" :disabled="!filterDrawerMode">
+                    <div v-if="filterDrawerMode" class="fd-fscrim" :class="{ 'is-open': filterDrawerOpen }" @click="closeFilterDrawer" aria-hidden="true"></div>
+                    <div id="expense-filters" :class="filterDrawerMode ? ['fd-fdrawer', filterDrawerOpen ? 'is-open' : ''] : []" :role="filterDrawerMode ? 'dialog' : null" :aria-label="filterDrawerMode ? '篩選' : null" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 pt-2 border-t border-slate-800">
+                        <div v-if="filterDrawerMode" class="fd-fd-head">
+                            <b>篩選</b><span class="fd-fd-count">{{ filterAppliedCount ? '已套用 ' + filterAppliedCount + ' 項' : '尚未套用' }}</span>
+                            <button type="button" class="fd-fd-close" @click="closeFilterDrawer" aria-label="關閉篩選"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                        </div>
+                        <div class="fd-fd-full">
                             <input v-model="expenseSearch" type="text" placeholder="搜尋類別/項目/內容/備註..." class="w-full h-10 bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 focus:border-emerald-500 focus:outline-none">
                         </div>
                         
-                        <div class="fd-seg2 fd-seg-lg fd-seg-block" :class="{ 'is-none': dateFilterActive }" role="group" aria-label="日期範圍" :style="{ '--n': 2, '--i': expenseMonthFilterScope === 'ALL' ? 1 : 0, '--seg-accent': '#047857' }">
+                        <div class="fd-seg2 fd-seg-lg fd-seg-block fd-fd-full" :class="{ 'is-none': dateFilterActive }" role="group" aria-label="日期範圍" :style="{ '--n': 2, '--i': expenseMonthFilterScope === 'ALL' ? 1 : 0, '--seg-accent': '#047857' }">
 <button type="button" @click="expenseMonthFilterScope = 'MONTH'; filterYears = []; filterMonths = []" :class="{ 'is-on': expenseMonthFilterScope === 'MONTH' && !dateFilterActive }">僅當月</button>
 <button type="button" @click="expenseMonthFilterScope = 'ALL'; filterYears = []; filterMonths = []" :class="{ 'is-on': expenseMonthFilterScope === 'ALL' && !dateFilterActive }">全部歷史</button>
 </div>
@@ -389,9 +397,14 @@
 
                         <div>
                             <multi-select v-model="filterMonths" id="f-month" :options="monthSelectOptions" all-label="全部交易月份" unit="個月份"></multi-select>
-                            <button v-if="expenseFilterActive" @click="resetFilters" class="mt-1 w-full text-xs text-slate-400 hover:text-emerald-400 underline text-right block">重設篩選器</button>
+                            <button v-if="expenseFilterActive" @click="resetFilters" class="fd-ff-reset mt-1 w-full text-xs text-slate-400 hover:text-emerald-400 underline text-right block">重設篩選器</button>
+                        </div>
+                        <div v-if="filterDrawerMode" class="fd-fd-foot">
+                            <button type="button" class="fd-fd-reset" :disabled="!expenseFilterActive" @click="resetFilters">重設篩選器</button>
+                            <button type="button" class="fd-fd-done" @click="closeFilterDrawer">完成（{{ filteredExpenses.length }} 筆）</button>
                         </div>
                     </div>
+                    </teleport>
 
                     <!-- 手機／平板（< 1024px）：卡片列表（長按選取、長按後拖曳排序、點一下修改） -->
                     <div class="fd-mobile fdm" style="--fdm-accent:#34d399;--fdm-accent-bg:rgba(52,211,153,.15)">
@@ -511,6 +524,7 @@
                         <div v-if="selectedExpenseStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">支出合計</span><span><b class="text-rose-300">-{{ formatCurrency(selectedExpenseStats.exp) }}</b><span class="text-slate-400">（已付 {{ formatCurrency(selectedExpenseStats.paidExp) }}）</span></span></div>
                         <div v-if="selectedExpenseStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">收入合計</span><span><b class="text-emerald-300">+{{ formatCurrency(selectedExpenseStats.inc) }}</b><span class="text-slate-400">（已付 {{ formatCurrency(selectedExpenseStats.paidInc) }}）</span></span></div>
                         <div v-if="selectedExpenseStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">淨額</span><b :class="selectedExpenseStats.inc - selectedExpenseStats.exp >= 0 ? 'text-emerald-300' : 'text-rose-300'">{{ selectedExpenseStats.inc - selectedExpenseStats.exp >= 0 ? '+' : '-' }}{{ formatCurrency(Math.abs(selectedExpenseStats.inc - selectedExpenseStats.exp)) }}</b></div>
+                        <div v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn || selectedExpenseStats.advance" class="basis-full text-slate-300 fd-xfer-grid"><b v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn" class="fd-xfer-k fd-xfer-head">儲蓄投資</b><template v-if="selectedExpenseStats.xferOut"><span class="fd-xfer-sub">存入／買進</span><span class="fd-xfer-amt">{{ formatCurrency(selectedExpenseStats.xferOut) }}</span></template><template v-if="selectedExpenseStats.xferIn"><span class="fd-xfer-sub">領回／賣出</span><span class="fd-xfer-amt">{{ formatCurrency(selectedExpenseStats.xferIn) }}</span></template><template v-if="selectedExpenseStats.advance"><b class="fd-xfer-k">代墊</b><span class="fd-xfer-amt">{{ formatCurrency(selectedExpenseStats.advance) }}</span></template><span class="fd-xfer-note">（不計入上面的支出、收入與淨額）</span></div>
                         <button v-if="selectedExpenseStats.n" @click="selectedExpenseIds = []" class="self-end sm:self-auto sm:ml-auto text-slate-400 hover:text-slate-200 underline">清除勾選</button>
                     </div>
                     <div v-if="filteredExpenses.length > displayedExpenses.length" class="fd-desktop text-center text-xs text-slate-400 py-1">
@@ -529,7 +543,7 @@
                             <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>規則
                         </button>
                     </div>
-                    <p class="text-xs text-slate-400 mt-1">以「金額」計算；點任一個月可跳到該月明細。<fd-info label="月收支欄位怎麼算"><span class="fd-tip-line"><b>收入</b>：收入類紀錄＋股息（不含 ETF 賣出與代墊回收）</span><span class="fd-tip-line"><b>消費支出</b>：不屬於投資、代墊的支出</span><span class="fd-tip-line"><b>結餘</b>：收入 − 消費支出</span><span class="fd-tip-line"><b>投資淨投入</b>：ETF 投資 − ETF 賣出（負值代表淨回收，現金增加）</span><span class="fd-tip-line"><b>代墊淨額</b>：設為「代墊」的支出（算在消費月份）− 收回（以結算日所在月份為準；沒填結算日視為未收回）</span><span class="fd-tip-line"><b>其他儲蓄</b>：設為「不算消費」、且不是 ETF 的支出</span><span class="fd-tip-line"><b>投資後現金</b>：結餘 − 投資淨投入 − 其他儲蓄 − 代墊淨額</span></fd-info></p>
+                    <p class="text-xs text-slate-400 mt-1">以「金額」計算；點任一個月可跳到該月明細。<fd-info label="月收支欄位怎麼算"><span class="fd-tip-line"><b>收入</b>：一般類別的收入紀錄（股息、利息也算；不含 ETF 賣出、代墊回收，以及設為「儲蓄投資」類別的收入）</span><span class="fd-tip-line"><b>消費支出</b>：不屬於投資、儲蓄投資、代墊的支出</span><span class="fd-tip-line"><b>結餘</b>：收入 − 消費支出</span><span class="fd-tip-line"><b>投資淨投入</b>：ETF 投資 − ETF 賣出（負值代表淨回收，現金增加）</span><span class="fd-tip-line"><b>代墊淨額</b>：設為「代墊」的支出（算在消費月份）− 收回（以結算日所在月份為準；沒填結算日視為未收回）</span><span class="fd-tip-line"><b>儲蓄淨存入</b>：設為「儲蓄投資」、且不是 ETF 的紀錄（存入 − 領回；負值代表淨領回，現金增加，和投資淨投入同方向）</span><span class="fd-tip-line"><b>投資後現金</b>：結餘 − 投資淨投入 − 儲蓄淨存入 − 代墊淨額</span></fd-info></p>
                 </div>
                 <!-- 手機版：一月一張卡片 -->
                 <div class="fd-mobile fdm" style="--fdm-accent:#fbbf24;--fdm-accent-bg:rgba(251,191,36,.15)">
@@ -556,7 +570,7 @@
                             <div>投資後現金<b :class="r.after < 0 ? 'is-bad' : ''">{{ signedCurrency(r.after) }}</b></div>
                             <div>{{ r.invest < 0 ? '投資淨回收' : '投資淨投入' }}<b :class="r.invest < 0 ? 'is-good' : ''">{{ formatCurrency(Math.abs(r.invest)) }}</b></div>
                             <div v-if="showAdvanceCol">代墊淨額<b>{{ formatCurrency(r.advance) }}</b><span v-if="r.advanceOut || r.advanceIn">墊 {{ formatCurrency(r.advanceOut) }}／收 {{ formatCurrency(r.advanceIn) }}</span></div>
-                            <div v-if="showOtherCol">其他儲蓄<b>{{ formatCurrency(r.other) }}</b></div>
+                            <div v-if="showOtherCol">儲蓄淨存入<b>{{ formatCurrency(r.other) }}</b></div>
                             <div v-if="r.prev">消費較上月<b :class="r.consume - r.prev.consume > 0 ? 'is-bad' : 'is-good'">{{ signedCurrency(r.consume - r.prev.consume) }}</b></div>
                             <div v-if="r.prev">結餘較上月<b :class="r.net - r.prev.net >= 0 ? 'is-good' : 'is-bad'">{{ signedCurrency(r.net - r.prev.net) }}</b></div>
                             <div v-if="r.yoy">消費較去年同月<b :class="r.consume - r.yoy.consume > 0 ? 'is-bad' : 'is-good'">{{ signedCurrency(r.consume - r.yoy.consume) }}</b></div>
@@ -582,8 +596,8 @@
                                     <th scope="col" class="py-3 px-4 text-right">結餘</th>
                                     <th scope="col" class="py-3 px-4 text-right">投資淨投入／回收</th>
                                     <th v-if="showAdvanceCol" scope="col" class="py-3 px-4 text-right">代墊淨額<fd-info label="代墊淨額"><span class="fd-tip-line">設為「代墊」的支出 − 收回。收回以結算日所在月份為準，沒填結算日視為未收回。</span></fd-info></th>
-                                    <th v-if="showOtherCol" scope="col" class="py-3 px-4 text-right">其他儲蓄<fd-info label="其他儲蓄"><span class="fd-tip-line">設為「不算消費」、且不是 ETF 的支出。有這類支出時才會出現這一欄。</span></fd-info></th>
-                                    <th scope="col" class="py-3 px-4 text-right">投資後現金<fd-info label="投資後現金"><span class="fd-tip-line">結餘 − 投資淨投入 − 其他儲蓄 − 代墊淨額，也就是扣完之後實際留下的現金。</span></fd-info></th>
+                                    <th v-if="showOtherCol" scope="col" class="py-3 px-4 text-right">儲蓄淨存入<fd-info label="儲蓄淨存入"><span class="fd-tip-line">設為「儲蓄投資」、且不是 ETF 的紀錄：存入 − 領回（例如定存解約拿回本金）。負值代表淨領回、現金增加，和「投資淨投入」同方向。有這類紀錄時才會出現這一欄。</span></fd-info></th>
+                                    <th scope="col" class="py-3 px-4 text-right">投資後現金<fd-info label="投資後現金"><span class="fd-tip-line">結餘 − 投資淨投入 − 儲蓄淨存入 − 代墊淨額，也就是扣完之後實際留下的現金。</span></fd-info></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800/60">
@@ -926,9 +940,12 @@
 <input type="file" ref="fileInputRef" @change="handleFileUpload" accept=".xlsx, .xls, .csv" class="hidden">
 
 
+        <!-- 手機版：捲離篩選列後，右下角的「回到篩選」 -->
+        <button v-if="activeTab === 'expenses' && filterDrawerMode && !filterDrawerOpen" type="button" class="fdm-fbtn" :class="{ 'is-on': filterAppliedCount }" @click="openFilterDrawer" :aria-label="'開啟篩選' + (filterAppliedCount ? '（已套用 ' + filterAppliedCount + ' 項）' : '')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg><span v-if="filterAppliedCount" class="fdm-fbadge">已套用 {{ filterAppliedCount }} 項</span><span v-else>篩選</span></button>
+
         <!-- 手機版：長按選取後，畫面底部的批次操作列 -->
         <div v-if="activeTab === 'expenses' && fdmSelecting('expense')" class="fdm-bar" style="--fdm-accent:#34d399;--fdm-accent-bg:rgba(52,211,153,.15)" role="region" aria-label="批次操作">
-            <div class="fdm-bar-info"><b>已選 {{ selectedExpenseStats.n }} 筆</b><span v-if="selectedExpenseStats.exp" style="color:rgb(var(--t-rose-400))">支出 -{{ formatCurrency(selectedExpenseStats.exp) }}</span><span v-if="selectedExpenseStats.exp && selectedExpenseStats.inc"> ・ </span><span v-if="selectedExpenseStats.inc" style="color:rgb(var(--t-emerald-400))">收入 +{{ formatCurrency(selectedExpenseStats.inc) }}</span><span v-if="!selectedExpenseStats.n">點卡片來選取</span></div>
+            <div class="fdm-bar-info"><b>已選 {{ selectedExpenseStats.n }} 筆</b><span v-if="selectedExpenseStats.exp" style="color:rgb(var(--t-rose-400))">支出 -{{ formatCurrency(selectedExpenseStats.exp) }}</span><span v-if="selectedExpenseStats.exp && selectedExpenseStats.inc"> ・ </span><span v-if="selectedExpenseStats.inc" style="color:rgb(var(--t-emerald-400))">收入 +{{ formatCurrency(selectedExpenseStats.inc) }}</span><span v-if="!selectedExpenseStats.n">點卡片來選取</span><div v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn || selectedExpenseStats.advance" class="fdm-bar-xfer fd-xfer-grid"><b v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn" class="fd-xfer-k fd-xfer-head">儲蓄投資</b><template v-if="selectedExpenseStats.xferOut"><span class="fd-xfer-sub">存入／買進</span><span class="fd-xfer-amt">{{ formatCurrency(selectedExpenseStats.xferOut) }}</span></template><template v-if="selectedExpenseStats.xferIn"><span class="fd-xfer-sub">領回／賣出</span><span class="fd-xfer-amt">{{ formatCurrency(selectedExpenseStats.xferIn) }}</span></template><template v-if="selectedExpenseStats.advance"><b class="fd-xfer-k">代墊</b><span class="fd-xfer-amt">{{ formatCurrency(selectedExpenseStats.advance) }}</span></template></div></div>
             <div class="fdm-bar-actions">
                 <button type="button" class="fdm-btn" @click="fdmToggleAll('expense')">{{ fdmAllSelected('expense') ? '取消全選' : '全選' }}</button>
                 <button type="button" class="fdm-btn" @click="fdmDone('expense')">完成</button>
@@ -1034,9 +1051,10 @@
                     <h3 class="text-base font-bold text-slate-100">類別與項目</h3>
                     <button @click="requestClose('showCategoryMapModal')" class="text-slate-400 hover:text-white text-lg leading-none" aria-label="關閉">✕</button>
                 </div>
-                <div class="fd-tabs2" role="tablist" :style="{ '--n': 2, '--i': catTab === 'options' ? 1 : 0 }">
+                <div class="fd-tabs2" role="tablist" :style="{ '--n': 3, '--i': catTab === 'roles' ? 2 : (catTab === 'options' ? 1 : 0) }">
 <button type="button" role="tab" @click="catTab = 'map'" :class="{ 'is-on': catTab === 'map' }" :aria-selected="catTab === 'map'">類別涵蓋的項目</button>
 <button type="button" role="tab" @click="catTab = 'options'" :class="{ 'is-on': catTab === 'options' }" :aria-selected="catTab === 'options'">選項增刪</button>
+<button type="button" role="tab" @click="catTab = 'roles'" :class="{ 'is-on': catTab === 'roles' }" :aria-selected="catTab === 'roles'">股票連動設定<span v-if="systemRolesMissing.length" class="ml-1 text-amber-300" aria-label="有未指定的用途">●</span></button>
 </div>
 
                 <div v-show="catTab === 'map'" class="space-y-5" data-fd-refresh="cattab">
@@ -1045,18 +1063,33 @@
                         {{ mismatchGroups.length ? `有 ${mismatchTotal} 筆既有紀錄不在對照表內` : '所有既有紀錄都符合對照表' }}
                     </h4>
                     <div v-if="mismatchGroups.length" class="space-y-2">
-                        <p class="text-xs text-slate-400">下列「類別＋項目」的組合不在對照表內。可直接把這些紀錄改成建議的類別（只改類別，不動項目；執行後 10 秒內可復原）。</p>
-                        <div v-for="g in mismatchGroups" :key="g.key" class="flex flex-wrap items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-xs">
-                            <span class="text-slate-200">{{ g.category }} ／ <b>{{ g.item }}</b></span>
-                            <span class="text-slate-400">{{ g.count }} 筆</span>
-                            <span class="ml-auto flex items-center gap-2">
-                                <span class="text-slate-400">改成</span>
-                                <select :value="getFixTarget(g)" @change="fixTarget[g.key] = $event.target.value" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
-                                    <option value="">（請選擇類別）</option>
-                                    <option v-for="c in catMapKeys" :key="c" :value="c">{{ c }}</option>
-                                </select>
-                                <button @click="applyCategoryFix(g)" :disabled="!getFixTarget(g)" class="px-2 py-1 rounded fd-btn-primary text-white disabled:opacity-40">套用</button>
-                            </span>
+                        <p class="text-xs text-slate-400">下列「類別＋項目」的組合不在對照表內。請為這些紀錄選擇新的類別與項目（沒選的欄位維持原值；改完要符合對照表才能套用；執行後 10 秒內可復原）。</p>
+                        <div v-for="g in mismatchGroups" :key="g.key" class="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2.5 text-xs space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-slate-200">{{ g.category }} ／ <b>{{ g.item }}</b></span>
+                                <span class="text-slate-400">{{ g.count }} 筆</span>
+                            </div>
+                            <div class="text-amber-300">{{ fixProblem(g) }}</div>
+                            <div class="fd-fixgrid">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="text-slate-400">改成類別</div>
+                                    <select :value="getFixTarget(g)" @change="onFixCategory(g, $event.target.value)" class="w-full bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
+                                        <option value="">{{ fixCategoryPlaceholder(g) }}</option>
+                                        <option v-for="c in fixCategoryOptions(g)" :key="c" :value="c">{{ c }}</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1 min-w-0">
+                                    <div class="text-slate-400">改成項目</div>
+                                    <select :value="getFixItemTarget(g)" @change="fixItemTarget[g.key] = $event.target.value" class="w-full bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
+                                        <option value="">{{ fixItemPlaceholder(g) }}</option>
+                                        <option v-for="it in fixItemOptions(g)" :key="it" :value="it">{{ it }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span v-if="fixHint(g)" class="text-amber-300">{{ fixHint(g) }}</span>
+                                <button @click="applyMismatchFix(g)" :disabled="!canApplyFix(g)" class="ml-auto px-3 py-1.5 rounded fd-btn-primary text-white disabled:opacity-40">套用</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1079,7 +1112,7 @@
                             <span>屬性</span>
                             <select :value="categoryKind(cat)" @change="setCategoryKind(cat, $event.target.value)" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
                                 <option value="normal">一般消費</option>
-                                <option value="noncons">不算消費</option>
+                                <option value="noncons">儲蓄投資</option>
                                 <option value="pass">代墊</option>
                             </select>
                         </label>
@@ -1090,8 +1123,25 @@
                                 <input type="color" :value="catColor(cat)" @input="setCategoryColor(cat, $event.target.value)" :aria-label="cat + ' 自訂顏色'" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                             </label>
                         </div>
-                        <p v-if="categoryKind(cat) === 'pass'" class="text-xs text-slate-400">代墊：支出算在消費月份，收回請在該筆支出填「結算日」，會算在結算日所在月份；不算消費、不算收入，也不出現在支出圖表。</p>
-                        <p v-else-if="categoryKind(cat) === 'noncons'" class="text-xs text-slate-400">不算消費：不計入消費支出與支出圖表（勾「含投資」才會顯示）；非 ETF 的支出會在月收支表的「其他儲蓄」欄。</p>
+                        <div v-if="categoryKind(cat) === 'normal'" class="text-xs text-slate-400"><b class="text-slate-200">一般消費</b>：支出計入月收支表的「消費支出」與支出圖表；收入計入「收入」。</div>
+                        <div v-else-if="categoryKind(cat) === 'noncons'" class="text-xs text-slate-400">
+                            <b class="text-slate-200">儲蓄投資</b>：資產之間的轉移（如股票、ETF、定存等），不屬於消費，也不屬於收入。
+                            <ul class="fd-attr">
+                                <li>支出：股票、ETF 買進計入月收支表「投資淨投入」，其他（如定存）計入「儲蓄淨存入」；都不計入「消費支出」，支出圖表預設不顯示。</li>
+                                <li>收入：ETF 賣出以減項計入「投資淨投入」，其他（如定存解約領回）以減項計入「儲蓄淨存入」；都不計入「收入」。</li>
+                                <li>以上金額會反映在月收支表的「投資後現金」。</li>
+                                <li>股息、利息是真正增加的收入，請放在收入類別，不要放在這裡。</li>
+                            </ul>
+                        </div>
+                        <div v-else class="text-xs text-slate-400">
+                            <b class="text-slate-200">代墊</b>：先替別人付款、之後會收回的款項（如代訂餐、代買物品）。
+                            <ul class="fd-attr">
+                                <li>支出：計入月收支表「代墊淨額」，但不計入「消費支出」與支出圖表（信用卡待結算仍包含）。</li>
+                                <li>收回：在該筆支出明細中，「結算日」欄位填寫即代表收回，金額算在結算日所在月份；沒填視為尚未收回。</li>
+                                <li>這個類別的收入不計入「收入」，收回請用「結算日」記錄，不要另記一筆收入。</li>
+                                <li>代墊淨額會從「投資後現金」扣除，收回後才補回。</li>
+                            </ul>
+                        </div>
                         <div v-if="!isAllItems(cat)" class="flex flex-wrap gap-2">
                             <label v-for="it in allKnownItems" :key="it" class="flex items-center space-x-1.5 text-xs bg-slate-900 border border-slate-800 rounded px-2 py-1 cursor-pointer" :class="catHasItem(cat, it) ? 'text-emerald-300 border-emerald-500/40' : 'text-slate-400'">
                                 <input type="checkbox" :checked="catHasItem(cat, it)" @change="toggleCatItem(cat, it)" class="rounded bg-slate-900 border-slate-700">
@@ -1131,6 +1181,24 @@
                                 <button @click="deleteOptionItem('item', idx)" aria-label="從選單移除" title="從選單移除" class="text-slate-400 hover:text-rose-400">×</button>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <div v-show="catTab === 'roles'" class="space-y-3 text-xs" data-fd-refresh="cattab">
+                    <p class="text-slate-400">記股票時，系統自動新增的收支要記到哪裡，在這裡決定。<fd-info label="股票連動設定是什麼"><span class="fd-tip-line">一般不用調整：預設沿用原本的名稱，你在「選項增刪」改名時，這裡會自動跟著改。</span><span class="fd-tip-line">月收支表的「投資淨投入」、本月投資區、ETF 頁的累積股息，都是靠這幾個名稱找出對應的收支紀錄。</span><span class="fd-tip-line">三個項目用途不能指定成同一個項目。</span></fd-info></p>
+                    <div v-if="systemRolesMissing.length" class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-300">有 {{ systemRolesMissing.length }} 項還沒指定：{{ systemRolesMissing.map(r => r.label).join('、') }}。未指定時，相關計算會略過，記股票也無法自動新增收支。</div>
+                    <div v-for="r in systemRoleRows" :key="r.key" class="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2.5 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-slate-100">{{ r.label }}</span>
+                            <span v-if="r.value" class="text-slate-400">{{ r.count }} 筆紀錄使用中</span>
+                            <span v-else class="text-amber-300">未指定</span>
+                            <select :value="r.value" @change="changeSystemRole(r.key, $event)" class="ml-auto bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select :aria-label="r.label">
+                                <option value="">（未指定）</option>
+                                <option v-for="o in r.options" :key="o" :value="o">{{ o }}</option>
+                            </select>
+                        </div>
+                        <p class="text-slate-400">{{ r.hint }}</p>
+                        <p v-if="r.warn" class="text-amber-300">{{ r.warn }}</p>
                     </div>
                 </div>
 
@@ -1577,7 +1645,7 @@
                         <select v-model="stockForm.payMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                                         <option v-for="pm in paymentMethodsList" :key="pm" :value="pm">{{ pm }}</option>
                         </select>
-                        <p class="text-xs text-slate-400 mt-1">儲存後會自動新增一筆收支：{{ stockForm.action === '賣出' ? '收入／ETF賣出' : '支出／ETF投資' }}，類別「投資儲蓄」。</p>
+                        <p class="text-xs text-slate-400 mt-1"><template v-if="stockRoleMissing">還不能記股票：{{ stockRoleMissing }}</template><template v-else>儲存後會自動新增一筆收支：{{ stockForm.action === '賣出' ? '收入' : '支出' }}／{{ stockForm.action === '賣出' ? systemRoleNames.etfSell : systemRoleNames.etfBuy }}，類別「{{ systemRoleNames.stockCategory }}」。</template></p>
                     </div>
                     <div class="bg-indigo-950/60 border border-indigo-800/80 p-3 rounded-xl flex justify-between items-center">
                         <span class="text-indigo-300">估計總金額 (自動計算):</span>
@@ -1691,6 +1759,7 @@
         import { useStocks } from './js/features/stocks.js';
         import { useLedgerView } from './js/features/ledger-view.js';
         import { useMobileCards } from './js/features/mobile-cards.js';
+        import { isChecked, isAllChecked, flipValue, toggleAll, labelOf } from './js/logic/multiselect.js';
         import { useCardDrag } from './js/features/card-drag.js';
         import { useNav } from './js/features/nav.js';
         import { useMotion, FdNum } from './js/features/motion.js';
@@ -1708,18 +1777,19 @@ import { FdInfo } from './js/features/info.js';
             emits: ['update:modelValue'],
             setup(props, { emit }) {
                 const dd = inject('dropdown');
+                const none = ref(false);   // 暫時狀態：全部取消勾選、準備重新挑選（model 仍是空清單，清單先不縮成 0 筆）
                 const isOpen = computed(() => dd.activeDropdown.value === props.id);
-                const isOn = (v) => props.modelValue.includes(v);
-                const label = computed(() => {
-                    const n = props.modelValue.length;
-                    if (n === 0) return props.allLabel;
-                    if (n === 1) return (props.options.find(o => o.value === props.modelValue[0]) || { label: props.modelValue[0] }).label;
-                    return `已選 ${n} ${props.unit || '項'}`;
-                });
+                const uniqueOptions = computed(() => { const seen = new Set(); return props.options.filter(o => !seen.has(o.value) && seen.add(o.value)); });
+                const isOn = (v) => isChecked(props.modelValue, v, none.value);
+                const allOn = computed(() => isAllChecked(props.modelValue, none.value));
+                const label = computed(() => labelOf(props.modelValue, none.value, props.allLabel, props.unit, (v) => (props.options.find(o => o.value === v) || { label: v }).label));
                 const toggle = () => dd.toggleDropdown(props.id);
-                const clear = () => emit('update:modelValue', []);
-                const flip = (v) => emit('update:modelValue', isOn(v) ? props.modelValue.filter(x => x !== v) : [...props.modelValue, v]);
-                return { isOpen, isOn, label, toggle, clear, flip };
+                const apply = (r) => { none.value = r.none; emit('update:modelValue', r.model); };
+                const toggleAllRow = () => apply(toggleAll(props.modelValue, none.value));   // 全部 ⇄ 全取消；部分選取時點它＝回到全部
+                const flip = (v) => apply(flipValue(props.modelValue, uniqueOptions.value.map(o => o.value), v, none.value));
+                watch(isOpen, (o) => { if (!o) none.value = false; });                       // 關閉時還是「全取消」→ 回到全部
+                watch(() => props.modelValue, (m) => { if (m.length > 0) none.value = false; });
+                return { isOpen, isOn, allOn, label, toggle, toggleAllRow, flip, uniqueOptions };
             },
             template: `
                 <div class="relative" @click.stop>
@@ -1729,10 +1799,10 @@ import { FdInfo } from './js/features/info.js';
                     </button>
                     <div :class="[wide ? 'min-w-full w-max max-w-[24rem]' : 'right-0', isOpen ? 'is-open' : '']" :aria-hidden="isOpen ? 'false' : 'true'" class="fd-ms-pop absolute left-0 top-full mt-1 glass-modal rounded-xl border border-slate-700 shadow-2xl p-2 z-50 max-h-56 overflow-y-auto space-y-1 text-xs">
                         <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-emerald-400 font-bold border-b border-slate-800 whitespace-nowrap">
-                            <input type="checkbox" :checked="modelValue.length === 0" @change="clear" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
+                            <input type="checkbox" :checked="allOn" @change="toggleAllRow" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
                             <span>{{ allLabel }}</span>
                         </label>
-                        <label v-for="o in options" :key="o.value" :class="wide ? 'whitespace-nowrap' : ''" class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-slate-200">
+                        <label v-for="o in uniqueOptions" :key="o.value" :class="wide ? 'whitespace-nowrap' : ''" class="flex items-center space-x-2 p-1.5 hover:bg-slate-800/80 rounded cursor-pointer text-slate-200">
                             <input type="checkbox" :checked="isOn(o.value)" @change="flip(o.value)" class="rounded bg-slate-900 border-slate-700 text-emerald-500">
                             <span>{{ o.label }}</span>
                         </label>
@@ -1804,7 +1874,7 @@ import { FdInfo } from './js/features/info.js';
             // V24 導覽
             'navWide', 'toggleNavPref', 'activeTabIndex', 'activeTabInfo', 'setTab',
                 'COLOR_CHOICES', 'activeDropdown', 'activeTab', 'addFundingRule', 'allKnownItems',
-                'appSettings', 'applyBatchCopy', 'applyBatchDate', 'applyCategoryFix', 'batchDateType',
+                'appSettings', 'applyBatchCopy', 'applyBatchDate', 'applyMismatchFix', 'batchDateType',
                 'calculatedStockTotal', 'cancelDialog', 'cardDetail', 'cardOffset', 'cardStatements',
                 'catColor', 'catHasItem', 'catMapKeys', 'catTab', 'categoriesList',
                 'categorySelectOptions', 'itemSelectOptions', 'paymentSelectOptions', 'categoryKind', 'changeMonth', 'closeAllDropdowns', 'colorPanelCat',
@@ -1816,7 +1886,7 @@ import { FdInfo } from './js/features/info.js';
                 'fileInputRef', 'filterMonths', 'filterYears', 'filteredExpenses', 'filteredStockTrades',
                 'fixTarget', 'formCategories', 'formItems', 'formatCurrency', 'fundingMatchCount',
                 'gasApiUrl', 'getCardDay', 'getFixTarget', 'goToMonth', 'handleFileUpload',
-                'importIssues', 'importPreview', 'importSummary', 'includeInvest', 'inputApiUrl',
+                'importIssues', 'importPreview', 'filterDrawerMode', 'filterDrawerOpen', 'filterAppliedCount', 'openFilterDrawer', 'closeFilterDrawer', 'importSummary', 'includeInvest', 'inputApiUrl',
                 'isAllExpensesSelected', 'isAllItems', 'isAllStocksSelected', 'isCard', 'isCurrentMonthOrFuture',
                 'isFetchingPrices', 'isSyncing', 'itemChartData', 'payChartMode', 'payChartClipNote', 'chartCategoryLegend', 'chartHiddenCats', 'toggleChartCat', 'resetChartCats', 'itemDetail',
                 'itemGroups', 'itemsList', 'lastPriceUpdate', 'ledgerMonthRows',
@@ -1846,7 +1916,8 @@ import { FdInfo } from './js/features/info.js';
                 'expandedMonths', 'expenseDayGroups', 'fdmIsSel', 'fdmToggleSel',
                 'rowDown', 'isDragSrc', 'fdmTap', 'monthBar', 'monthFlow', 'stockDayGroups', 'toggleMonthDetail',
                 'expenseIconName', 'fdmSelecting', 'fdmEnter', 'fdmDone', 'fdmAllSelected',
-                'fdmToggleAll'
+                'fdmToggleAll',
+                'systemRoleRows', 'systemRolesMissing', 'changeSystemRole', 'fixItemTarget', 'getFixItemTarget', 'fixItemOptions', 'fixCategoryOptions', 'fixCategoryPlaceholder', 'fixItemPlaceholder', 'fixProblem', 'onFixCategory', 'canApplyFix', 'fixHint', 'stockRoleMissing', 'systemRoleNames'
                 ];
                 return Object.fromEntries(TEMPLATE_MEMBERS.map(k => [k, ctx[k]]));
             }
@@ -1857,7 +1928,7 @@ import { FdInfo } from './js/features/info.js';
     <div id="app-version" class="fd-version select-none"></div>
     <script>
         (function () {
-            var APP = 'V27.6';
+            var APP = 'V27.7';
             try {
                 var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
                 var el = document.getElementById('app-version');

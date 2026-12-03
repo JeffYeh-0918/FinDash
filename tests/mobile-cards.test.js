@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { withDefaultSettings } from '../js/logic/ledger.js';
 
 globalThis.Vue = { ref: v => ({ value: v }), computed: fn => ({ get value() { return fn(); } }), watch() {}, onMounted() {} };
 globalThis.Vue.watch = () => {};
@@ -9,8 +10,9 @@ const E = (o) => ({ id: o.id, type: '支出', date: '2026-11-07', category: '固
 const setup = ({ expenses = [], stocks = [] } = {}) => {
     const opened = [];
     const ctx = {
-        displayedExpenses: { value: expenses }, filteredExpenses: { value: expenses }, filteredStockTrades: { value: stocks }, selectedExpenseIds: { value: [] }, selectedStockIds: { value: [] },
-        openExpenseModal: (x) => opened.push(['expense', x.id]), openStockModal: (x) => opened.push(['stock', x.id]), catColor: () => '#6366f1'
+        displayedExpenses: { value: expenses }, filteredExpenses: { value: expenses }, filteredStockTrades: { value: stocks }, selectedExpenseIds: { value: [] }, selectedStockIds: { value: [] }, hiddenExpenseSel: { value: [] }, hiddenStockSel: { value: [] },
+        openExpenseModal: (x) => opened.push(['expense', x.id]), openStockModal: (x) => opened.push(['stock', x.id]), catColor: () => '#6366f1',
+        appSettings: { value: withDefaultSettings(null) }
     };
     return { api: useMobileCards(ctx), ctx, opened };
 };
@@ -98,3 +100,16 @@ test('全選＝目前篩選結果的全部紀錄；全部已選時再按就是�
     ctx.selectedExpenseIds.value = [1]; assert.equal(api.fdmAllSelected('expense'), false);   // 只選一部分不算全選
 });
 test('沒有任何紀錄時，全選不會誤判為已全選', () => { const { api } = setup(); assert.equal(api.fdmAllSelected('expense'), false); assert.equal(api.fdmAllSelected('stock'), false); });
+
+test('V27.7 每日小計：與月收支表同一套——不含儲蓄投資（ETF 買賣、定存）與代墊', () => {
+    const { api } = setup({ expenses: [
+        E({ id: 1, date: '2026-11-07', amount: 100 }),                                                        // 消費
+        E({ id: 2, date: '2026-11-07', type: '收入', category: '變動收入', item: '股息', amount: 40 }),            // 收入
+        E({ id: 3, date: '2026-11-07', type: '收入', category: '投資儲蓄', item: 'ETF賣出', amount: 9000 }),       // 賣出：不算
+        E({ id: 4, date: '2026-11-07', type: '支出', category: '投資儲蓄', item: '定存', amount: 5000 }),          // 存入：不算
+        E({ id: 5, date: '2026-11-07', type: '支出', category: '墊付', item: '代墊', amount: 700 })               // 代墊：不算
+    ] });
+    const g = api.expenseDayGroups.value[0];
+    assert.equal(g.items.length, 5);       // 明細仍全部列出
+    assert.equal(g.exp, 100); assert.equal(g.inc, 40);
+});

@@ -1,5 +1,6 @@
 // FinDash 純邏輯模組（不依賴畫面、Vue、瀏覽器），可直接用 Node 測試。
 import { cleanSymbol } from './symbol.js';
+import { DEFAULT_SYSTEM_ROLES } from './roles.js';
 
 export const sortTrades = (list) => [...list].sort((a, b) => {
     const d = String(a.date || '').localeCompare(String(b.date || ''));
@@ -30,11 +31,26 @@ export const calcRealized = (trades) => {
     });
     return { total, by, rows, ignored };
 };
-// 股息：類別為「股息」，內容為股票代碼
-export const calcDividends = (list) => {
+// 目前還持有的股票代碼（買進加、賣出減，與持股卡同一套算法）；已全數賣出的不算——抓報價只需要這些
+export const heldSymbols = (trades) => {
+    const shares = {};
+    sortTrades(trades).forEach(t => {
+        const sym = cleanSymbol(t.symbol);
+        if (!sym) return;
+        const n = Number(t.shares || 0);
+        if (t.action === '買進') shares[sym] = (shares[sym] || 0) + n;
+        else if (t.action === '賣出' && (shares[sym] || 0) > 0) shares[sym] = Math.max(0, shares[sym] - n);
+    });
+    return Object.keys(shares).filter(k => shares[k] > 0);
+};
+
+// 股息：項目（或類別）為「股息用途」綁定的名稱，內容為股票代碼；roles 由設定帶入，沒帶就用預設「股息」；未指定＝不計
+export const calcDividends = (list, roles = DEFAULT_SYSTEM_ROLES) => {
     const m = {};
+    const div = roles && roles.dividend;
+    if (!div) return m;
     list.forEach(e => {
-        if (e.item !== '股息' && e.category !== '股息') return;  // 項目或類別為「股息」皆可
+        if (e.item !== div && e.category !== div) return;  // 項目或類別符合皆可
         const sym = cleanSymbol(e.content);
         if (!sym) return;
         const amt = Number(e.amount || 0);

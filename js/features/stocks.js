@@ -1,13 +1,14 @@
 // FinDash 功能模組：股票：持股與損益、報價、篩選、交易新增／編輯／刪除、與收支連動
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { cleanSymbol } from '../logic/symbol.js';
-import { sortTrades, calcRealized, calcDividends } from '../logic/trades.js';
-import { dropHiddenSelection } from '../logic/selection.js';
+import { sortTrades, calcRealized, calcDividends, heldSymbols } from '../logic/trades.js';
+import { syncSelection, isExactSelection } from '../logic/selection.js';
 import { sortByDateDesc, insertAtDayStart, putRecord } from '../logic/order.js';
 import { plClass, plArrow, plSign } from '../logic/pl.js';
 import { etfReturn } from '../logic/hero.js';
+import { rolesOf, ROLE_LABELS } from '../logic/roles.js';
 
-const { computed, nextTick, watch } = Vue;
+const { ref, computed, nextTick, watch } = Vue;
 
 export const useStocks = (ctx) => {
     // 取用前面模組已建立的成員
@@ -16,7 +17,7 @@ export const useStocks = (ctx) => {
         roundTwo, notifyPriceFailure, livePricesMap, lastPriceUpdate, renderCharts, expenses,
         yearsOf, stockSearch, stockFilterSymbols, stockFilterActions, stockFilterYears, stockFilterMonths,
         DEFAULT_STOCK_PAY, editingStockId, todayStr, stockSnap, showStockModal, newExpenseId,
-        pushToCloud, withUndo, askConfirm, captureUndo, armUndo
+        pushToCloud, withUndo, askConfirm, captureUndo, armUndo, appSettings
     } = ctx;
 
     const calculatedStockTotal = computed(() => {
@@ -41,7 +42,7 @@ export const useStocks = (ctx) => {
         return r;
     });
     const fetchStockPrices = async (silent = false) => {
-        const symbols = Array.from(new Set(stockTrades.value.map(t => cleanSymbol(t.symbol)).filter(Boolean)));
+        const symbols = heldSymbols(stockTrades.value);   // 只抓「目前還持有」的代碼；已全數賣出的不需要報價，也不會跳出抓不到報價的提示
         if (symbols.length === 0 || isFetchingPrices.value) return;
         isFetchingPrices.value = true;
         const got = {};
@@ -158,7 +159,7 @@ export const useStocks = (ctx) => {
     const totalRealizedPL = computed(() => roundTwo(realizedInfo.value.total));
     const realizedRowsDesc = computed(() => [...realizedInfo.value.rows].reverse());
     const realizedBySymbolList = computed(() => Object.entries(realizedInfo.value.by).map(([symbol, gain]) => ({ symbol, gain })));
-    const dividendBySymbol = computed(() => calcDividends(expenses.value));
+    const dividendBySymbol = computed(() => calcDividends(expenses.value, rolesOf(appSettings.value)));
     const totalDividend = computed(() => roundTwo(Object.values(dividendBySymbol.value).reduce((a, b) => a + b, 0)));
     const stockSymbolOptions = computed(() => {
         const m = {};
@@ -181,19 +182,31 @@ export const useStocks = (ctx) => {
     });
     const stockFilterActive = computed(() => !!(stockSearch.value || stockFilterSymbols.value.length || stockFilterActions.value.length || stockFilterYears.value.length || stockFilterMonths.value.length));
     const resetStockFilters = () => { selectedStockIds.value = []; stockSearch.value = ''; stockFilterSymbols.value = []; stockFilterActions.value = []; stockFilterYears.value = []; stockFilterMonths.value = []; };
-    watch(filteredStockTrades, (list) => dropHiddenSelection(selectedStockIds, list));
+    const hiddenStockSel = ref([]);
+    let stkSyncing = false;
+    watch(filteredStockTrades, (list) => {
+        const r = syncSelection(selectedStockIds.value, hiddenStockSel.value, list);
+        hiddenStockSel.value = r.stash;
+        if (r.changed) { stkSyncing = true; selectedStockIds.value = r.ids; }
+    });
+    watch(selectedStockIds, (ids) => { if (stkSyncing) { stkSyncing = false; return; } if (!ids.length) hiddenStockSel.value = []; });
     const stockYearSelectOptions = computed(() => stockYearOptions.value.map(y => ({ value: y, label: `${y} 年` })));
     const stockSymbolSelectOptions = computed(() => stockSymbolOptions.value.map(o => ({ value: o.symbol, label: `${o.symbol} ${o.name}`.trim() })));
     const stockActionSelectOptions = [{ value: '買進', label: '買進' }, { value: '賣出', label: '賣出' }];
-    const isAllStocksSelected = computed(() => filteredStockTrades.value.length > 0 && selectedStockIds.value.length === filteredStockTrades.value.length);
-    const toggleSelectAllStocks = (e) => { selectedStockIds.value = e.target.checked ? filteredStockTrades.value.map(s => s.id) : []; };
+    const isAllStocksSelected = computed(() => isExactSelection(selectedStockIds.value, filteredStockTrades.value));
+    const toggleSelectAllStocks = (e) => { hiddenStockSel.value = []; selectedStockIds.value = e.target.checked ? filteredStockTrades.value.map(s => s.id) : []; };
     // 記股票自動帶出收支時的預設付款方式
     const lastStockPay = () => DEFAULT_STOCK_PAY;
+    // V27.7：類別與買賣項目讀「系統用途」設定；缺哪一項就回傳那一項的名稱（記股票前先檢查）
+    const missingStockRole = (action) => { const r = rolesOf(appSettings.value); return !r.stockCategory ? 'stockCategory' : (action === '賣出' ? (r.etfSell ? '' : 'etfSell') : (r.etfBuy ? '' : 'etfBuy')); };
+    const stockRoleHint = (key) => `請先到「類別與項目 → 股票連動設定」指定「${ROLE_LABELS[key]}」，才能記股票並自動新增收支。`;
+    const systemRoleNames = computed(() => rolesOf(appSettings.value));
+    const stockRoleMissing = computed(() => { const k = missingStockRole(stockForm.value.action); return k ? stockRoleHint(k) : ''; });
     const stockExpenseFields = (t) => ({
         type: t.action === '賣出' ? '收入' : '支出',
         date: t.date,
-        category: '投資儲蓄',
-        item: t.action === '賣出' ? 'ETF賣出' : 'ETF投資',
+        category: rolesOf(appSettings.value).stockCategory,
+        item: t.action === '賣出' ? rolesOf(appSettings.value).etfSell : rolesOf(appSettings.value).etfBuy,
         content: cleanSymbol(t.symbol),
         amount: Number(t.totalAmount || 0),
         note: `${t.price}*${t.shares}`
@@ -216,7 +229,9 @@ export const useStocks = (ctx) => {
         stockSnap.value = JSON.stringify(stockForm.value);
         showStockModal.value = true;
     };
-    const saveStockTradeSubmit = () => {
+    const saveStockTradeSubmit = async () => {
+        const miss = missingStockRole(stockForm.value.action);
+        if (miss) { await askConfirm({ title: '還不能記股票', message: stockRoleHint(miss), confirmText: '知道了', hideCancel: true }); return; }
         const { payMethod, ...form } = stockForm.value;
         const data = {
             ...form,
@@ -290,6 +305,8 @@ export const useStocks = (ctx) => {
         || cleanSymbol(e.content) !== std.content || Math.abs(Number(e.amount || 0) - std.amount) > 1 || String(e.note || '') !== std.note;
     const looksSimilar = (e, std) => cleanSymbol(e.content) === std.content || e.date === std.date || Math.abs(Number(e.amount || 0) - std.amount) <= 1;
     const syncLegacyStockExpenses = async () => {
+        const miss = ['etfBuy', 'etfSell', 'stockCategory'].find(k => !rolesOf(appSettings.value)[k]);
+        if (miss) { await askConfirm({ title: '還不能檢查', message: stockRoleHint(miss), confirmText: '知道了', hideCancel: true }); return; }
         const seenIds = new Set();
         const dupTrades = [];
         stockTrades.value.forEach(t => { const k = String(t.id); if (seenIds.has(k)) dupTrades.push(t); else seenIds.add(k); });
@@ -314,7 +331,7 @@ export const useStocks = (ctx) => {
         const linkN = plan.filter(p => p.m).length;
         const newN = plan.length - linkN;
         if (plan.length === 0 && fixes.length === 0 && reid.size === 0) {
-            await askConfirm({ title: '檢查完成', message: `${stockTrades.value.length} 筆股票交易都有對應的收支紀錄，內容也一致。\n\n如果某筆收支看不到，請確認「日常收支」的類別篩選（標準類別為「投資儲蓄」）與交易日篩選。`, confirmText: '知道了', hideCancel: true });
+            await askConfirm({ title: '檢查完成', message: `${stockTrades.value.length} 筆股票交易都有對應的收支紀錄，內容也一致。\n\n如果某筆收支看不到，請確認「日常收支」的類別篩選（標準類別為「${rolesOf(appSettings.value).stockCategory || '記股票用的類別'}」）與交易日篩選。`, confirmText: '知道了', hideCancel: true });
             return;
         }
         const lines = [`共 ${stockTrades.value.length} 筆股票交易，檢查結果：`, `・已連動且內容一致：${okN} 筆`];
@@ -349,8 +366,8 @@ export const useStocks = (ctx) => {
         calculatedStockTotal, selectedStockStats, fetchStockPrices, isMarketOpen, stockHoldings, totalInvestmentMarketValue,
         totalUnrealizedPL, totalUnrealizedPLRate, etfSummary, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList,
         totalDividend, stockSymbolOptions, stockYearOptions, filteredStockTrades, stockFilterActive, resetStockFilters,
-        stockYearSelectOptions, stockSymbolSelectOptions, stockActionSelectOptions, isAllStocksSelected, toggleSelectAllStocks, stockExpenseFields,
-        openStockModal, saveStockTradeSubmit, confirmDeleteStockTrade, deleteEditingStock, confirmBatchDeleteStockTrades, syncLegacyStockExpenses,
+        hiddenStockSel, stockYearSelectOptions, stockSymbolSelectOptions, stockActionSelectOptions, isAllStocksSelected, toggleSelectAllStocks, stockExpenseFields,
+        systemRoleNames, stockRoleMissing, openStockModal, saveStockTradeSubmit, confirmDeleteStockTrade, deleteEditingStock, confirmBatchDeleteStockTrades, syncLegacyStockExpenses,
         plClass, plArrow, plSign
     };
 };

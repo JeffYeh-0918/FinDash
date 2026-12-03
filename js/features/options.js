@@ -2,6 +2,7 @@
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { renameInSettings as renameInSettingsOn, removeFromSettings as removeFromSettingsOn } from '../logic/settings-ops.js';
 import { assignCategoryColors } from '../logic/ledger.js';
+import { findDuplicateName, describeRemoval, rolesOf } from '../logic/roles.js';
 
 const { computed, ref, watch } = Vue;
 
@@ -17,8 +18,10 @@ export const useOptions = (ctx) => {
     const pushToCloud = (...args) => ctx.pushToCloud(...args);
     const askConfirm = (...args) => ctx.askConfirm(...args);
 
-    const defaultCategories = ['固定支出', '變動支出', '投資儲蓄', '保險', '儲值', '墊付', '固定收入'];
-    const defaultItems = ['交通費', '飲食費', '電話費', '剪頭髮', '保險費', '採買費', '每月費用', '出遊', '房租', '購物', '醫療', '額外交通費', '額外飲食費', 'ETF投資', 'ETF賣出', '薪資', '福利獎金', '年終', '年度獎金', '股息'];
+    // V27.7：名稱不可與現有重複（去除空白、全形半形、大小寫後比對），避免「ETF賣出」與「ETF 賣出」並存
+    const warnDuplicate = (dup) => askConfirm({ title: '名稱重複', message: `已經有「${dup}」了（空白、全形半形、大小寫視為相同）。\n請換一個名稱，或直接使用既有的。`, confirmText: '知道了', hideCancel: true });
+    const defaultCategories = ['固定支出', '變動支出', '投資儲蓄', '保險', '儲值', '墊付', '固定收入', '變動收入'];
+    const defaultItems = ['交通費', '飲食費', '電話費', '剪頭髮', '保險費', '採買費', '每月費用', '出遊', '房租', '購物', '醫療', '額外交通費', '額外飲食費', 'ETF投資', 'ETF賣出', '薪資', '福利獎金', '年終', '年度獎金', '股息', '利息'];
     const defaultPayments = ['每月預付', '國泰信用卡', '玉山信用卡', '國泰帳戶', '玉山帳戶', '付現', '悠遊卡儲值', '待付', '已付'];
     const categoriesList = ref((() => {
         let v = null;
@@ -40,6 +43,17 @@ export const useOptions = (ctx) => {
         const catSet = new Set(categoriesList.value);
         const itemSet = new Set(itemsList.value);
         const paySet = new Set(paymentMethodsList.value);
+
+        // V27.7：已指定為「股票連動設定」的項目／類別不能被藏起來（否則選項增刪找不到它、也就無法改名）。
+        // 它若還在已刪除黑名單裡，就移出黑名單並補回選單；想隱藏它，請先到「股票連動設定」取消指定，或直接刪除（刪除會一併取消指定）。
+        const roles = rolesOf(appSettings.value);
+        const boundItems = [roles.etfBuy, roles.etfSell, roles.dividend].filter(Boolean), boundCat = roles.stockCategory;
+        if (blacklistedOptions.value.some(b => boundItems.includes(b) || b === boundCat)) {
+            blacklistedOptions.value = blacklistedOptions.value.filter(b => !boundItems.includes(b) && b !== boundCat);
+            appSettings.value.hiddenOptions = [...blacklistedOptions.value];
+        }
+        boundItems.forEach(x => itemSet.add(x));
+        if (boundCat) catSet.add(boundCat);
 
         // 類別對照表裡有的類別與項目，也要出現在選項清單（使用者刪除過的不補）
         const cmap = (appSettings.value && appSettings.value.categoryItems) || {};
@@ -72,7 +86,10 @@ export const useOptions = (ctx) => {
         const newVal = await askInput({ title: '修改名稱', label: '會一併更新歷史紀錄與相關設定', value: oldVal });
         if (newVal && newVal.trim() && newVal.trim() !== oldVal) {
             const clean = newVal.trim();
+            const dup = findDuplicateName(list, clean, index);
+            if (dup) { await warnDuplicate(dup); return; }
             list[index] = clean;
+            if (blacklistedOptions.value.includes(clean)) { blacklistedOptions.value = blacklistedOptions.value.filter(b => b !== clean); appSettings.value.hiddenOptions = [...blacklistedOptions.value]; }   // 改成一個曾被刪除的名稱：移出黑名單，才不會改完反而不見
             expenses.value.forEach(e => {
                 if (type === 'category' && e.category === oldVal) e.category = clean;
                 if (type === 'item' && e.item === oldVal) e.item = clean;
@@ -86,8 +103,11 @@ export const useOptions = (ctx) => {
     const deleteOptionItem = async (type, index) => {
         let list = type === 'category' ? categoriesList.value : (type === 'item' ? itemsList.value : paymentMethodsList.value);
         const targetVal = list[index];
-        const extra = type === 'payment' ? '\n（歷史紀錄不受影響；這個付款方式的信用卡結帳日、預付類設定會一併移除）' : '\n（歷史紀錄不受影響）';
-        if (await askConfirm({ title: '從選單移除', message: `確定要將「${targetVal}」從選單移除嗎？${extra}`, confirmText: '移除', danger: true })) {
+        // V27.7：刪除前先列出影響（幾筆紀錄、解除哪些股票連動設定），確認後才執行
+        const imp = describeRemoval(appSettings.value, expenses.value, type, targetVal);
+        const usedLine = imp.used ? `有 ${imp.used} 筆歷史紀錄使用「${targetVal}」，紀錄本身保留原名、不會被改動。` : '沒有歷史紀錄使用它。';
+        const impactLines = imp.lines.length ? `\n\n移除後會發生：\n${imp.lines.map(l => `・${l}`).join('\n')}` : '';
+        if (await askConfirm({ title: '從選單移除', message: `確定要將「${targetVal}」從選單移除嗎？\n${usedLine}${impactLines}`, confirmText: '移除', danger: true })) {
             list.splice(index, 1);
             if (!blacklistedOptions.value.includes(targetVal)) {
                 blacklistedOptions.value.push(targetVal);
@@ -106,6 +126,9 @@ export const useOptions = (ctx) => {
         const val = await askInput({ title: '新增', label: '請輸入新增名稱' });
         if (val && val.trim()) {
             const clean = val.trim();
+            const addList = type === 'category' ? categoriesList.value : (type === 'item' ? itemsList.value : paymentMethodsList.value);
+            const dupAdd = findDuplicateName(addList, clean);
+            if (dupAdd && dupAdd !== clean) { await warnDuplicate(dupAdd); return; }   // 完全相同的名稱維持原行為（直接選用）；只有「長得像」的才擋
             if (type === 'category') {
                 if (!categoriesList.value.includes(clean)) categoriesList.value.push(clean);
                 if (!appSettings.value.categoryItems[clean]) appSettings.value.categoryItems[clean] = '*';   // 新類別先允許全部項目，之後可在「類別與項目對照」調整

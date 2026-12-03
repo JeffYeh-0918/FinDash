@@ -179,8 +179,8 @@ test('V27.4c：導覽點擊指示條先動、換頁晚兩個畫面；信用卡�
     assert.match(read('js/features/motion.js'), /n > o \? 'r' : 'l'/);               // 往較新月份＝新內容從右邊進來
     assert.ok(!/data-fd-refresh="card"/.test(html));
 });
-test('V27.4c：自製下拉（v-fd-select）接到 10 個原生 select；篩選下拉走 MultiSelect 的 CSS transition；V27.5f 起已沒有任何 fd-dd', async () => {
-    assert.equal((html.match(/<select\b[^>]*v-fd-select>/g) || []).length, 10);
+test('V27.4c：自製下拉（v-fd-select）接到 11 個原生 select；篩選下拉走 MultiSelect 的 CSS transition；V27.5f 起已沒有任何 fd-dd', async () => {
+    assert.equal((html.match(/<select\b[^>]*v-fd-select>/g) || []).length, 11);
     assert.match(html, /\.directive\('fd-select', FdSelect\)/);
     assert.match(html, /class="fd-ms-pop absolute left-0 top-full/);
     assert.ok(!/<Transition name="fd-ms">/.test(html), 'MultiSelect 不再用 v-if + Transition（開關都走同一套 CSS transition）');
@@ -203,11 +203,11 @@ test('V27.5b：長按預告只長 8px（小於按鈕左右內距 12px，不會�
     assert.match(app, /\.fd-seg2 > button \{[^}]*padding: \.25rem \.75rem;/);       // 內距 .75rem＝12px
 });
 
-test('V27.5c：電腦版長按預告 8px、觸控／窄螢幕依格子寬度（10～28px）；頂欄手機與桌面都有眼睛；版本 V27.6', () => {
+test('V27.5c：電腦版長按預告 8px、觸控／窄螢幕依格子寬度（10～28px）；頂欄手機與桌面都有眼睛；版本 V27.7', () => {
     assert.match(app, /\.fd-seg2 \{ --ext-press: 8px; \}/);
     assert.match(app, /@media \(pointer: coarse\), \(max-width: 640px\) \{ \.fd-seg2 \{ --ext-press: clamp\(10px, calc\(\(100% - 2 \* var\(--pad\)\) \/ var\(--n\) \* \.2\), 28px\); \} \}/);
     assert.equal((html.match(/@click="toggleHideAmt\(\)"/g) || []).length, 2);      // 手機頂欄（fd-mhead）＋桌面頂欄
-    assert.match(html, /var APP = 'V27\.6'/);
+    assert.match(html, /var APP = 'V27\.7'/);
     const header = html.slice(html.indexOf('<header class="fd-top">'), html.indexOf('</header>'));
     assert.ok(header.indexOf('toggleHideAmt()', header.indexOf('fd-mrow2') + 1) > 0);
     const desktop = header.slice(header.lastIndexOf('<div class="fd-top-sp"></div>'));

@@ -2,6 +2,7 @@
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { deriveLedger, DEFAULT_CATEGORY_COLORS, aggregateItems, buildItemRows, aggregatePaymentsByCategory, chartCategoryTotals, excludeCategories, clipPlan, calcLedger } from '../logic/ledger.js';
 import { ymd, cardPeriod } from '../logic/trades.js';
+import { rolesOf, isRoleItem } from '../logic/roles.js';
 import { cleanSymbol } from '../logic/symbol.js';
 import { themedHex, isLightTheme } from '../logic/palette.js';
 import { savingsRate, shiftMonthKey, changeVsPrev, balanceSeries, trendGeometry } from '../logic/hero.js';
@@ -125,12 +126,13 @@ export const useLedgerView = (ctx) => {
     // 本月投資（獨立區塊，不進上面的圖表）
     const monthlyInvestSummary = computed(() => {
         const r = { buy: 0, sell: 0, dividend: 0, bySymbol: {} };
+        const roles = rolesOf(appSettings.value);
         monthlyExpensesFiltered.value.forEach(e => {
             const amt = Number(e.amount || 0);
             const sym = cleanSymbol(e.content);
-            if (e.item === 'ETF投資') { const v = e.type === '收入' ? -amt : amt; r.buy += v; (r.bySymbol[sym] = r.bySymbol[sym] || { symbol: sym, buy: 0, sell: 0 }).buy += v; }
-            else if (e.item === 'ETF賣出') { const v = e.type === '支出' ? -amt : amt; r.sell += v; (r.bySymbol[sym] = r.bySymbol[sym] || { symbol: sym, buy: 0, sell: 0 }).sell += v; }
-            else if (e.item === '股息' && e.type === '收入') r.dividend += amt;
+            if (isRoleItem(e, roles, 'etfBuy')) { const v = e.type === '收入' ? -amt : amt; r.buy += v; (r.bySymbol[sym] = r.bySymbol[sym] || { symbol: sym, buy: 0, sell: 0 }).buy += v; }
+            else if (isRoleItem(e, roles, 'etfSell')) { const v = e.type === '支出' ? -amt : amt; r.sell += v; (r.bySymbol[sym] = r.bySymbol[sym] || { symbol: sym, buy: 0, sell: 0 }).sell += v; }
+            else if (isRoleItem(e, roles, 'dividend') && e.type === '收入') r.dividend += amt;
         });
         r.list = Object.values(r.bySymbol).sort((a, b) => (b.buy + b.sell) - (a.buy + a.sell));
         return r;

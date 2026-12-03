@@ -91,7 +91,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
     .fd-mobile { display: block; }
     .fdm-bar { display: flex; }
     body.fdm-selecting .fdm-fab { display: none; }
-    body.fdm-selecting main { padding-bottom: 5.5rem; }
+    body.fdm-selecting main { padding-bottom: calc(11rem + env(safe-area-inset-bottom, 0px)); }   /* 底部選取列變高（多了儲蓄投資那一行）：留足空間，「顯示更多」才不會被擋住 */
 }
 .fdm { margin-top: 0.25rem; }
 /* 區塊標題列：固定在分頁列下方，捲動時一直看得到目前在哪一塊 */
@@ -120,10 +120,13 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .fdm-more { display: block; width: 100%; margin: 0.75rem 0 0.25rem; padding: 0.625rem; border-radius: 0.75rem; border: 1px solid rgb(var(--c-slate-400) / 0.2); color: rgb(var(--t-slate-300)); font-size: 0.8rem; background: rgb(var(--c-slate-800) / 0.4); }
 .fdm-empty { padding: 1.5rem 0; text-align: center; color: rgb(var(--t-slate-400)); font-size: 0.85rem; }
 /* 批次操作列（長按選取後出現在畫面底部） */
-.fdm-bar { position: fixed; left: 0.75rem; right: 0.75rem; max-width: 46rem; margin: 0 auto; bottom: 0.75rem; z-index: 45; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.625rem; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); border-radius: 0.875rem; background: rgb(var(--c-slate-900) / 0.97); border: 1px solid rgb(var(--c-slate-400) / 0.3); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
+.fdm-bar { flex-wrap: wrap; row-gap: 0.5rem; position: fixed; left: 0.75rem; right: 0.75rem; max-width: 46rem; margin: 0 auto; bottom: 0.75rem; z-index: 45; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.625rem; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); border-radius: 0.875rem; background: rgb(var(--c-slate-900) / 0.97); border: 1px solid rgb(var(--c-slate-400) / 0.3); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
 .fdm-bar-info { min-width: 0; font-size: 0.75rem; color: rgb(var(--t-slate-400)); line-height: 1.3; }
 .fdm-bar-info b { display: block; font-size: 0.85rem; color: rgb(var(--t-slate-100)); }
-.fdm-bar-actions { display: flex; align-items: center; gap: 0.375rem; flex: none; }
+.fdm-bar-actions { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 100%; }
+.fdm-bar-info { flex: 1 1 100%; }
+.fdm-bar-actions > .fdm-btn, .fdm-bar-actions > .fdm-menu-wrap { flex: 1 1 0; }
+.fdm-bar-actions .fdm-menu-wrap .fdm-btn { width: 100%; }
 .fdm-btn { height: 2.25rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid rgb(var(--c-slate-400) / 0.3); color: rgb(var(--t-slate-200)); font-size: 0.75rem; background: transparent; white-space: nowrap; }
 .fdm-btn.is-primary { background: var(--fdm-accent-bg); border-color: var(--fdm-accent); color: var(--fdm-accent); }
 .fdm-btn.is-danger { background: rgb(var(--c-rose-500) / 0.15); border-color: rgb(var(--c-rose-500) / 0.6); color: rgb(var(--t-rose-300)); }
@@ -926,3 +929,53 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 th .fd-tip { margin-left: .25rem; }
 @keyframes fd-tip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes fd-tip-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* V27.7：三個分頁在窄螢幕不撐破（等寬、縮小左右留白）；「對不上的紀錄」兩個下拉在手機上改成上下排 */
+.fd-tabs2 { grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 480px) { .fd-tabs2 > button { padding: .5rem .125rem; } }
+.fd-fixgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+@media (max-width: 520px) { .fd-fixgrid { grid-template-columns: 1fr; } }
+
+/* V27.7：手機批次列的「其中儲蓄投資…」補充說明——可換行（其餘 span 為不換行） */
+.fdm-bar-sub { white-space: normal; font-size: 0.75rem; line-height: 1.35; color: rgb(var(--t-slate-400)); margin-top: 0.15rem; }
+
+/* V27.7：儲蓄投資／代墊——不是收入或支出，另起一行、用琥珀色標示 */
+.fd-xfer-k { color: rgb(var(--t-amber-400)); font-weight: 700; }
+.fd-xfer-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 0.75rem; row-gap: 0.1rem; align-items: baseline; font-size: 0.75rem; line-height: 1.35; white-space: normal; color: rgb(var(--t-slate-300)); }
+.fd-xfer-grid .fd-xfer-head { grid-column: 1 / -1; }
+.fd-xfer-grid b { font-size: 0.75rem; }
+.fd-xfer-grid .fd-xfer-sub { padding-left: 0.9rem; }
+.fd-xfer-grid .fd-xfer-amt { font-variant-numeric: tabular-nums; }
+.fd-xfer-grid .fd-xfer-note { grid-column: 1 / -1; color: rgb(var(--t-slate-400)); }
+.fdm-bar-xfer { margin-top: 0.3rem; padding-top: 0.3rem; border-top: 1px dashed rgb(var(--c-slate-400) / 0.3); }
+/* V27.7 手機／平板：篩選區＝底部抽屜（Teleport 到 body）＋浮動漏斗按鈕 */
+.fdm-fbtn, .fd-fscrim { display: none; }
+#expense-filters { scroll-margin-top: calc(var(--tabbar-h, 0px) + 4.5rem); }
+.fd-fscrim { position: fixed; inset: 0; z-index: 69; background: rgb(var(--c-slate-950) / 0.55); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s; }
+.fd-fscrim.is-open { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+#expense-filters.fd-fdrawer { position: fixed; left: 0.75rem; right: 0.75rem; bottom: 0; z-index: 70; max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.9rem 0.8rem calc(0.9rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border: 1px solid var(--border); border-bottom: 0; border-radius: 1.25rem 1.25rem 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45); transform: translateY(105%); visibility: hidden; transition: transform .3s var(--ease-menu), visibility 0s linear .3s; }
+#expense-filters.fd-fdrawer.is-open { transform: none; visibility: visible; transition: transform .3s var(--ease-menu), visibility 0s; }
+.fd-fdrawer .fd-fd-head, .fd-fdrawer .fd-fd-full, .fd-fdrawer .fd-fd-foot, .fd-fdrawer .fd-seg2 { grid-column: 1 / -1; }
+.fd-fdrawer .fd-fd-head { display: flex; align-items: center; gap: 0.6rem; color: var(--text); }
+.fd-fdrawer .fd-fd-count { font-size: 0.8rem; color: var(--text-muted); }
+.fd-fdrawer .fd-fd-close { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; color: var(--text-muted); }
+.fd-fdrawer .fd-fd-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.fd-fdrawer .fd-fd-reset { font-size: 0.8rem; text-decoration: underline; color: var(--text-muted); padding: 0.5rem 0.25rem; }
+.fd-fdrawer .fd-fd-reset:disabled { opacity: 0.4; text-decoration: none; }
+.fd-fdrawer .fd-fd-done { flex: 1; height: 2.5rem; border-radius: 0.75rem; font-size: 0.85rem; font-weight: 700; color: var(--on-accent); background: var(--accent); }
+.fd-fdrawer .fd-ff-reset { display: none; }
+/* 抽屜裡的多選清單改成「往上展開」（往下會被螢幕底部切掉） */
+.fd-fdrawer .fd-ms-pop { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 0.25rem; left: 0; right: 0; clip-path: inset(100% -24px 0 -24px round .75rem); }
+.fd-fdrawer .fd-ms-pop.is-open { clip-path: inset(-40px -24px 0 -24px round .75rem); }
+@media (max-height: 600px) { #expense-filters.fd-fdrawer { max-height: 92vh; overflow-y: auto; } }
+@media (max-width: 1023px) {
+    .fdm-fbtn { display: inline-flex; align-items: center; gap: 0.4rem; position: fixed; right: 0.75rem; bottom: calc(var(--fd-bn-h) + 0.75rem + env(safe-area-inset-bottom, 0px)); z-index: 44; padding: 0.55rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--accent-text); background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+    .fdm-fbtn.is-on { border-color: var(--accent); }
+    .fdm-fbadge { white-space: nowrap; }
+    body.fdm-selecting .fdm-fbtn { bottom: calc(var(--fdm-bar-h, 11.5rem) + 1.5rem + env(safe-area-inset-bottom, 0px)); }
+    .fd-fscrim { display: block; }
+}
+
+/* V27.7：類別屬性說明的條列 */
+.fd-attr { margin: 0.35rem 0 0; padding-left: 1.1rem; list-style: disc; }
+.fd-attr li { margin-top: 0.2rem; line-height: 1.5; }
