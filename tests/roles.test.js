@@ -248,3 +248,16 @@ test('V27.7 篩選下拉按鈕文字', () => {
     assert.equal(labelOf(['a'], false, '全部類別', '個類別', lf), 'La');
     assert.equal(labelOf(['a', 'b'], false, '全部類別', '個類別', lf), '已選 2 個類別');
 });
+import { validateRoleAssignment as vra, canChangeKind as ckk } from '../js/logic/roles.js';
+test('股票收支的類別：只能選屬性為「儲蓄投資」的類別；目前被指定的類別不能改成其他屬性', () => {
+    const st = { nonConsumptionCategories: ['投資儲蓄'], passThroughCategories: [], systemRoles: { stockCategory: '投資儲蓄' } };
+    const r = { stockCategory: '投資儲蓄', etfBuy: 'ETF投資', etfSell: 'ETF賣出', dividend: '股息' };
+    assert.equal(vra(r, 'stockCategory', '投資儲蓄', st).ok, true);
+    assert.equal(vra(r, 'stockCategory', '變動支出', st).ok, false);
+    assert.equal(vra(r, 'stockCategory', '', st).ok, true);
+    assert.equal(vra(r, 'etfBuy', '另一個項目', st).ok, true);
+    assert.equal(ckk(st, '投資儲蓄', 'normal').ok, false);
+    assert.equal(ckk(st, '投資儲蓄', 'pass').ok, false);
+    assert.equal(ckk(st, '投資儲蓄', 'noncons').ok, true);
+    assert.equal(ckk(st, '變動支出', 'noncons').ok, true);
+});

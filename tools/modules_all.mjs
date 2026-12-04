@@ -42,7 +42,7 @@ export const MODULES = {
         file: 'settings-ui', fn: 'useSettingsUi', title: '設定視窗：類別與項目、付款與帳單、清空重來',
         names: ['showFlowSettingsModal','categoryKind','setCategoryKind','colorPanelCat','toggleColorPanel','setCategoryColor','toggleFlowList','addFundingRule','removeFundingRule','fundingMatchCount','prepaidUseCount',
             'itemsByCategory','itemGroups','showCategoryMapModal','catMapKeys','allowedItems','formCategories','formItems','onCategoryChange','isAllItems','toggleAllItems','catHasItem','toggleCatItem','allKnownItems',
-            'mismatchGroups','mismatchTotal','fixTarget','getFixTarget','applyMismatchFix','catTab','payTab','openCategorySettings','openPaymentSettings','showResetModal','resetConfirmText','openResetModal','confirmResetAll']
+            'mismatchGroups','mismatchTotal','payMismatchGroups','payMismatchTotal','payFixOptions','getPayFix','setPayFix','canApplyPayFix','applyPayFix','formCheck','fixTarget','getFixTarget','applyMismatchFix','catTab','payTab','openCategorySettings','openPaymentSettings','showResetModal','resetConfirmText','openResetModal','confirmResetAll']
     },
     expenses: {
         file: 'expenses', fn: 'useExpenses', title: '日常收支：篩選、分頁、勾選合計、拖曳排序、新增／編輯／刪除、批次操作',

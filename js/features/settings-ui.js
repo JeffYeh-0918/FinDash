@@ -1,7 +1,8 @@
 // FinDash 功能模組：設定視窗：類別與項目、付款與帳單、清空重來
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { categoryKindOf, isFundingEvent, findCategoryMismatches, suggestCategoryFor, resolveMismatchFix } from '../logic/ledger.js';
-import { rolesOf, ROLE_KEYS, ROLE_LABELS, ROLE_EFFECTS, validateRoleAssignment, recordsToConvert, rebindRole, dividendInNonCons } from '../logic/roles.js';
+import { findPaymentMismatches, suggestPaymentFor, resolvePaymentFix, checkRecord } from '../logic/datacheck.js';
+import { canChangeKind, rolesOf, ROLE_KEYS, ROLE_LABELS, ROLE_EFFECTS, validateRoleAssignment, recordsToConvert, rebindRole, dividendInNonCons } from '../logic/roles.js';
 
 const { ref, computed, nextTick } = Vue;
 
@@ -9,7 +10,7 @@ export const useSettingsUi = (ctx) => {
     // 取用前面模組已建立的成員
     const {
         appSettings, categoriesList, itemsList, expenses, expenseForm, captureUndo,
-        pushToCloud, armUndo, renderCharts, showCardSettingsModal, resetAllData
+        pushToCloud, armUndo, renderCharts, showCardSettingsModal, resetAllData, paymentMethodsList
     } = ctx;
 
     // 取用「較晚建立」的模組成員：用到的當下才去 ctx 找
@@ -18,7 +19,7 @@ export const useSettingsUi = (ctx) => {
 
     // ---------- V27.7：股票連動設定（程式內稱 systemRoles；哪個項目＝ETF 買進／賣出／股息；哪個類別＝記股票用）----------
     const ROLE_HINTS = {
-        stockCategory: '投資儲蓄相關的項目放在這個類別底下。',
+        stockCategory: '投資儲蓄相關的項目放在這個類別底下。只能選屬性為「儲蓄投資」的類別。',
         etfBuy: '買進時新增支出的項目。',
         etfSell: '賣出時新增收入的項目；賣出所得不算收入，算「投資淨投入」的減項。',
         dividend: '股息收入使用該項目，明細內容填股票代碼；請放在收入類別，金額才會算進月收支表的「收入」。'
@@ -27,13 +28,13 @@ export const useSettingsUi = (ctx) => {
         const st = appSettings.value, r = rolesOf(st);
         return ROLE_KEYS.map(k => {
             // 類別：所有類別；買進／賣出項目：只列「股票收支的類別」允許的項目（自動新增的收支會放在那個類別）；股息項目：該類別的項目排在前面，其餘項目也可選（股息是用項目名稱計算，不限類別）
-            const base = k === 'stockCategory' ? catMapKeys.value : (!r.stockCategory ? allKnownItems.value : (k === 'dividend' ? Array.from(new Set([...allowedItems(r.stockCategory), ...allKnownItems.value])) : allowedItems(r.stockCategory)));
+            const base = k === 'stockCategory' ? catMapKeys.value.filter(c => (st.nonConsumptionCategories || []).includes(c)) : (!r.stockCategory ? allKnownItems.value : (k === 'dividend' ? Array.from(new Set([...allowedItems(r.stockCategory), ...allKnownItems.value])) : allowedItems(r.stockCategory)));
             const cur = r[k];
             return {
                 key: k, label: ROLE_LABELS[k], hint: ROLE_HINTS[k], effect: ROLE_EFFECTS[k], value: cur,
                 options: cur && !base.includes(cur) ? [...base, cur] : base,
                 count: cur ? expenses.value.filter(e => (k === 'stockCategory' ? e.category : e.item) === cur).length : 0,
-                warn: k === 'dividend' && dividendInNonCons(st).length ? `「${cur}」目前放在「儲蓄投資」類別「${dividendInNonCons(st).join('、')}」底下，這個類別的收入不會計入月收支表的收入。請到「類別涵蓋的項目」把它移到收入類別（例如「變動收入」）。` : ''
+                warn: k === 'stockCategory' && cur && !(st.nonConsumptionCategories || []).includes(cur) ? `「${cur}」的屬性不是「儲蓄投資」，月收支表會把這個類別底下的其他項目當成一般消費。請到「項目對照」把它的屬性改成「儲蓄投資」，或改選其他類別。` : k === 'dividend' && dividendInNonCons(st).length ? `「${cur}」目前放在「儲蓄投資」類別「${dividendInNonCons(st).join('、')}」底下，這個類別的收入不會計入月收支表的收入。請到「項目對照」把它移到收入類別（例如「變動收入」）。` : ''
             };
         });
     });
@@ -43,7 +44,7 @@ export const useSettingsUi = (ctx) => {
         const sel = ev && ev.target, st = appSettings.value, old = rolesOf(st)[key], newVal = sel ? sel.value : '';
         const revert = () => { if (sel) sel.value = old; };
         if (newVal === old) return;
-        const check = validateRoleAssignment(rolesOf(st), key, newVal);
+        const check = validateRoleAssignment(rolesOf(st), key, newVal, st);
         if (!check.ok) { revert(); await askConfirm({ title: '不能這樣指定', message: check.error, confirmText: '知道了', hideCancel: true }); return; }
         const label = ROLE_LABELS[key];
         const msg = newVal ? `要把「${label}」從「${old || '未指定'}」改成「${newVal}」嗎？` : `要取消「${label}」的指定嗎？\n取消後會影響：${ROLE_EFFECTS[key]}。`;
@@ -61,8 +62,10 @@ export const useSettingsUi = (ctx) => {
     // ---------- 預付與儲值設定 ----------
     const showFlowSettingsModal = ref(false);
     const categoryKind = (cat) => categoryKindOf(appSettings.value, cat);
-    const setCategoryKind = (cat, kind) => {
+    const setCategoryKind = async (cat, kind, ev) => {
         const st = appSettings.value;
+        const chk = canChangeKind(st, cat, kind);
+        if (!chk.ok) { if (ev && ev.target) ev.target.value = categoryKind(cat); await askConfirm({ title: '不能這樣改', message: chk.error, confirmText: '知道了', hideCancel: true }); return; }
         st.nonConsumptionCategories = st.nonConsumptionCategories.filter(c => c !== cat);
         st.passThroughCategories = (st.passThroughCategories || []).filter(c => c !== cat);
         if (kind === 'noncons') st.nonConsumptionCategories.push(cat);
@@ -156,6 +159,27 @@ export const useSettingsUi = (ctx) => {
         armUndo(`已將 ${g.count} 筆「${g.category} ／ ${g.item}」改成「${r.category} ／ ${r.item}」`);
         nextTick(() => renderCharts());
     };
+    // ---------- V27.7：資料檢查——付款方式對不上（紀錄用的付款方式已被刪除）＋儲存明細時的單筆提醒 ----------
+    const hiddenSet = () => new Set(appSettings.value.hiddenOptions || []);
+    const payMismatchGroups = computed(() => findPaymentMismatches(expenses.value, appSettings.value.hiddenOptions || []));
+    const payMismatchTotal = computed(() => payMismatchGroups.value.reduce((a, g) => a + g.count, 0));
+    const payFixOptions = (g) => { const h = hiddenSet(); return paymentMethodsList.value.filter(p => p !== g.payment && !h.has(p)); };
+    const payFixTarget = ref({});
+    const getPayFix = (g) => payFixTarget.value[g.key] !== undefined ? payFixTarget.value[g.key] : suggestPaymentFor(g.payment, payFixOptions(g));
+    const setPayFix = (g, v) => { payFixTarget.value[g.key] = v; };
+    const canApplyPayFix = (g) => resolvePaymentFix(g, payFixOptions(g), getPayFix(g)).valid;
+    const applyPayFix = (g) => {
+        const r = resolvePaymentFix(g, payFixOptions(g), getPayFix(g));
+        if (!r.valid) return;
+        const ids = new Set(g.ids.map(String));
+        captureUndo();
+        expenses.value.forEach(e => { if (ids.has(String(e.id))) e.paymentMethod = r.payment; });
+        pushToCloud();
+        armUndo(`已將 ${g.count} 筆付款方式「${g.payment}」改成「${r.payment}」`);
+        nextTick(() => renderCharts());
+    };
+    // 記收支視窗：這一筆的類別／項目／付款方式有問題就提醒（仍可儲存）
+    const formCheck = computed(() => expenseForm.value ? checkRecord(expenseForm.value, { categoryItems: appSettings.value.categoryItems, hidden: appSettings.value.hiddenOptions || [] }) : []);
     // ---------- 設定視窗（分頁）與清空重來 ----------
     const catTab = ref('map');
     // 類別與項目：'map' 類別涵蓋的項目｜'options' 選項增刪
@@ -176,6 +200,7 @@ export const useSettingsUi = (ctx) => {
         systemRoleRows, systemRolesMissing, changeSystemRole,
         showFlowSettingsModal, categoryKind, setCategoryKind, colorPanelCat, toggleColorPanel, setCategoryColor,
         toggleFlowList, addFundingRule, removeFundingRule, fundingMatchCount, prepaidUseCount, itemGroups,
+        payMismatchGroups, payMismatchTotal, payFixOptions, getPayFix, setPayFix, canApplyPayFix, applyPayFix, formCheck,
         showCategoryMapModal, catMapKeys, allowedItems, formCategories, formItems, onCategoryChange,
         isAllItems, toggleAllItems, catHasItem, toggleCatItem, allKnownItems, mismatchGroups,
         mismatchTotal, fixTarget, getFixTarget, applyMismatchFix, fixItemTarget, getFixItemTarget, fixItemOptions, fixCategoryOptions, fixCategoryPlaceholder, fixItemPlaceholder, fixProblem, onFixCategory, canApplyFix, fixHint, catTab, payTab,

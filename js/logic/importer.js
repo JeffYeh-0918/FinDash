@@ -15,7 +15,7 @@ export const importExpKey = (e) => [e.date, e.category, e.item, String(e.content
 export const importStockKey = (t) => [t.date, t.symbol, t.action, Number(t.shares || 0), Number(t.price || 0)].join('|');
 export const importNum = (v) => Number(v === undefined || v === null || v === '' ? 0 : v);
 // 解析（不寫入）：標出無效、疑似重複、不符合類別對照表的列
-export const buildImportPreview = (expRows, stockRows, existingExp, existingStocks, catItems, today, ssf) => {
+export const buildImportPreview = (expRows, stockRows, existingExp, existingStocks, catItems, today, ssf, hiddenOptions = []) => {
     const expCount = {}, stCount = {}, stFirst = {};
     existingExp.forEach(e => { const k = importExpKey(e); expCount[k] = (expCount[k] || 0) + 1; });
     existingStocks.forEach(t => { const k = importStockKey({ ...t, symbol: cleanSymbol(t.symbol) }); stCount[k] = (stCount[k] || 0) + 1; if (!stFirst[k]) stFirst[k] = t.id; });
@@ -40,6 +40,7 @@ export const buildImportPreview = (expRows, stockRows, existingExp, existingStoc
         rec.invalid = why.join('、');
         const allow = catItems[rec.category];
         rec.mismatch = !rec.invalid && !(allow === '*' || (Array.isArray(allow) && allow.includes(rec.item)));
+        rec.payBad = !rec.invalid && hiddenOptions.includes(rec.paymentMethod);   // V27.7：付款方式已被刪除（仍會匯入，只提醒）
         const k = importExpKey(rec);
         rec.dup = !rec.invalid && (expCount[k] || 0) > 0;
         if (rec.dup) expCount[k]--;

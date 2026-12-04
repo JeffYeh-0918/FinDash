@@ -70,7 +70,7 @@ export const useImportExport = (ctx) => {
     const importSummary = computed(() => {
         const p = importPreview.value;
         if (!p) return null;
-        const f = (list) => ({ total: list.length, invalid: list.filter(r => r.invalid).length, dup: list.filter(r => r.dup).length, mismatch: list.filter(r => r.mismatch).length,
+        const f = (list) => ({ total: list.length, invalid: list.filter(r => r.invalid).length, dup: list.filter(r => r.dup).length, mismatch: list.filter(r => r.mismatch).length, payBad: list.filter(r => r.payBad).length,
             will: list.filter(r => !r.invalid && !(p.skipDup && r.dup)).length });
         return { exp: f(p.expenses), stock: f(p.stocks) };
     });
@@ -78,7 +78,7 @@ export const useImportExport = (ctx) => {
         const p = importPreview.value;
         if (!p) return [];
         const out = [];
-        p.expenses.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同紀錄）' : (r.mismatch ? `不在類別對照表內（${r.category}／${r.item}）` : '')); if (why) out.push({ key: 'e' + r.row, kind: '收支', row: r.row, text: `${r.date} ${r.item} ${r.amount}`, why, bad: !!r.invalid }); });
+        p.expenses.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同紀錄）' : [r.mismatch ? `不在類別對照表內（${r.category}／${r.item}）` : '', r.payBad ? `付款方式「${r.paymentMethod}」已被刪除` : ''].filter(Boolean).join('；')); if (why) out.push({ key: 'e' + r.row, kind: '收支', row: r.row, text: `${r.date} ${r.item} ${r.amount}`, why, bad: !!r.invalid }); });
         p.stocks.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同交易）' : ''); if (why) out.push({ key: 's' + r.row, kind: '股票', row: r.row, text: `${r.date} ${r.action} ${r.symbol} ${r.shares} 股`, why, bad: !!r.invalid }); });
         return out.sort((a, b) => Number(b.bad) - Number(a.bad));
     });
@@ -91,7 +91,7 @@ export const useImportExport = (ctx) => {
             try {
                 const workbook = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
                 const sheetRows = (i) => workbook.SheetNames.length > i ? XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[i]]) : [];
-                const p = buildImportPreview(sheetRows(0), sheetRows(1), expenses.value, stockTrades.value, appSettings.value.categoryItems, todayStr(), XLSX.SSF);
+                const p = buildImportPreview(sheetRows(0), sheetRows(1), expenses.value, stockTrades.value, appSettings.value.categoryItems, todayStr(), XLSX.SSF, appSettings.value.hiddenOptions || []);
                 if (!p.expenses.length && !p.stocks.length) { showToast('檔案裡沒有可匯入的資料，請確認欄位名稱（可看「匯入說明」）。', 'error'); return; }
                 importPreview.value = { fileName: file.name, ...p, skipDup: true, createLinked: false };
                 showImportPreviewModal.value = true;

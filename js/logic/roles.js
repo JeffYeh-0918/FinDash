@@ -35,12 +35,20 @@ export const findDuplicateName = (list, name, exceptIndex = -1) => {
 };
 
 // 指定用途前的檢查：三個項目用途不能綁到同一個項目
-export const validateRoleAssignment = (roles, key, value) => {
+export const validateRoleAssignment = (roles, key, value, st) => {
     if (!value) return { ok: true };
+    if (key === 'stockCategory' && st && !(st.nonConsumptionCategories || []).includes(value)) return { ok: false, error: `「${value}」的屬性不是「儲蓄投資」。股票收支的類別只能選屬性為「儲蓄投資」的類別；請先到「項目對照」把它的屬性改成「儲蓄投資」，或改選其他類別。` };
     if (ROLE_ITEM_KEYS.includes(key)) {
         const clash = ROLE_ITEM_KEYS.find(k => k !== key && roles[k] && normName(roles[k]) === normName(value));
         if (clash) return { ok: false, error: `「${value}」已經是「${ROLE_LABELS[clash]}」，三個項目用途不能綁到同一個項目。` };
     }
+    return { ok: true };
+};
+
+// 類別屬性要改時：目前被指定為「股票收支的類別」的類別，屬性必須維持「儲蓄投資」
+export const canChangeKind = (st, cat, kind) => {
+    const roles = rolesOf(st);
+    if (roles.stockCategory && cat === roles.stockCategory && kind !== 'noncons') return { ok: false, error: `「${cat}」目前是「股票收支的類別」，屬性必須是「儲蓄投資」。要改屬性，請先到「股票連動」改指定其他類別（或取消指定）。` };
     return { ok: true };
 };
 
@@ -123,7 +131,7 @@ export const describeRemoval = (st, expenses, type, val) => {
         if (n) lines.push(`${n} 條儲值事件規則的類別會失效，請到「付款與帳單」確認。`);
         if ((st.nonConsumptionCategories || []).includes(val)) lines.push('「儲蓄投資」的屬性設定會被移除。');
         if ((st.passThroughCategories || []).includes(val)) lines.push('「代墊」的屬性設定會被移除。');
-        if (st.categoryItems && st.categoryItems[val] !== undefined) lines.push('這個類別在「類別涵蓋的項目」的設定會被移除。');
+        if (st.categoryItems && st.categoryItems[val] !== undefined) lines.push('這個類別在「項目對照」的設定會被移除。');
     } else if (type === 'item') {
         const n = (st.fundingRules || []).filter(r => r.item === val).length;
         if (n) lines.push(`${n} 條儲值事件規則的項目會失效，請到「付款與帳單」確認。`);

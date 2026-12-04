@@ -179,8 +179,8 @@ test('V27.4c：導覽點擊指示條先動、換頁晚兩個畫面；信用卡�
     assert.match(read('js/features/motion.js'), /n > o \? 'r' : 'l'/);               // 往較新月份＝新內容從右邊進來
     assert.ok(!/data-fd-refresh="card"/.test(html));
 });
-test('V27.4c：自製下拉（v-fd-select）接到 11 個原生 select；篩選下拉走 MultiSelect 的 CSS transition；V27.5f 起已沒有任何 fd-dd', async () => {
-    assert.equal((html.match(/<select\b[^>]*v-fd-select>/g) || []).length, 11);
+test('V27.4c：自製下拉（v-fd-select）接到 12 個原生 select；篩選下拉走 MultiSelect 的 CSS transition；V27.5f 起已沒有任何 fd-dd', async () => {
+    assert.equal((html.match(/<select\b[^>]*v-fd-select>/g) || []).length, 12);
     assert.match(html, /\.directive\('fd-select', FdSelect\)/);
     assert.match(html, /class="fd-ms-pop absolute left-0 top-full/);
     assert.ok(!/<Transition name="fd-ms">/.test(html), 'MultiSelect 不再用 v-if + Transition（開關都走同一套 CSS transition）');
