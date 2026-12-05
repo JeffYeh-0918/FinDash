@@ -1,7 +1,7 @@
 // FinDash 功能模組：核心資料與共用狀態（收支、股票、設定、篩選條件、彈窗開關、表單）
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { parseSymbolFromCloud } from '../data/convert.js';
-import { withDefaultSettings } from '../logic/ledger.js';
+import { withDefaultSettings, initialSettings, isFreshStart } from '../logic/ledger.js';
 
 const { ref, provide, computed } = Vue;
 
@@ -67,15 +67,17 @@ export const useState = (ctx) => {
     const showImportHelpModal = ref(false);
     const batchDateType = ref('payment');
     const targetBatchDate = ref(todayStr());
-    const expenseForm = ref({ type: '支出', date: todayStr(), category: '變動支出', item: '飲食費', content: '', amount: null, paidAmount: null, note: '', paymentMethod: '國泰信用卡', paymentDate: '', settlementDate: '' });
-    const stockForm = ref({ action: '買進', date: todayStr(), symbol: '0050', name: '', price: null, shares: null, fee: 0, tax: 0 });
+    const expenseForm = ref({ type: '支出', date: todayStr(), category: '', item: '', content: '', amount: null, paidAmount: null, note: '', paymentMethod: '', paymentDate: '', settlementDate: '' });
+    const stockForm = ref({ action: '買進', date: todayStr(), symbol: '', name: '', price: null, shares: null, fee: 0, tax: 0 });
     const isCurrentMonthOrFuture = computed(() => (selectedYear.value > currentRealYear) || (selectedYear.value === currentRealYear && selectedMonth.value >= currentRealMonth));
     const roundTwo = (num) => Math.round((Number(num) + Number.EPSILON) * 100) / 100;
     const showRealizedModal = ref(false);
     // （PURE 區塊已移到 js/logic/，見檔頭 import）
     // ---------- 設定（信用卡結帳日），會同步到雲端 ----------
     // （LEDGER 區塊已移到 js/logic/，見檔頭 import）
-    const appSettings = ref((() => { try { const v = JSON.parse(localStorage.getItem('findash_settings_v1')); return withDefaultSettings(v); } catch (e) { return withDefaultSettings(null); } })());
+    // V27.7 初始版本：本機沒有設定、也沒有任何紀錄＝全新使用者，套用中性預設；其餘照舊（既有設定不動）
+    const freshStart = ref((() => { try { return isFreshStart(JSON.parse(localStorage.getItem('findash_settings_v1')), rawExpenses.length > 0 || rawStocks.length > 0); } catch (e) { return !(rawExpenses.length || rawStocks.length); } })());
+    const appSettings = ref((() => { try { const v = JSON.parse(localStorage.getItem('findash_settings_v1')); return initialSettings(v, rawExpenses.length > 0 || rawStocks.length > 0); } catch (e) { return withDefaultSettings(null); } })());
     const showCardSettingsModal = ref(false);
     const isCard = (name) => appSettings.value.creditCards.some(c => c.name === name);
     const getCardDay = (name) => (appSettings.value.creditCards.find(c => c.name === name) || {}).closingDay || '';
@@ -95,7 +97,8 @@ export const useState = (ctx) => {
     const stockFilterYears = ref('');
     const stockFilterMonths = ref('');
     // ---------- 股票交易 ↔ 收支 連動 ----------
-    const DEFAULT_STOCK_PAY = '國泰帳戶';
+    // V27.7：記股票自動帶出的付款方式＝付款方式清單的第一個（清單在 options 模組，用到的當下才讀）
+    const defaultStockPay = () => (ctx.paymentMethodsList && ctx.paymentMethodsList.value && ctx.paymentMethodsList.value[0]) || '';
     const formatCurrency = (val) => '$ ' + Math.round(val || 0).toLocaleString('zh-TW');
 
     return {
@@ -110,6 +113,6 @@ export const useState = (ctx) => {
         stockForm, isCurrentMonthOrFuture, roundTwo, showRealizedModal, appSettings, showCardSettingsModal,
         isCard, getCardDay, includeInvest, signedCurrency, expenseSnap, stockSnap,
         PAGE_SIZE, visibleCount, stockSearch, stockFilterSymbols, stockFilterActions, stockFilterYears,
-        stockFilterMonths, DEFAULT_STOCK_PAY, formatCurrency
+        stockFilterMonths, defaultStockPay, freshStart, formatCurrency
     };
 };

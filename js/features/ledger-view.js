@@ -170,7 +170,7 @@ export const useLedgerView = (ctx) => {
         return out;
     });
     const showOtherCol = computed(() => ledgerMonthRows.value.some(r => r.other) || ledgerYearRows.value.some(r => r.other));
-    const showAdvanceCol = computed(() => ledgerMonthRows.value.some(r => r.advanceOut || r.advanceIn) || ledgerYearRows.value.some(r => r.advanceOut || r.advanceIn));
+    const showAdvanceCol = computed(() => ((appSettings.value.passThroughCategories || []).length > 0) || ledgerMonthRows.value.some(r => r.advanceOut || r.advanceIn) || ledgerYearRows.value.some(r => r.advanceOut || r.advanceIn));
     // 點月收支表的某個月 → 切到日常收支，並把「年份／月份」篩選器填上該年月（其他篩選與勾選一併清掉，才看得到該月完整明細）
     const goToMonth = (key) => {
         const [y, m] = key.split('-').map(Number);

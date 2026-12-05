@@ -9,7 +9,7 @@ const openId = ref(0);   // 目前打開的是哪一個（0＝都沒開）
 let seq = 0;
 
 export const FdInfo = {
-    props: { label: { type: String, default: '說明' } },
+    props: { label: { type: String, default: '說明' }, list: { type: Boolean, default: false } },
     setup(props) {
         const id = ++seq;
         const btn = ref(null), panel = ref(null);
@@ -78,5 +78,5 @@ export const FdInfo = {
 
         return { btn, panel, open, isSheet, pos, toggle, close };
     },
-    template: `<span class="fd-tip"><button ref="btn" type="button" class="fd-tip-btn" :aria-label="'說明：' + label" aria-haspopup="dialog" :aria-expanded="open ? 'true' : 'false'" @click.stop="toggle">i</button><Teleport to="body"><div v-if="open" class="fd-tip-layer"><div class="fd-tip-back" :class="{ 'fd-tip-dim': isSheet }" @click="close()"></div><div ref="panel" class="fd-tip-pop" :class="{ 'fd-tip-sheet': isSheet }" role="dialog" :aria-label="label" tabindex="-1" :style="pos"><div class="fd-tip-head"><b>{{ label }}</b><button type="button" class="fd-tip-x" aria-label="關閉說明" @click="close()">✕</button></div><div class="fd-tip-body"><slot></slot></div></div></div></Teleport></span>`
+    template: `<span class="fd-tip"><button ref="btn" type="button" class="fd-tip-btn" :aria-label="'說明：' + label" aria-haspopup="dialog" :aria-expanded="open ? 'true' : 'false'" @click.stop="toggle">i</button><Teleport to="body"><div v-if="open" class="fd-tip-layer"><div class="fd-tip-back" :class="{ 'fd-tip-dim': isSheet }" @click="close()"></div><div ref="panel" class="fd-tip-pop" :class="{ 'fd-tip-sheet': isSheet, 'fd-tip-bulleted': list }" role="dialog" :aria-label="label" tabindex="-1" :style="pos"><div class="fd-tip-head"><b>{{ label }}</b><button type="button" class="fd-tip-x" aria-label="關閉說明" @click="close()">✕</button></div><div class="fd-tip-body"><slot></slot></div></div></div></Teleport></span>`
 };

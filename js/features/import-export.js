@@ -2,6 +2,7 @@
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { cleanSymbol } from '../logic/symbol.js';
 import { buildImportPreview } from '../logic/importer.js';
+import { savingIncomeNote } from '../logic/datacheck.js';
 import { insertAtDayStart } from '../logic/order.js';
 
 const { ref, computed, nextTick } = Vue;
@@ -10,7 +11,7 @@ export const useImportExport = (ctx) => {
     // 取用前面模組已建立的成員
     const {
         showToast, expenses, stockTrades, todayStr, appSettings, captureUndo,
-        DEFAULT_STOCK_PAY, refreshDynamicOptions, pushToCloud, armUndo, renderCharts
+        refreshDynamicOptions, pushToCloud, armUndo, renderCharts
     } = ctx;
     // 股票模組比本模組晚建立：呼叫當下才去 ctx 找（與 ui.js、sync-ui.js 相同做法）
     const fetchStockPrices = (...args) => ctx.fetchStockPrices(...args);
@@ -65,12 +66,14 @@ export const useImportExport = (ctx) => {
         XLSX.writeFile(wb, `FinDash_財務報表_${todayStr()}.xlsx`);
     };
     // （IMPORT 區塊已移到 js/logic/，見檔頭 import）
+    // 匯入檔欄位空白時的預設：取目前設定清單的第一個（類別、該類別的第一個項目、付款方式）
+    const importDefaults = () => { const m = appSettings.value.categoryItems || {}; const cat = Object.keys(m)[0] || ''; const its = Array.isArray(m[cat]) ? m[cat] : ctx.itemsList.value; return { category: cat, item: its[0] || '', payment: ctx.paymentMethodsList.value[0] || '' }; };
     const showImportPreviewModal = ref(false);
     const importPreview = ref(null);
     const importSummary = computed(() => {
         const p = importPreview.value;
         if (!p) return null;
-        const f = (list) => ({ total: list.length, invalid: list.filter(r => r.invalid).length, dup: list.filter(r => r.dup).length, mismatch: list.filter(r => r.mismatch).length, payBad: list.filter(r => r.payBad).length,
+        const f = (list) => ({ total: list.length, invalid: list.filter(r => r.invalid).length, dup: list.filter(r => r.dup).length, mismatch: list.filter(r => r.mismatch).length, payBad: list.filter(r => r.payBad).length, savingIn: list.filter(r => r.savingIncome).length,
             will: list.filter(r => !r.invalid && !(p.skipDup && r.dup)).length });
         return { exp: f(p.expenses), stock: f(p.stocks) };
     });
@@ -78,7 +81,7 @@ export const useImportExport = (ctx) => {
         const p = importPreview.value;
         if (!p) return [];
         const out = [];
-        p.expenses.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同紀錄）' : [r.mismatch ? `不在類別對照表內（${r.category}／${r.item}）` : '', r.payBad ? `付款方式「${r.paymentMethod}」已被刪除` : ''].filter(Boolean).join('；')); if (why) out.push({ key: 'e' + r.row, kind: '收支', row: r.row, text: `${r.date} ${r.item} ${r.amount}`, why, bad: !!r.invalid }); });
+        p.expenses.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同紀錄）' : [r.mismatch ? `不在類別對照表內（${r.category}／${r.item}）` : '', r.payBad ? `付款方式「${r.paymentMethod}」已被刪除` : '', r.savingIncome ? savingIncomeNote() : ''].filter(Boolean).join('；')); if (why) out.push({ key: 'e' + r.row, kind: '收支', row: r.row, text: `${r.date} ${r.item} ${r.amount}`, why, bad: !!r.invalid }); });
         p.stocks.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同交易）' : ''); if (why) out.push({ key: 's' + r.row, kind: '股票', row: r.row, text: `${r.date} ${r.action} ${r.symbol} ${r.shares} 股`, why, bad: !!r.invalid }); });
         return out.sort((a, b) => Number(b.bad) - Number(a.bad));
     });
@@ -91,7 +94,7 @@ export const useImportExport = (ctx) => {
             try {
                 const workbook = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
                 const sheetRows = (i) => workbook.SheetNames.length > i ? XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[i]]) : [];
-                const p = buildImportPreview(sheetRows(0), sheetRows(1), expenses.value, stockTrades.value, appSettings.value.categoryItems, todayStr(), XLSX.SSF, appSettings.value.hiddenOptions || []);
+                const p = buildImportPreview(sheetRows(0), sheetRows(1), expenses.value, stockTrades.value, appSettings.value.categoryItems, todayStr(), XLSX.SSF, appSettings.value.hiddenOptions || [], appSettings.value, importDefaults());
                 if (!p.expenses.length && !p.stocks.length) { showToast('檔案裡沒有可匯入的資料，請確認欄位名稱（可看「匯入說明」）。', 'error'); return; }
                 importPreview.value = { fileName: file.name, ...p, skipDup: true, createLinked: false };
                 showImportPreviewModal.value = true;
@@ -134,7 +137,7 @@ export const useImportExport = (ctx) => {
             const fresh = [];
             stocksToAdd.forEach(t => {
                 if (linkedIds.has(String(t.id))) return;
-                fresh.push({ id: nextId(usedExp), ...stockExpenseFields(t), stockId: t.id, paidAmount: 0, paymentMethod: DEFAULT_STOCK_PAY, paymentDate: '', settlementDate: '' });
+                fresh.push({ id: nextId(usedExp), ...stockExpenseFields(t), stockId: t.id, paidAmount: 0, paymentMethod: ctx.defaultStockPay(), paymentDate: '', settlementDate: '' });
             });
             linkedN = fresh.length;
             expToAdd.push(...fresh);
@@ -152,7 +155,7 @@ export const useImportExport = (ctx) => {
     const downloadTemplateExcel = () => {
         const wb = XLSX.utils.book_new();
         const sampleExpenses = [
-            { 'ID': Date.now(), '收支類型': '支出', '日期': '2026/09/02', '類別': '變動支出', '項目': '飲食費', '內容': '全聯採買', '金額': 1850, '已付金額': 0, '付款方式': '國泰信用卡', '付款日': '2026/09/02', '結算日': '', '備註': '一週食材' }
+            { 'ID': Date.now(), '收支類型': '支出', '日期': '2026/09/02', '類別': '變動支出', '項目': '飲食', '內容': '午餐', '金額': 1850, '已付金額': 0, '付款方式': '現金', '付款日': '2026/09/02', '結算日': '', '備註': '範例' }
         ];
         const sampleStocks = [
             { 'ID': Date.now() + 1000, '交易類型': '買進', '交易日期': '2026/03/15', '股票代碼': '0050', '標的名稱': '元大台灣50', '成交單價': 165.0, '成交股數': 2000, '手續費': 142, '交易稅': 0, '總金額': 330142 }

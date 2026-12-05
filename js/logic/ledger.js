@@ -41,6 +41,39 @@ export const withDefaultSettings = (v) => ({
     categoryItems: (v && v.categoryItems && typeof v.categoryItems === 'object' && !Array.isArray(v.categoryItems) && Object.keys(v.categoryItems).length)
         ? v.categoryItems : JSON.parse(JSON.stringify(DEFAULT_CATEGORY_ITEMS))
 });
+// V27.7 初始版本：全新使用者（本機沒有設定、也沒有任何紀錄）才套用的中性預設；既有設定不動（缺欄位時仍走上面 withDefaultSettings 的舊預設）
+export const NEUTRAL_CATEGORY_ITEMS = {
+    '固定支出': ['房租', '水電瓦斯', '電信網路', '保險費'],
+    '變動支出': ['飲食', '交通', '購物', '醫療', '娛樂'],
+    '儲值': ['預付卡儲值'],
+    '投資儲蓄': ['ETF投資', 'ETF賣出', '定存儲蓄', '定存提領'],
+    '固定收入': ['薪資'],
+    '變動收入': ['獎金', '股息', '利息']
+};
+export const NEUTRAL_PAYMENTS = ['現金', '信用卡', '轉帳', '行動支付', '預付卡'];
+export const NEUTRAL_FLOW = {
+    prepaidMethods: ['預付卡'],
+    fundingRules: [{ category: '儲值', item: '預付卡儲值' }],
+    nonConsumptionCategories: ['投資儲蓄'],
+    passThroughCategories: []          // 預設沒有代墊類別（代墊屬於進階屬性，需要時才開）
+};
+export const neutralCategories = () => Object.keys(NEUTRAL_CATEGORY_ITEMS);
+export const neutralItems = () => Array.from(new Set(Object.values(NEUTRAL_CATEGORY_ITEMS).flat()));
+// 全新使用者＝沒有儲存過設定（或設定是空的）、而且沒有任何收支或股票紀錄
+export const isFreshStart = (storedSettings, hasRecords) => {
+    const empty = !storedSettings || typeof storedSettings !== 'object' || Array.isArray(storedSettings) || !Object.keys(storedSettings).length;
+    return empty && !hasRecords;
+};
+export const neutralSettings = () => ({
+    ...withDefaultSettings(null),
+    prepaidMethods: [...NEUTRAL_FLOW.prepaidMethods],
+    fundingRules: NEUTRAL_FLOW.fundingRules.map(r => ({ ...r })),
+    nonConsumptionCategories: [...NEUTRAL_FLOW.nonConsumptionCategories],
+    passThroughCategories: [...NEUTRAL_FLOW.passThroughCategories],
+    categoryItems: JSON.parse(JSON.stringify(NEUTRAL_CATEGORY_ITEMS))
+});
+// 啟動時取設定：全新使用者給中性預設，其餘照舊
+export const initialSettings = (stored, hasRecords) => isFreshStart(stored, hasRecords) ? neutralSettings() : withDefaultSettings(stored);
 export const isPassThrough = (e, st) => (st.passThroughCategories || []).includes(e.category);
 // 投資＝ETF投資＋「儲蓄投資」類別；代墊不算投資（兩張圖表一律不顯示代墊）
 export const isInvestExpense = (e, st) => !isPassThrough(e, st) && (isRoleItem(e, rolesOf(st), 'etfBuy') || st.nonConsumptionCategories.includes(e.category));

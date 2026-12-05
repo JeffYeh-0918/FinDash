@@ -16,7 +16,7 @@ export const useStocks = (ctx) => {
         stockForm, selectedStockIds, stockTrades, isFetchingPrices, gasApiUrl, api,
         roundTwo, notifyPriceFailure, livePricesMap, lastPriceUpdate, renderCharts, expenses,
         yearsOf, stockSearch, stockFilterSymbols, stockFilterActions, stockFilterYears, stockFilterMonths,
-        DEFAULT_STOCK_PAY, editingStockId, todayStr, stockSnap, showStockModal, newExpenseId,
+        editingStockId, todayStr, stockSnap, showStockModal, newExpenseId,
         pushToCloud, withUndo, askConfirm, captureUndo, armUndo, appSettings
     } = ctx;
 
@@ -196,7 +196,7 @@ export const useStocks = (ctx) => {
     const isAllStocksSelected = computed(() => isExactSelection(selectedStockIds.value, filteredStockTrades.value));
     const toggleSelectAllStocks = (e) => { hiddenStockSel.value = []; selectedStockIds.value = e.target.checked ? filteredStockTrades.value.map(s => s.id) : []; };
     // 記股票自動帶出收支時的預設付款方式
-    const lastStockPay = () => DEFAULT_STOCK_PAY;
+    const lastStockPay = () => ctx.defaultStockPay();
     // V27.7：類別與買賣項目讀「系統用途」設定；缺哪一項就回傳那一項的名稱（記股票前先檢查）
     const missingStockRole = (action) => { const r = rolesOf(appSettings.value); return !r.stockCategory ? 'stockCategory' : (action === '賣出' ? (r.etfSell ? '' : 'etfSell') : (r.etfBuy ? '' : 'etfBuy')); };
     const stockRoleHint = (key) => `請先到「類別與項目 → 股票連動設定」指定「${ROLE_LABELS[key]}」，才能記股票並自動新增收支。`;
@@ -224,7 +224,7 @@ export const useStocks = (ctx) => {
             stockForm.value = { ...trade, symbol: cleanSymbol(trade.symbol), payMethod: (linked && linked.paymentMethod) || lastStockPay() };   // 沒有「（不指定）」選項了：舊紀錄的付款方式若是空白，顯示預設付款方式，避免下拉選單空白
         } else {
             editingStockId.value = null;
-            stockForm.value = { action: '買進', date: todayStr(), symbol: '0050', name: '元大台灣50', price: null, shares: null, fee: 0, tax: 0, payMethod: lastStockPay() };
+            stockForm.value = { action: '買進', date: todayStr(), symbol: '', name: '', price: null, shares: null, fee: 0, tax: 0, payMethod: lastStockPay() };
         }
         stockSnap.value = JSON.stringify(stockForm.value);
         showStockModal.value = true;
@@ -338,7 +338,7 @@ export const useStocks = (ctx) => {
         if (dupTrades.length) lines.push(`・交易 ID 重複，將重新編號：${dupTrades.length} 筆`);
         if (badLinks.length) lines.push(`・連動記號指向不相干的收支（疑似 ID 衝突），將重新編號並補建收支：${badLinks.length} 筆`);
         if (linkN) lines.push(`・找到相符的既有收支並連結（同時統一成標準格式）：${linkN} 筆`);
-        if (newN) lines.push(`・找不到收支，將新增（付款方式「${DEFAULT_STOCK_PAY}」）：${newN} 筆`);
+        if (newN) lines.push(`・找不到收支，將新增（付款方式「${ctx.defaultStockPay()}」）：${newN} 筆`);
         if (fixes.length) lines.push(`・已連動但內容與股票交易不一致，將統一格式：${fixes.length} 筆`);
         const sample = [...plan.map(p => p.t), ...fixes.map(f => f.t)].slice(0, 5);
         if (sample.length) lines.push('', '涉及的交易（最多列 5 筆）：', ...sample.map(t => `  ${t.date} ${t.action} ${cleanSymbol(t.symbol)} ${t.name || ''}`));
@@ -353,7 +353,7 @@ export const useStocks = (ctx) => {
         plan.forEach(({ t, m }) => {
             const std = stockExpenseFields(t);
             if (m) Object.assign(m, std, { stockId: t.id });
-            else fresh.push({ id: newExpenseId(fresh.map(x => x.id)), ...std, stockId: t.id, paidAmount: 0, paymentMethod: DEFAULT_STOCK_PAY, paymentDate: '', settlementDate: '' });
+            else fresh.push({ id: newExpenseId(fresh.map(x => x.id)), ...std, stockId: t.id, paidAmount: 0, paymentMethod: ctx.defaultStockPay(), paymentDate: '', settlementDate: '' });
         });
         fixes.forEach(({ t, e }) => Object.assign(e, stockExpenseFields(t)));
         expenses.value = insertAtDayStart(expenses.value, fresh);   // V22：各自排在該日期當天的最上面

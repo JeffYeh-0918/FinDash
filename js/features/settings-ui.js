@@ -1,8 +1,8 @@
-// FinDash 功能模組：設定視窗：類別與項目、付款與帳單、清空重來
+// FinDash 功能模組：設定視窗：類別與項目、付款與帳單、初始化
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { categoryKindOf, isFundingEvent, findCategoryMismatches, suggestCategoryFor, resolveMismatchFix } from '../logic/ledger.js';
-import { findPaymentMismatches, suggestPaymentFor, resolvePaymentFix, checkRecord } from '../logic/datacheck.js';
-import { canChangeKind, rolesOf, ROLE_KEYS, ROLE_LABELS, ROLE_EFFECTS, validateRoleAssignment, recordsToConvert, rebindRole, dividendInNonCons } from '../logic/roles.js';
+import { findPaymentMismatches, suggestPaymentFor, resolvePaymentFix, checkRecord, findSavingIncome, savingIncomeNote } from '../logic/datacheck.js';
+import { canChangeKind, recordItemChoices, rolesOf, ROLE_KEYS, ROLE_LABELS, ROLE_EFFECTS, validateRoleAssignment, recordsToConvert, rebindRole, dividendInNonCons } from '../logic/roles.js';
 
 const { ref, computed, nextTick } = Vue;
 
@@ -107,12 +107,14 @@ export const useSettingsUi = (ctx) => {
         const keys = catMapKeys.value, cur = expenseForm.value && expenseForm.value.category;
         return cur && !keys.includes(cur) ? [...keys, cur] : keys;     // 編輯舊紀錄時，保留它原本的（不在表內的）類別
     });
+    // 記收支的項目選單：不列出股票買賣項目（編輯舊紀錄時保留它原本的項目）
+    const recordItems = (cat, cur = '') => recordItemChoices(allowedItems(cat), appSettings.value, cur);
     const formItems = computed(() => {
-        const list = allowedItems(expenseForm.value.category), cur = expenseForm.value.item;
+        const cur = expenseForm.value.item, list = recordItems(expenseForm.value.category, cur);
         return { list, legacy: cur && !list.includes(cur) ? cur : '' };
     });
     const onCategoryChange = (ev) => {
-        const list = allowedItems(ev.target.value);
+        const list = recordItems(ev.target.value, expenseForm.value.item);
         if (list.length && !list.includes(expenseForm.value.item)) expenseForm.value.item = list[0];
     };
     const isAllItems = (cat) => appSettings.value.categoryItems[cat] === '*';
@@ -179,7 +181,13 @@ export const useSettingsUi = (ctx) => {
         nextTick(() => renderCharts());
     };
     // 記收支視窗：這一筆的類別／項目／付款方式有問題就提醒（仍可儲存）
-    const formCheck = computed(() => expenseForm.value ? checkRecord(expenseForm.value, { categoryItems: appSettings.value.categoryItems, hidden: appSettings.value.hiddenOptions || [] }) : []);
+    const formCheck = computed(() => expenseForm.value ? checkRecord(expenseForm.value, { categoryItems: appSettings.value.categoryItems, hidden: appSettings.value.hiddenOptions || [], settings: appSettings.value }) : []);
+    const formCheckOnlyNote = computed(() => formCheck.value.length > 0 && formCheck.value.every(w => w === savingIncomeNote()));
+    // 既有紀錄裡「收入記在儲蓄投資類別」的筆數與金額（只提醒、不改資料）
+    const savingIncomeInfo = computed(() => findSavingIncome(expenses.value, appSettings.value));
+    // 類別屬性的「代墊」放在進階：有類別設成代墊就一律顯示，否則要打開「進階屬性」才出現
+    const kindAdvanced = ref(false);
+    const showPassKind = computed(() => kindAdvanced.value || (appSettings.value.passThroughCategories || []).length > 0);
     // ---------- 設定視窗（分頁）與清空重來 ----------
     const catTab = ref('map');
     // 類別與項目：'map' 類別涵蓋的項目｜'options' 選項增刪
@@ -189,21 +197,26 @@ export const useSettingsUi = (ctx) => {
     const openPaymentSettings = (tab = 'methods') => { payTab.value = tab; showCardSettingsModal.value = true; };
     const showResetModal = ref(false);
     const resetConfirmText = ref('');
-    const openResetModal = () => { resetConfirmText.value = ''; showResetModal.value = true; };
+    // 初始化：'data' 只清除資料｜'settings' 只還原設定｜'all' 全部初始化；要輸入對應的確認字
+    const resetMode = ref('');
+    const RESET_WORDS = { data: '清空', settings: '還原', all: '初始化' };
+    const resetWord = computed(() => RESET_WORDS[resetMode.value] || '');
+    const openResetModal = () => { resetConfirmText.value = ''; resetMode.value = ''; showResetModal.value = true; };
     const confirmResetAll = () => {
-        if (resetConfirmText.value.trim() !== '清空') return;
+        if (!resetMode.value || resetConfirmText.value.trim() !== resetWord.value) return;
+        const mode = resetMode.value;
         showResetModal.value = false;
-        resetAllData();
+        resetAllData(mode);
     };
 
     return {
-        systemRoleRows, systemRolesMissing, changeSystemRole,
+        systemRoleRows, systemRolesMissing, changeSystemRole, savingIncomeInfo, formCheckOnlyNote, kindAdvanced, showPassKind,
         showFlowSettingsModal, categoryKind, setCategoryKind, colorPanelCat, toggleColorPanel, setCategoryColor,
         toggleFlowList, addFundingRule, removeFundingRule, fundingMatchCount, prepaidUseCount, itemGroups,
         payMismatchGroups, payMismatchTotal, payFixOptions, getPayFix, setPayFix, canApplyPayFix, applyPayFix, formCheck,
-        showCategoryMapModal, catMapKeys, allowedItems, formCategories, formItems, onCategoryChange,
+        showCategoryMapModal, catMapKeys, allowedItems, recordItems, formCategories, formItems, onCategoryChange,
         isAllItems, toggleAllItems, catHasItem, toggleCatItem, allKnownItems, mismatchGroups,
         mismatchTotal, fixTarget, getFixTarget, applyMismatchFix, fixItemTarget, getFixItemTarget, fixItemOptions, fixCategoryOptions, fixCategoryPlaceholder, fixItemPlaceholder, fixProblem, onFixCategory, canApplyFix, fixHint, catTab, payTab,
-        openCategorySettings, openPaymentSettings, showResetModal, resetConfirmText, openResetModal, confirmResetAll
+        openCategorySettings, openPaymentSettings, showResetModal, resetConfirmText, resetMode, resetWord, openResetModal, confirmResetAll
     };
 };

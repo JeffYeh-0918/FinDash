@@ -24,6 +24,13 @@ export const rolesOf = (st) => normalizeRoles(st && st.systemRoles);
 // 這筆紀錄的項目是否為某個用途（未指定的用途永遠不符合）
 export const isRoleItem = (e, roles, key) => !!roles[key] && e.item === roles[key];
 
+// 「記收支」的項目選單：股票買賣（ETF 買進／賣出）的項目是「記股票」同步時自動產生的，手動記會重複計入，所以不列出；
+// current＝編輯舊紀錄時它原本的項目，仍要保留。依「股票連動」綁定的項目判斷，不看名稱。
+export const recordItemChoices = (list, st, current = '') => {
+    const roles = rolesOf(st);
+    return (list || []).filter(x => x === current || !(isRoleItem({ item: x }, roles, 'etfBuy') || isRoleItem({ item: x }, roles, 'etfSell')));
+};
+
 // 名稱比對用：去除所有空白、全形轉半形、不分大小寫（避免「ETF賣出」與「ETF 賣出」並存）
 export const normName = (s) => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
 // 在清單裡找與 name 重複的既有名稱（exceptIndex＝改名時排除自己）；沒有重複回傳 ''

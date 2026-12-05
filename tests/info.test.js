@@ -5,18 +5,18 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
 const src = fs.readFileSync(new URL('../js/features/info.js', import.meta.url), 'utf8');
-const infos = [...html.matchAll(/<fd-info label="([^"]+)">([\s\S]*?)<\/fd-info>/g)];
+const infos = [...html.matchAll(/<fd-info label="([^"]+)"( list)?>([\s\S]*?)<\/fd-info>/g)];
 
-test('V27.6c ⓘ：元件已註冊、import map 有 info.js、共 14 處、每處都有標題', () => {
+test('V27.6c ⓘ：元件已註冊、import map 有 info.js、共 19 處、每處都有標題', () => {
     assert.match(html, /import \{ FdInfo \} from '\.\/js\/features\/info\.js'/);
     assert.match(html, /\.component\('fd-info', FdInfo\)/);
-    assert.match(html, /"\.\/js\/features\/info\.js": "\.\/js\/features\/info\.js\?v=2"/);
-    assert.equal((html.match(/<fd-info /g) || []).length, 14);
-    assert.equal(infos.length, 14, '每個 <fd-info> 都要有 label 且有對應的結尾標籤');
+    assert.match(html, /"\.\/js\/features\/info\.js": "\.\/js\/features\/info\.js\?v=3"/);
+    assert.equal((html.match(/<fd-info /g) || []).length, 19);
+    assert.equal(infos.length, 19, '每個 <fd-info> 都要有 label 且有對應的結尾標籤');
 });
 
 test('V27.6c ⓘ：內容只放 span（放 p／div 會讓瀏覽器把外層 <p> 提早截斷）', () => {
-    for (const [, label, body] of infos) {
+    for (const [, label, , body] of infos) {
         assert.ok(!/<(p|div|ul|ol|dl|table|h\d)\b/i.test(body), `「${label}」的說明內容不可含區塊標籤`);
         assert.match(body, /class="fd-tip-line"/, `「${label}」沒有任何說明內容`);
     }
@@ -35,10 +35,10 @@ test('V27.6c ⓘ：長說明已搬進浮窗；畫面只留一行提示；舊的�
 });
 
 test('V27.6c ⓘ：月收支名詞說明以程式為準——投資後現金要扣「儲蓄淨存入」；五個名詞都有說明', () => {
-    const month = infos.find(m => m[1] === '月收支欄位怎麼算')[2];
+    const month = infos.find(m => m[1] === '月收支欄位怎麼算')[3];
     assert.match(month, /投資後現金<\/b>：結餘 − 投資淨投入 − 儲蓄淨存入 − 代墊淨額/);
     for (const t of ['代墊淨額', '儲蓄淨存入', '投資後現金', '投資淨投入']) assert.ok(month.includes(`<b>${t}</b>`), t);
-    const paid = infos.find(m => m[1] === '已付金額與儲值事件')[2];
+    const paid = infos.find(m => m[1] === '已付金額與儲值事件')[3];
     assert.ok(paid.includes('<b>已付金額</b>') && paid.includes('<b>儲值事件</b>'));
     for (const t of ['代墊淨額', '儲蓄淨存入', '投資後現金']) assert.match(html, new RegExp(`<th[^>]*>${t}<fd-info label="${t}">`));
     const logic = fs.readFileSync(new URL('../js/logic/ledger.js', import.meta.url), 'utf8');
@@ -73,7 +73,7 @@ test('V27.6c ⓘ：電腦版捲動時浮窗跟著按鈕走，只有按鈕捲出�
 });
 
 test('V27.6c ⓘ：說明文字不寫可修改的類別／項目／付款方式名稱，只用設定頁上的名稱（代墊、儲蓄投資、預付類、儲值事件）', () => {
-    for (const [, label, body] of infos) for (const w of ['給家裡', '悠遊卡', '每月費用', '固定支出', '墊付', '交通費', '投資儲蓄', '薪資'])
+    for (const [, label, , body] of infos) for (const w of ['給家裡', '悠遊卡', '每月費用', '固定支出', '墊付', '交通費', '投資儲蓄', '薪資'])
         assert.ok(!body.includes(w), `「${label}」的說明不應出現「${w}」`);
     assert.ok(!html.includes('給家裡') && !html.includes('悠遊卡'), '畫面提示也不該有個人化字樣');
 });
@@ -86,9 +86,9 @@ test('V27.6c 底部「新增」展開選單：兩個主題同一套——標籤�
 });
 
 test('V27.6c ⓘ：用設定頁上的名稱描述（代墊、儲蓄投資、預付類、儲值事件），而且這些名稱在設定頁真的存在', () => {
-    const month = infos.find(m => m[1] === '月收支欄位怎麼算')[2];
+    const month = infos.find(m => m[1] === '月收支欄位怎麼算')[3];
     assert.ok(month.includes('設為「代墊」') && month.includes('設為「儲蓄投資」'));
-    assert.ok(infos.find(m => m[1] === '已付金額與儲值事件')[2].includes('設為「預付類」'));
+    assert.ok(infos.find(m => m[1] === '已付金額與儲值事件')[3].includes('設為「預付類」'));
     for (const w of ['代墊', '儲蓄投資', '預付類', '儲值事件']) assert.ok(html.indexOf(w) !== html.lastIndexOf(w), `設定頁應該有「${w}」`);
     assert.ok(!html.includes('每月預付'), '圖例不寫死「每月預付」');
 });

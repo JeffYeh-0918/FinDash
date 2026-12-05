@@ -1,5 +1,6 @@
 // FinDash 純邏輯模組（不依賴畫面、Vue、瀏覽器），可直接用 Node 測試。
 import { cleanSymbol } from './symbol.js';
+import { isSavingIncome } from './datacheck.js';
 
 // 匯入檔的日期：支援 Excel 日期序號、2026/10/3、2026-10-03；無法辨識回傳 null，空白回傳 ''
 export const importDate = (v, ssf) => {
@@ -15,7 +16,7 @@ export const importExpKey = (e) => [e.date, e.category, e.item, String(e.content
 export const importStockKey = (t) => [t.date, t.symbol, t.action, Number(t.shares || 0), Number(t.price || 0)].join('|');
 export const importNum = (v) => Number(v === undefined || v === null || v === '' ? 0 : v);
 // 解析（不寫入）：標出無效、疑似重複、不符合類別對照表的列
-export const buildImportPreview = (expRows, stockRows, existingExp, existingStocks, catItems, today, ssf, hiddenOptions = []) => {
+export const buildImportPreview = (expRows, stockRows, existingExp, existingStocks, catItems, today, ssf, hiddenOptions = [], settings = null, defaults = {}) => {
     const expCount = {}, stCount = {}, stFirst = {};
     existingExp.forEach(e => { const k = importExpKey(e); expCount[k] = (expCount[k] || 0) + 1; });
     existingStocks.forEach(t => { const k = importStockKey({ ...t, symbol: cleanSymbol(t.symbol) }); stCount[k] = (stCount[k] || 0) + 1; if (!stFirst[k]) stFirst[k] = t.id; });
@@ -33,14 +34,15 @@ export const buildImportPreview = (expRows, stockRows, existingExp, existingStoc
         if (!isFinite(paidAmount)) why.push('已付金額不是數字');
         const rec = {
             row: idx + 2, id: row['ID'] || '', stockId: row['關聯股票ID'] || '', type: type || '支出', date: date || '',
-            category: String(row['類別'] || '變動支出'), item: String(row['項目'] || '其他'), content: row['內容'] === undefined ? '' : String(row['內容']),
-            amount: isFinite(amount) ? amount : 0, paidAmount: isFinite(paidAmount) ? paidAmount : 0, paymentMethod: String(row['付款方式'] || '付現'),
+            category: String(row['類別'] || defaults.category || '變動支出'), item: String(row['項目'] || defaults.item || '其他'), content: row['內容'] === undefined ? '' : String(row['內容']),
+            amount: isFinite(amount) ? amount : 0, paidAmount: isFinite(paidAmount) ? paidAmount : 0, paymentMethod: String(row['付款方式'] || defaults.payment || '付現'),
             paymentDate: importDate(row['付款日'], ssf) || '', settlementDate: importDate(row['結算日'], ssf) || '', note: row['備註'] === undefined ? '' : String(row['備註'])
         };
         rec.invalid = why.join('、');
         const allow = catItems[rec.category];
         rec.mismatch = !rec.invalid && !(allow === '*' || (Array.isArray(allow) && allow.includes(rec.item)));
         rec.payBad = !rec.invalid && hiddenOptions.includes(rec.paymentMethod);   // V27.7：付款方式已被刪除（仍會匯入，只提醒）
+        rec.savingIncome = !rec.invalid && isSavingIncome(rec, settings);   // V27.7：收入記在儲蓄投資類別（仍會匯入，只提醒）
         const k = importExpKey(rec);
         rec.dup = !rec.invalid && (expCount[k] || 0) > 0;
         if (rec.dup) expCount[k]--;

@@ -1,8 +1,8 @@
-// FinDash 功能模組：雲端同步接線（狀態徽章、API 設定、清空重來）
+// FinDash 功能模組：雲端同步接線（狀態徽章、API 設定、初始化）
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { createApi } from '../data/api.js';
 import { createSyncEngine } from '../data/sync.js';
-import { withDefaultSettings } from '../logic/ledger.js';
+import { withDefaultSettings, neutralSettings, neutralCategories, neutralItems, NEUTRAL_PAYMENTS } from '../logic/ledger.js';
 
 const { nextTick, ref, computed, watch } = Vue;
 
@@ -40,6 +40,10 @@ export const useSyncUi = (ctx) => {
                 stockTrades.value = data.stockTrades || [];
                 if (data.settings && typeof data.settings === 'object' && Object.keys(data.settings).length) {
                     appSettings.value = withDefaultSettings(data.settings);
+                    if (ctx.freshStart && ctx.freshStart.value) {   // 這台是全新的裝置：選單清單不要留中性預設的名稱，改由雲端設定與紀錄重建
+                        ctx.categoriesList.value = []; ctx.itemsList.value = []; ctx.paymentMethodsList.value = [];
+                        ctx.freshStart.value = false;
+                    }
                     if (Array.isArray(data.settings.hiddenOptions)) blacklistedOptions.value = [...appSettings.value.hiddenOptions];   // 雲端為準
                     else appSettings.value.hiddenOptions = [...blacklistedOptions.value];                                             // 雲端還沒有這項設定：沿用本機的
                 }
@@ -89,19 +93,34 @@ export const useSyncUi = (ctx) => {
         syncState.value = gasApiUrl.value ? 'idle' : 'local';
         if (gasApiUrl.value) syncFromCloud();
     };
-    const resetAllData = () => {
-        {   // 確認步驟已移到「清空重來」視窗（需輸入文字確認）
-            expenses.value = [];
-            stockTrades.value = [];
-            livePricesMap.value = {};
-            localStorage.removeItem(STORAGE_KEY_EXPENSES);
-            localStorage.removeItem(STORAGE_KEY_STOCKS);
-            localStorage.removeItem(STORAGE_KEY_PRICES);
-            engine.setDirty(true);
-            pushNow(true);
-            showToast('已清空所有紀錄');
-            nextTick(() => renderCharts());
-        }
+    // 初始化（mode：'data' 只清除資料｜'settings' 只還原設定｜'all' 兩者都做；API 連線設定一律保留）
+    const clearRecords = () => {
+        expenses.value = [];
+        stockTrades.value = [];
+        livePricesMap.value = {};
+        localStorage.removeItem(STORAGE_KEY_EXPENSES);
+        localStorage.removeItem(STORAGE_KEY_STOCKS);
+        localStorage.removeItem(STORAGE_KEY_PRICES);
+    };
+    const restoreSettings = () => {
+        [ctx.STORAGE_KEY_CATEGORIES, ctx.STORAGE_KEY_ITEMS, ctx.STORAGE_KEY_PAYMENTS, ctx.STORAGE_KEY_BLACKLIST].forEach(k => { if (k) localStorage.removeItem(k); });
+        ctx.categoriesList.value = neutralCategories();
+        ctx.itemsList.value = neutralItems();
+        ctx.paymentMethodsList.value = [...NEUTRAL_PAYMENTS];
+        blacklistedOptions.value = [];
+        ['selectedCategoryFilters', 'selectedItemFilters', 'selectedPaymentFilters'].forEach(k => { if (ctx[k]) ctx[k].value = []; });
+        appSettings.value = neutralSettings();
+        refreshDynamicOptions();   // 保留下來的紀錄用到的名稱仍會補回選單
+    };
+    const resetAllData = (mode = 'data') => {
+        // 確認步驟已移到「初始化」視窗（要選範圍並輸入文字確認）
+        if (mode !== 'settings') clearRecords();
+        if (mode !== 'data') restoreSettings();
+        if (clearUndo) clearUndo();
+        engine.setDirty(true);
+        pushNow(mode !== 'settings');
+        showToast(mode === 'settings' ? '已還原設定' : (mode === 'all' ? '已全部初始化' : '已清空所有紀錄'));
+        nextTick(() => renderCharts());
     };
 
     return {

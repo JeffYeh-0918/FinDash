@@ -1,7 +1,8 @@
 // FinDash 功能模組：類別／項目／付款方式的選項清單與增刪改名
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { renameInSettings as renameInSettingsOn, removeFromSettings as removeFromSettingsOn } from '../logic/settings-ops.js';
-import { assignCategoryColors } from '../logic/ledger.js';
+import { assignCategoryColors, NEUTRAL_PAYMENTS, neutralCategories, neutralItems } from '../logic/ledger.js';
+import { moveBefore, orderCategoryKeys, orderItemsWithin } from '../logic/sortlist.js';
 import { findDuplicateName, describeRemoval, rolesOf } from '../logic/roles.js';
 
 const { computed, ref, watch } = Vue;
@@ -23,10 +24,12 @@ export const useOptions = (ctx) => {
     const defaultCategories = ['固定支出', '變動支出', '投資儲蓄', '保險', '儲值', '墊付', '固定收入', '變動收入'];
     const defaultItems = ['交通費', '飲食費', '電話費', '剪頭髮', '保險費', '採買費', '每月費用', '出遊', '房租', '購物', '醫療', '額外交通費', '額外飲食費', 'ETF投資', 'ETF賣出', '薪資', '福利獎金', '年終', '年度獎金', '股息', '利息'];
     const defaultPayments = ['每月預付', '國泰信用卡', '玉山信用卡', '國泰帳戶', '玉山帳戶', '付現', '悠遊卡儲值', '待付', '已付'];
+    // V27.7 初始版本：全新使用者（state.js 的 freshStart）用中性預設清單；既有使用者沒存過清單時仍用上面的舊預設
+    const fresh = !!(ctx.freshStart && ctx.freshStart.value);
     const categoriesList = ref((() => {
         let v = null;
         try { v = JSON.parse(localStorage.getItem(STORAGE_KEY_CATEGORIES)); } catch (e) { v = null; }
-        if (!Array.isArray(v)) return [...defaultCategories];
+        if (!Array.isArray(v)) return fresh ? neutralCategories() : [...defaultCategories];
         // 一次性整理：舊版預設把「投資」「儲蓄」分開，改成合併的「投資儲蓄」。有紀錄在用的會由 refreshDynamicOptions 自動補回，不會遺失
         if (!localStorage.getItem('findash_mig_invest_cat_v1')) {
             localStorage.setItem('findash_mig_invest_cat_v1', '1');
@@ -36,8 +39,8 @@ export const useOptions = (ctx) => {
         }
         return v;
     })());
-    const itemsList = ref(JSON.parse(localStorage.getItem(STORAGE_KEY_ITEMS)) || defaultItems);
-    const paymentMethodsList = ref(JSON.parse(localStorage.getItem(STORAGE_KEY_PAYMENTS)) || defaultPayments);
+    const itemsList = ref(JSON.parse(localStorage.getItem(STORAGE_KEY_ITEMS)) || (fresh ? neutralItems() : defaultItems));
+    const paymentMethodsList = ref(JSON.parse(localStorage.getItem(STORAGE_KEY_PAYMENTS)) || (fresh ? [...NEUTRAL_PAYMENTS] : defaultPayments));
     const blacklistedOptions = ref(JSON.parse(localStorage.getItem(STORAGE_KEY_BLACKLIST)) || []);
     const refreshDynamicOptions = () => {
         const catSet = new Set(categoriesList.value);
@@ -59,6 +62,8 @@ export const useOptions = (ctx) => {
         const cmap = (appSettings.value && appSettings.value.categoryItems) || {};
         Object.keys(cmap).forEach(c => { if (!blacklistedOptions.value.includes(c)) catSet.add(c); });
         Object.values(cmap).forEach(a => { if (Array.isArray(a)) a.forEach(it => { if (it && !blacklistedOptions.value.includes(it)) itemSet.add(it); }); });
+        ((appSettings.value && appSettings.value.creditCards) || []).forEach(c => { if (c && c.name && !blacklistedOptions.value.includes(c.name)) paySet.add(c.name); });
+        ((appSettings.value && appSettings.value.prepaidMethods) || []).forEach(p => { if (p && !blacklistedOptions.value.includes(p)) paySet.add(p); });
         expenses.value.forEach(e => {
             if (e.category && !blacklistedOptions.value.includes(e.category)) catSet.add(e.category);
             if (e.item && !blacklistedOptions.value.includes(e.item)) itemSet.add(e.item);
@@ -149,6 +154,17 @@ export const useOptions = (ctx) => {
         }
     };
 
+    // V27.7：拖曳排序。類別順序同時寫回類別對照表的鍵順序、項目順序同時寫回各類別的項目順序（「記收支」的預設類別／項目取第一個）
+    const sortOptions = (type, from, slot) => {
+        const target = type === 'category' ? categoriesList : (type === 'item' ? itemsList : paymentMethodsList);
+        const next = moveBefore(target.value, from, slot);
+        if (next === target.value) return;
+        target.value = next;
+        if (type === 'category') appSettings.value.categoryItems = orderCategoryKeys(appSettings.value.categoryItems, next);
+        if (type === 'item') appSettings.value.categoryItems = orderItemsWithin(appSettings.value.categoryItems, next);
+        refreshDynamicOptions();
+    };
+
     const toOpts = (arr) => arr.map(v => ({ value: v, label: v }));
     const categorySelectOptions = computed(() => toOpts(categoriesList.value));
     const itemSelectOptions = computed(() => toOpts(itemsList.value));
@@ -156,6 +172,6 @@ export const useOptions = (ctx) => {
 
     return {
         categorySelectOptions, itemSelectOptions, paymentSelectOptions, categoriesList, itemsList, paymentMethodsList,
-        blacklistedOptions, refreshDynamicOptions, editOptionName, deleteOptionItem, promptAddOption
+        blacklistedOptions, refreshDynamicOptions, editOptionName, deleteOptionItem, promptAddOption, sortOptions
     };
 };

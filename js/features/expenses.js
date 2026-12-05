@@ -13,7 +13,7 @@ export const useExpenses = (ctx) => {
         renderCharts, visibleCount, PAGE_SIZE, expenseSearch, selectedCategoryFilters, selectedItemFilters,
         selectedPaymentFilters, selectedTypeFilters, selectedYear, selectedMonth, expenseMonthFilterScope, filterYears,
         filterMonths, targetCopyDate, todayStr, showBatchCopyModal, showToast, captureUndo,
-        armUndo, editingExpenseId, expenseForm, appSettings, categoriesList, allowedItems,
+        armUndo, editingExpenseId, expenseForm, appSettings, categoriesList, allowedItems, recordItems,
         itemsList, paymentMethodsList, expenseSnap, showExpenseModal, withUndo, askConfirm,
         batchDateType, showBatchDateModal, targetBatchDate
     } = ctx;
@@ -136,7 +136,7 @@ export const useExpenses = (ctx) => {
             expenseForm.value = { ...item };
         } else {
             editingExpenseId.value = null;
-            expenseForm.value = { type: '支出', date: todayStr(), category: Object.keys(appSettings.value.categoryItems)[0] || categoriesList.value[0], item: (allowedItems(Object.keys(appSettings.value.categoryItems)[0])[0]) || itemsList.value[0], content: '', amount: null, paidAmount: null, note: '', paymentMethod: paymentMethodsList.value[0], paymentDate: '', settlementDate: '' };
+            expenseForm.value = { type: '支出', date: todayStr(), category: Object.keys(appSettings.value.categoryItems)[0] || categoriesList.value[0], item: (recordItems(Object.keys(appSettings.value.categoryItems)[0])[0]) || '', content: '', amount: null, paidAmount: null, note: '', paymentMethod: paymentMethodsList.value[0], paymentDate: '', settlementDate: '' };
         }
         expenseSnap.value = JSON.stringify(expenseForm.value);
         showExpenseModal.value = true;
