@@ -116,6 +116,7 @@ export const useSyncUi = (ctx) => {
         // 確認步驟已移到「初始化」視窗（要選範圍並輸入文字確認）
         if (mode !== 'settings') clearRecords();
         if (mode !== 'data') restoreSettings();
+        if (mode === 'all' && ctx.resetGuide) ctx.resetGuide();   // 全部初始化：新手導覽回到全新狀態
         if (clearUndo) clearUndo();
         engine.setDirty(true);
         pushNow(mode !== 'settings');
@@ -125,6 +126,6 @@ export const useSyncUi = (ctx) => {
 
     return {
         api, syncState, syncBadge, pushToCloud, syncFromCloud, saveApiUrl,
-        resetAllData
+        resetAllData, holdUpload: (v) => engine.setHold(v), uploadDirty: () => engine.isDirty()
     };
 };

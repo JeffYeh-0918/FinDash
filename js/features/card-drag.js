@@ -177,6 +177,7 @@ export const useCardDrag = (ctx) => {
     };
 
     const startDrag = () => {
+        clearTimeout(g.timer); g.timer = null;   // 滑鼠長按計時器（手機版面）：開始拖了就不再進入選取
         const view = viewOf(g.kind);
         const viewIds = view.map(x => String(x.id));
         if (!viewIds.includes(g.id)) { endGesture(false); return; }   // 這筆已經不在清單裡（例如剛好被同步更新）
@@ -377,6 +378,8 @@ export const useCardDrag = (ctx) => {
         if (touchLike) {
             window.addEventListener('touchmove', onTouchMove, { passive: false });
             g.timer = setTimeout(arm, LONG_MS);
+        } else if (typeof matchMedia === 'function' && matchMedia('(max-width: 1023.98px)').matches) {
+            g.timer = setTimeout(arm, LONG_MS);   // 縮小視窗＝手機版面：滑鼠按住不動 450ms 也算長按（進入選取）；單點仍是編輯，移動超過門檻仍是拖曳
         }
     };
 

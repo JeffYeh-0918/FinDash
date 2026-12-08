@@ -142,7 +142,13 @@ export const useExpenses = (ctx) => {
         showExpenseModal.value = true;
     };
     const saveExpenseSubmit = () => {
-        const data = { ...expenseForm.value, amount: Number(expenseForm.value.amount || 0), paidAmount: Number(expenseForm.value.paidAmount || 0) };
+        const f = expenseForm.value;
+        const prepaidList = (appSettings.value && appSettings.value.prepaidMethods) || [];
+        let orig = {}; try { orig = JSON.parse(expenseSnap.value) || {}; } catch (e) { orig = {}; }
+        let amount = Number(f.amount || 0), paid = Number(f.paidAmount || 0);
+        if (prepaidList.includes(f.paymentMethod)) { if (paid > 0) amount = 0; }   // 預付類：使用金額記在已付金額，金額為 0
+        else paid = (editingExpenseId.value && !prepaidList.includes(orig.paymentMethod)) ? Number(orig.paidAmount || 0) : 0;   // 非預付類看不到已付金額：維持原值（新增＝0），不留下切換時的殘值
+        const data = { ...f, amount, paidAmount: paid };
         if (editingExpenseId.value) {
             // V22：日期沒變＝原地更新；日期改了＝搬到新日期當天的最上面
             expenses.value = putRecord(expenses.value, editingExpenseId.value, { id: editingExpenseId.value, ...data });

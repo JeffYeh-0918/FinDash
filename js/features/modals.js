@@ -32,9 +32,52 @@ export const useModals = (ctx) => {
         showImportHelpModal: { type: 'info', close: () => { showImportHelpModal.value = false; } },
         showResetModal: { type: 'danger', close: () => { showResetModal.value = false; } }
     };
+    // ---------- stage4h：設定視窗「完成才生效」----------
+    // 打開「類別與項目」「付款與帳單」時存一份快照（設定、已刪除選項、收支、股票）；視窗內照舊即時生效（畫面、統計不用改），
+    // 「完成」＝確認並上傳；取消／✕／Esc／點背景＝還原快照（有改動先問）。開著期間暫停自動上傳，視窗內也不顯示 10 秒復原。
+    const SETTING_MODALS = ['showCategoryMapModal', 'showCardSettingsModal'];
+    const settingsSession = Vue.ref(false);
+    let session = null;
+    const takeSnap = () => JSON.stringify([ctx.appSettings.value, ctx.blacklistedOptions.value, ctx.expenses.value, ctx.stockTrades.value]);
+    const anySettingOpen = () => SETTING_MODALS.some(n => ctx[n] && ctx[n].value);
+    const startSession = () => {
+        if (session) return;
+        ctx.clearUndo();
+        if (ctx.holdUpload) ctx.holdUpload(true);
+        session = takeSnap(); settingsSession.value = true;
+    };
+    const settingsChanged = () => !!session && takeSnap() !== session;
+    const endSession = async (restore) => {
+        if (!session) return;
+        const snap = session, changed = settingsChanged();
+        session = null; settingsSession.value = false;
+        if (restore && changed) {
+            const [a, b, e, s] = JSON.parse(snap);
+            ctx.appSettings.value = a; ctx.blacklistedOptions.value = b; ctx.expenses.value = e; ctx.stockTrades.value = s;
+            ctx.clearUndo();
+            await Vue.nextTick(); await Vue.nextTick();   // 等各個監聽器跑完：這些變動不算使用者修改
+            if (ctx.renderCharts) ctx.renderCharts();
+        }
+        if (ctx.holdUpload) ctx.holdUpload(false);
+        if (!restore && (changed || (ctx.uploadDirty && ctx.uploadDirty()))) ctx.pushToCloud();   // 完成：恢復並上傳
+    };
+    const finishSettings = (name) => {   // 「完成」：確認這次的設定
+        const m = modalRegistry[name]; if (!m) return;
+        m.close();
+        Vue.nextTick(() => { if (!anySettingOpen()) endSession(false); });
+    };
     const requestClose = async (name) => {
         const m = modalRegistry[name];
         if (!m) return;
+        if (m.type === 'setting') {
+            if (settingsChanged()) {
+                const ok = await askConfirm({ title: '放棄這次的設定變更？', message: '關閉後，這次在設定裡做的修改（包含改名連動的歷史紀錄）都會還原。', confirmText: '放棄變更', cancelText: '繼續設定', danger: true });
+                if (!ok) return;
+            }
+            m.close();
+            Vue.nextTick(() => { if (!anySettingOpen()) endSession(true); });
+            return;
+        }
         if (m.dirty && m.dirty()) {
             const ok = await askConfirm({ title: '放棄尚未儲存的內容？', message: '關閉後，剛剛填寫的內容會消失。', confirmText: '放棄並關閉', cancelText: '繼續編輯', danger: true });
             if (!ok) return;
@@ -121,6 +164,6 @@ export const useModals = (ctx) => {
     };
 
     return {
-        requestClose, onBackdrop, handleGlobalKeydown, enhanceModals
+        requestClose, onBackdrop, handleGlobalKeydown, enhanceModals, finishSettings, settingsSession, startSettingsSession: startSession
     };
 };

@@ -41,7 +41,7 @@ test('V26.2 頂部四張卡的數字都標 compact，窄螢幕才縮寫', () => 
 test('V27.6c 已付金額說明改用統一的 fd-info 元件（不再有舊的 activeDropdown 氣泡）；金額與已付金額的標籤列同高', () => {
     assert.match(html, /<div class="fd-lbl-row"><label class="text-slate-400">已付金額<\/label><fd-info label="已付金額">/);
     assert.match(html, /<div class="fd-lbl-row"><label class="text-slate-400">金額<\/label><\/div>/);
-    assert.ok(html.includes('供預付類付款方式使用'));
+    assert.ok(html.includes('預付類付款方式：使用的金額記在這裡'));
     assert.ok(!html.includes('fd-info-btn') && !html.includes('fd-info-pop') && !html.includes("'paidHint'"), '舊氣泡要整套拆掉');
     assert.ok(!/\.fd-info-(btn|pop)/.test(css), '舊氣泡的樣式要一起拆掉');
     assert.ok(!/paidHint/.test(read('../js/features/modals.js')));
@@ -60,4 +60,15 @@ test('V26.2 切換按鈕兩格等寬（滑塊才會對齊）；ETF 付款方式�
     assert.match(css, /\.fd-seg2 > button \{[^}]*min-width: 0/);
     assert.ok(!html.includes('（不指定）'));
     assert.match(read('../js/features/stocks.js'), /payMethod: \(linked && linked\.paymentMethod\) \|\| lastStockPay\(\)/);
+});
+
+test('stage4h 記收支：預付類付款方式顯示「已付金額」、其餘顯示「金額」；儲存時整理兩欄', () => {
+    assert.match(html, /<template v-if="expensePrepaid">/);
+    assert.ok(html.indexOf('<label class="block text-slate-400">付款方式</label>') < html.indexOf('<template v-if="expensePrepaid">'), '順序：付款方式 → 金額 → 備註');
+    assert.ok(html.indexOf('<template v-if="expensePrepaid">') < html.indexOf('<label class="block text-slate-400 mb-1">備註</label>'));
+    const ex = read('../js/features/expenses.js');
+    assert.ok(ex.includes('if (paid > 0) amount = 0;') && ex.includes('prepaidList.includes(orig.paymentMethod)'));
+    assert.match(html, /fd-form-wrap[^"]*"/);
+    assert.match(css, /\[data-modal\]\.fd-form-wrap \{ padding-top: max\(var\(--sp-4\)/);
+    assert.ok(!html.includes('儲存後會自動新增一筆收支'), '記股票表單不再放這段說明');
 });

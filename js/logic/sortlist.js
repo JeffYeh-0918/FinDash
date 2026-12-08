@@ -25,6 +25,13 @@ export const slotFromPoint = (rects, x, y, axis = 'x') => {
     const after = axis === 'x' ? x > (r.left + r.right) / 2 : y > (r.top + r.bottom) / 2;
     return after ? best + 1 : best;
 };
+// 指標是否還在清單範圍內（所有子項的外框再外擴 margin px）；放開時在範圍外＝取消，避免輕輕一滑就換位
+export const insideList = (rects, x, y, margin = 12) => {
+    if (!rects.length) return false;
+    const L = Math.min(...rects.map(r => r.left)) - margin, R = Math.max(...rects.map(r => r.right)) + margin;
+    const T = Math.min(...rects.map(r => r.top)) - margin, B = Math.max(...rects.map(r => r.bottom)) + margin;
+    return x >= L && x <= R && y >= T && y <= B;
+};
 // 類別順序改了：類別對照表（categoryItems）的鍵也要同順序（「記收支」預設類別取第一個鍵）；沒在清單裡的鍵接在後面
 export const orderCategoryKeys = (map, order) => {
     const out = {};

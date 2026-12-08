@@ -10,7 +10,7 @@ export const MODULES = {
             'selectedItemFilters','selectedPaymentFilters','selectedTypeFilters','filterYears','filterMonths','activeDropdown','toggleDropdown','closeAllDropdowns','~provide(\'dropdown\'',
             'selectedExpenseIds','selectedStockIds','showExpenseModal','editingExpenseId','showStockModal','editingStockId','showBatchDateModal','showBatchCopyModal','targetCopyDate','showImportHelpModal',
             'batchDateType','targetBatchDate','expenseForm','stockForm','appSettings','showCardSettingsModal','showRealizedModal','roundTwo','formatCurrency','isCurrentMonthOrFuture','signedCurrency',
-            'PAGE_SIZE','visibleCount','defaultStockPay','freshStart','stockSearch','stockFilterSymbols','stockFilterActions','stockFilterYears','stockFilterMonths','includeInvest','isCard','getCardDay','expenseSnap']
+            'PAGE_SIZE','visibleCount','defaultStockPay','freshStart','guide','stockSearch','stockFilterSymbols','stockFilterActions','stockFilterYears','stockFilterMonths','includeInvest','isCard','getCardDay','expenseSnap']
     },
     options: {
         file: 'options', fn: 'useOptions', title: '類別／項目／付款方式的選項清單與增刪改名',
@@ -42,7 +42,7 @@ export const MODULES = {
         file: 'settings-ui', fn: 'useSettingsUi', title: '設定視窗：類別與項目、付款與帳單、清空重來',
         names: ['showFlowSettingsModal','categoryKind','setCategoryKind','colorPanelCat','toggleColorPanel','setCategoryColor','toggleFlowList','addFundingRule','removeFundingRule','fundingMatchCount','prepaidUseCount',
             'itemsByCategory','itemGroups','showCategoryMapModal','catMapKeys','allowedItems','recordItems','formCategories','formItems','onCategoryChange','isAllItems','toggleAllItems','catHasItem','toggleCatItem','allKnownItems',
-            'mismatchGroups','mismatchTotal','payMismatchGroups','payMismatchTotal','payFixOptions','getPayFix','setPayFix','canApplyPayFix','applyPayFix','formCheck','savingIncomeInfo','formCheckOnlyNote','kindAdvanced','showPassKind','fixTarget','getFixTarget','applyMismatchFix','catTab','payTab','openCategorySettings','openPaymentSettings','showResetModal','resetConfirmText','openResetModal','confirmResetAll','resetMode','resetWord']
+            'mismatchGroups','mismatchTotal','payMismatchGroups','payMismatchTotal','payFixOptions','getPayFix','setPayFix','canApplyPayFix','applyPayFix','formCheck','savingIncomeInfo','formCheckOnlyNote','showGuide','showGuideOverlay','showGuidePill','guideVoluntary','guideAtEnd','selectGuideEnd','returnToGuide','guideSummary','guideCurrent','selectGuideStep','skipGuideStep','runGuideStep','closeGuideOverlay','finishGuide','openGuide','resetGuide','kindAdvanced','showPassKind','fixTarget','getFixTarget','applyMismatchFix','catTab','payTab','openCategorySettings','openPaymentSettings','showResetModal','resetConfirmText','openResetModal','confirmResetAll','resetMode','resetWord']
     },
     expenses: {
         file: 'expenses', fn: 'useExpenses', title: '日常收支：篩選、分頁、勾選合計、拖曳排序、新增／編輯／刪除、批次操作',

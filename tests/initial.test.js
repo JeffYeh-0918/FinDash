@@ -7,6 +7,7 @@ import { withDefaultSettings, neutralSettings, initialSettings, isFreshStart, ne
 import { isSavingIncome, savingIncomeNote, findSavingIncome, checkRecord } from '../js/logic/datacheck.js';
 import { buildImportPreview } from '../js/logic/importer.js';
 import { recordItemChoices } from '../js/logic/roles.js';
+import { GUIDE_STEPS, defaultGuide, parseGuide, stepStatus, summarizeGuide, shouldShowGuide, markSeen, markSkipped } from '../js/logic/guide.js';
 import { moveBefore, slotFromPoint, orderCategoryKeys, orderItemsWithin } from '../js/logic/sortlist.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL('../' + p, import.meta.url)), 'utf8');
@@ -232,7 +233,7 @@ test('記收支預設項目與類別切換都走同一個過濾；表單結尾�
     const ex = read('js/features/expenses.js'), su = read('js/features/settings-ui.js');
     assert.ok(ex.includes('recordItems(Object.keys(appSettings.value.categoryItems)[0])[0]'), '預設項目不能是股票買賣項目');
     assert.ok(su.includes('const list = recordItems(ev.target.value, expenseForm.value.item);') && su.includes('list = recordItems(expenseForm.value.category, cur)'));
-    assert.match(html, /formCheckOnlyNote \? '只是提醒，仍可儲存。'/);
+    assert.match(html, /formCheckOnlyNote \? '只是提醒，仍可儲存' : '仍可儲存，之後可到設定修正'/);
     assert.ok(su.includes('formCheck.value.every(w => w === savingIncomeNote())'));
 });
 
@@ -280,19 +281,295 @@ test('狀態文字與標題：當前記錄…、儲值事件標題不再有括�
     assert.ok(!html.includes('儲值事件（先出錢、之後才分項使用）'));
 });
 test('設定頁的 ⓘ 內容一律用清單；屬性說明（儲蓄投資、代墊）手機收進 ⓘ、電腦逐項顯示', () => {
-    for (const lab of ['進階屬性', '增刪選項說明', '股票連動設定是什麼', '付款方式說明', '儲蓄投資屬性說明', '代墊屬性說明']) assert.ok(html.includes(`<fd-info label="${lab}" list>`), lab);
+    for (const lab of ['進階屬性', '增刪選項說明', '股票連動設定是什麼', '付款方式說明', '屬性說明']) assert.ok(html.includes(`<fd-info label="${lab}" list>`), lab);
     assert.ok(read('js/features/info.js').includes("'fd-tip-bulleted': list"));
     const css = read('css/app.css');
     assert.match(css, /\.fd-tip-bulleted \.fd-tip-line::before \{ content: '•'/);
-    assert.equal((html.match(/<ul class="fd-attr fd-hint-d">/g) || []).length, 2);
+    assert.equal((html.match(/<ul class="fd-attr fd-hint-d">/g) || []).length, 0, 'stage4h：屬性說明改放在展開列裡的 ⓘ，電腦、手機一致');
     assert.ok(html.includes('支出：股票、ETF 買進計入月收支表「投資淨投入」') && html.includes('先替別人付款、之後會收回的款項'));
     assert.match(css, /\.fd-help-actions \{ justify-content: flex-start; \}/);
     assert.match(css, /@media \(min-width: 768px\) \{ \.fd-help-actions/);
-    assert.match(css, /\.fd-hint-stat \{ margin-top: \.75rem; \}/);
+    assert.match(css, /\.fd-hint-stat \{ margin-top: var\(--sp-3\); \}/);
     assert.ok(html.includes('<p class="fd-hint-stat">目前符合 {{ fundingMatchCount }} 筆。</p>'));
 });
 test('ⓘ 外觀跟著文字大小、點擊範圍不縮（::after 往外撐）、不撐高行距', () => {
     const css = read('css/app.css');
     assert.match(css, /\.fd-tip \{ width: 1\.1em; height: 1\.1em; min-width: 14px; min-height: 14px; margin-block: -\.25rem; \}/);
     assert.match(css, /\.fd-tip-btn::after \{[^}]*inset: -\.5rem/);
+});
+
+// ---------- V27.7 階段四：快速開始卡；電腦版逐行說明也用「•」 ----------
+test('電腦版逐行說明（p.fd-hint-d）與手機 ⓘ 清單一致，用「•」；統計行不加', () => {
+    const css = read('css/app.css');
+    assert.match(css, /@media \(min-width: 640px\) \{ p\.fd-hint-d \{ position: relative; padding-left: 1rem; \} p\.fd-hint-d::before \{ content: '•'/);
+    assert.ok(!/\.fd-hint-stat::before/.test(css));
+    assert.equal((html.match(/<p class="fd-hint-d">/g) || []).length, 7, '增刪選項 3 行＋付款方式 4 行');
+});
+// ---------- 新手導覽（闖關路徑圖） ----------
+test('導覽關卡：五關、只有「股票」是選用（沒有投資的人可以略過）', () => {
+    assert.deepEqual(GUIDE_STEPS.map(x => x.id), ['first', 'pay', 'cat', 'stock', 'report']);
+    assert.deepEqual(GUIDE_STEPS.map(x => x.required), [true, true, true, false, true]);
+    GUIDE_STEPS.forEach(x => assert.ok(x.short.length <= 3 && x.title && x.desc && x.action && x.skip, x.id));
+});
+test('關卡狀態：記帳／股票看資料，其餘看有沒有開過畫面；通過優先於略過', () => {
+    const g = defaultGuide(), none = { hasExpense: false, hasStock: false };
+    assert.equal(stepStatus('first', none, g), 'todo');
+    assert.equal(stepStatus('first', { hasExpense: true }, g), 'done');
+    assert.equal(stepStatus('stock', { hasStock: true }, g), 'done');
+    assert.equal(stepStatus('pay', none, g), 'todo');
+    assert.equal(stepStatus('pay', none, markSeen(g, 'pay')), 'done');
+    assert.equal(stepStatus('cat', none, markSkipped(g, 'cat')), 'skipped');
+    assert.equal(stepStatus('cat', none, markSeen(markSkipped(g, 'cat'), 'cat')), 'done');
+    const g2 = markSeen(g, 'pay'); assert.equal(markSeen(g2, 'pay'), g2, '重複標記回傳同一個物件');
+    assert.deepEqual(g, defaultGuide(), '不改動原物件');
+});
+test('進度：必要關卡（含月收支表）處理完才算 requiredResolved；五關都處理完才 allResolved', () => {
+    let g = defaultGuide();
+    let s = summarizeGuide({ hasExpense: false, hasStock: false }, g);
+    assert.deepEqual([s.total, s.doneCount, s.resolvedCount, s.requiredResolved, s.allResolved, s.firstTodoId], [5, 0, 0, false, false, 'first']);
+    s = summarizeGuide({ hasExpense: true, hasStock: false }, markSkipped(markSeen(g, 'pay'), 'cat'));
+    assert.deepEqual([s.doneCount, s.resolvedCount, s.requiredResolved, s.allResolved, s.firstTodoId], [2, 3, false, false, 'stock']);
+    s = summarizeGuide({ hasExpense: true, hasStock: false }, markSkipped(['pay', 'cat', 'report'].reduce(markSeen, g), 'stock'));
+    assert.deepEqual([s.requiredResolved, s.allResolved, s.firstTodoId], [true, true, '']);
+    s = summarizeGuide({ hasExpense: true, hasStock: true }, ['pay', 'cat', 'report'].reduce(markSeen, g));
+    assert.deepEqual([s.allResolved, s.firstTodoId, s.steps.map(x => x.n)], [true, '', [1, 2, 3, 4, 5]]);
+});
+test('顯示條件：空資料的新使用者看得到；開始後記了資料仍在；關閉、同步中、老使用者都不顯示', () => {
+    const g = defaultGuide();
+    assert.equal(shouldShowGuide({ g, syncing: false, isEmpty: true }), true);
+    assert.equal(shouldShowGuide({ g, syncing: false, isEmpty: false }), false, '已有資料的老使用者');
+    assert.equal(shouldShowGuide({ g: { ...g, started: true }, syncing: false, isEmpty: false }), true, '記了第一筆後導覽還在');
+    assert.equal(shouldShowGuide({ g: { ...g, started: true, closed: true }, syncing: false, isEmpty: true }), false);
+    assert.equal(shouldShowGuide({ g, syncing: true, isEmpty: true }), false, '第一次同步完成前不顯示');
+});
+test('讀取本機存的導覽進度：壞資料當全新；舊版快速開始卡關過就視為已關閉', () => {
+    assert.deepEqual(parseGuide(null), defaultGuide());
+    assert.deepEqual(parseGuide('{壞掉'), defaultGuide());
+    assert.deepEqual(parseGuide('[]'), defaultGuide());
+    assert.equal(parseGuide(null, true).closed, true);
+    const ok = parseGuide(JSON.stringify({ started: true, closed: false, finished: false, seen: { pay: true, 亂寫: true }, skipped: { cat: 'yes' } }));
+    assert.deepEqual([ok.started, ok.seen, ok.skipped], [true, { pay: true }, {}]);
+});
+test('依序闖關：第一個還沒處理的關卡之後都鎖住；前面的可以回頭看；全部處理完就都解鎖', () => {
+    const none = { hasExpense: false, hasStock: false }, g = defaultGuide();
+    let s = summarizeGuide(none, g);
+    assert.deepEqual(s.steps.map(x => x.locked), [false, true, true, true, true]);
+    s = summarizeGuide({ hasExpense: true }, markSeen(g, 'pay'));
+    assert.deepEqual(s.steps.map(x => x.locked), [false, false, false, true, true], '第 3 關是目前的關卡，第 4、5 關鎖住');
+    s = summarizeGuide({ hasExpense: true, hasStock: true }, ['pay', 'cat', 'report'].reduce(markSeen, g));
+    assert.deepEqual(s.steps.map(x => x.locked), [false, false, false, false, false]);
+    s = summarizeGuide({ hasExpense: true }, markSkipped(markSeen(g, 'pay'), 'cat'));
+    assert.deepEqual(s.steps.map(x => x.locked), [false, false, false, false, true], '略過也算處理過，會解鎖下一關');
+});
+test('完成動畫要等回到路徑圖：held 的關卡先當作還沒通過（下一關維持鎖住），放開後才通過', () => {
+    const none = { hasExpense: false, hasStock: false }, g = markSeen(defaultGuide(), 'pay');
+    assert.equal(stepStatus('pay', none, g, { pay: true }), 'todo');
+    assert.equal(stepStatus('pay', none, g, { pay: false }), 'done');
+    assert.equal(stepStatus('pay', none, g), 'done');
+    const facts = { hasExpense: true };
+    let s = summarizeGuide(facts, g, { pay: true });
+    assert.deepEqual([s.steps[1].status, s.steps[2].locked, s.firstTodoId], ['todo', true, 'pay']);
+    s = summarizeGuide(facts, g, {});
+    assert.deepEqual([s.steps[1].status, s.steps[2].locked, s.firstTodoId], ['done', false, 'cat']);
+});
+test('導覽畫面：新使用者強制進入（沒有 ✕、沒有守門與圓點氣泡）、說明卡疊放與按鈕固定、導覽換色', () => {
+    assert.match(html, /<div v-if="showGuideOverlay" class="fd-guide-overlay" role="dialog" aria-modal="true" aria-label="新手導覽">/);
+    assert.ok(!html.includes('fd-guide-tab'), 'logo 下方的導覽頁籤已移除（入口改放進「單次設定」群組）');
+    assert.equal((html.match(/<button type="button" class="fd-tool" data-guide-target="entry" @click="openGuide">/g) || []).length, 2, '電腦側欄與手機選單的「單次設定」最上面各一個入口');
+    for (const grp of html.split('<div class="fd-group">單次設定</div>').slice(1)) assert.ok(/^\s*<button type="button" class="fd-tool" data-guide-target="entry"/.test(grp), '入口是「單次設定」群組的第一項');
+    assert.ok(!html.includes('<button v-if="!showGuide" type="button" class="fd-tool"'), '側欄內那份重複的入口已刪除');
+    for (const gone of ['fd-hotspot', 'fd-coach', 'is-beacon', 'guideBeacon', 'guideCoach', 'guideGate', 'requestCloseGuide']) assert.ok(!html.includes(gone), gone + ' 已移除');
+    assert.ok(html.includes('<button v-if="guideVoluntary" type="button" class="fd-guide-x" @click="closeGuideOverlay" aria-label="關閉新手導覽">'), '✕ 只有自願開啟（已完成或老使用者）時才有');
+    assert.ok(html.includes("'fd-guide-min': showGuidePill"));
+    assert.match(html, /<ol class="fd-map">/);
+    assert.ok(html.includes('<span class="fd-node-num">{{ s.n }}</span>') && html.includes('class="fd-node-check"'));
+    assert.ok(html.includes(':disabled="s.locked"') && html.includes("'is-locked': s.locked"));
+    assert.ok(html.includes("'is-ready': guideSummary.requiredResolved, 'is-reached': guideSummary.allResolved"));
+    assert.equal((html.match(/M7 20\.5V3\.5M7 3\.5h10l-2 4 2 4H7/g) || []).length, 2, '旗幟圖示（路徑以 x=12、y=12 為中心）');
+    assert.match(html, /<div class="fd-guide-stage">/);
+    assert.ok(html.includes("{ 'is-active': guideAtEnd }") && html.includes('<h4 class="fd-guide-h"><span>全部走完了！</span></h4>'));
+    assert.ok(html.includes('@click="finishGuide">{{ guideVoluntary ? \'關閉導覽\' : \'完成導覽，開始記帳\' }}</button>'), '完成鈕在終點卡的按鈕位置');
+    assert.match(html, /<p v-if="guideSummary\.allResolved" class="fd-guide-note">已經有舊資料？/, '備註在整張卡片最下方，五關處理完才出現');
+    assert.ok(!html.includes('fd-guide-foot') && !html.includes('fd-guide-finish'));
+    assert.match(html, /<button v-if="showGuidePill" type="button" class="fd-guide-pill" @click="returnToGuide">/);
+    assert.equal((html.match(/<button type="button" class="fd-empty-btn" @click="openExpenseModal\(\)">記第一筆收支<\/button>/g) || []).length, 2);
+    for (const lab of ['付款方式小提醒', '類別與項目小提醒']) assert.ok(html.includes(`<fd-info label="${lab}" list>`), lab);
+    const su = read('js/features/settings-ui.js');
+    assert.ok(su.includes('const guideForced = computed(() => shouldShowGuide('), '新使用者強制');
+    assert.ok(su.includes('const showGuideOverlay = computed(() => guideShown.value && !guideMin.value);'));
+    assert.ok(su.includes('const guideVoluntary = computed(() => guideOpen.value && !guideForced.value);'));
+    assert.ok(su.includes('if (guideVoluntary.value) { closeGuideOverlay(); return; }'), '自願模式的完成／關閉不跳確認');
+    assert.ok(su.includes("title: '都準備好了嗎？'") && !su.includes('要先收起導覽嗎'), '只有強制模式的完成才有對話式確認');
+    assert.equal((su.match(/confirmText: '開始紀錄', cancelText: '再看看'/g) || []).length, 1);
+    const msg = su.match(/message: '([^']+)'/)[1].split('\\n');
+    assert.deepEqual(msg.map(x => x.length > 0), [true, true, false, true, true], '兩句一組，中間空一行');
+    for (const part of msg) assert.ok(part.length <= 16, `對話文字每行不超過 16 字：${part}`);
+    assert.ok(su.includes('const startGuide = () => { if (!guide.value.started && !guideVoluntary.value)'), '自願模式不記「開始過」，老使用者下次不會被強制');
+    assert.ok(su.includes("guideSummary.value.allResolved && !guideSelected.value"));
+    assert.ok(su.includes("watch(activeTab, (v) => { if (guideMin.value && v !== 'monthly') returnToGuide(); });"));
+    assert.ok(read('js/features/sync-ui.js').includes("if (mode === 'all' && ctx.resetGuide) ctx.resetGuide();"));
+    assert.ok(!read('js/features/expenses.js').includes('guideGate') && !read('js/features/stocks.js').includes('guideGate'));
+    const css = read('css/app.css');
+    for (const c of ['.fd-map-li::before', '.fd-node.is-done .fd-node-check', '@keyframes fd-node-pop', '@keyframes fd-node-draw', '@keyframes fd-node-pulse', 'prefers-reduced-motion', '.fd-guide-overlay {', '.fd-map-end.is-reached .fd-node-flag', '.fd-node.is-locked', '.fd-app.fd-guide-min .fd-side', '.fd-guide-stage > .fd-guide-panel { grid-area: 1 / 1; visibility: hidden; }']) assert.ok(css.includes(c), c);
+    assert.ok(!css.includes('.fd-quick') && !css.includes('.is-beacon') && !css.includes('.fd-hotspot') && !css.includes('.fd-coach'), '舊的樣式已移除');
+    // 換色（stage4h）：導覽相關規則用 --g-hi／--g-solid（深色＝emerald 綠；暖色＝主題色陶土橘 180 83 47），不再用 indigo
+    for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/\.fd-(guide|map|node|spot)/.test(m[1])) assert.ok(!m[2].includes('--c-indigo-'), `導覽規則不該用 indigo：${m[1].trim().slice(0, 50)}`);
+    assert.match(css, /:root \{ --g-hi: 52 211 153; --g-solid: 4 120 87; \}/);
+    assert.match(css, /:root\[data-theme="light"\] \{ --g-hi: 180 83 47; --g-solid: 180 83 47; \}/);
+    assert.match(css, /\.fd-node\.is-current \{[^}]*color: #fff;/, '實心底上的字是白色');
+    assert.match(css, /\.fd-guide-panel \{ display: flex; flex-direction: column;/);
+    assert.match(css, /\.fd-guide-actions \{[^}]*margin-top: auto; padding-top: var\(--sp-3\);/, '按鈕固定在說明卡底部，各關位置一致');
+    assert.match(css, /\.fd-node\.is-done \{ border-color: rgb\(var\(--g-hi\) \/ \.55\); background: linear-gradient\(rgb\(var\(--g-solid\) \/ \.14\), rgb\(var\(--g-solid\) \/ \.14\)\), rgb\(var\(--t-slate-950\)\);/, '通過的關卡是淡色，但底下仍是實心');
+    assert.ok(!/\.fd-node\.is-locked \{[^}]*opacity/.test(css), '鎖住的關卡不用透明度');
+    assert.match(css, /\.fd-node-flag svg \{ display: block;/, '旗幟圖示置中');
+    assert.match(css, /\.fd-map \{ --node: 2rem;/, '手機節點縮小');
+    assert.match(css, /\.fd-node::after \{ content: ''; position: absolute; inset: -6px;/, '縮小後點擊範圍仍夠大');
+    const z = Number(css.match(/\.fd-guide-overlay \{[^}]*z-index: (\d+)/)[1]);
+    assert.ok(z > 40 && z < 60, '在底部導覽列（40）之上、各設定視窗（60 以上）之下');
+});
+test('V27.7 4g：KPI 間距＝卡片間距、圖例離橫軸、股票連動卡版面、ETF 篩選抽屜、彈窗不被切掉、按鈕列固定底部', () => {
+    const css = read('css/app.css');
+    assert.match(css, /\.fd-kpis \{ gap: var\(--sp-4\); \}/);
+    assert.match(css, /\.fd-chart-foot \{ margin-top: var\(--sp-4\); \}/);
+    // 股票連動卡：名稱與筆數疊在左邊、下拉在右邊同一列
+    assert.ok(html.includes('<div class="fd-role-head">') && html.includes('<div class="fd-role-main">') && html.includes('class="fd-role-sel '));
+    assert.match(css, /\.fd-role-head \{ display: flex; align-items: flex-start; justify-content: space-between;/);
+    // ETF 篩選抽屜：沿用日常收支的抽屜（同一組狀態與樣式），手機／平板才啟用
+    assert.ok(html.includes('id="stock-filters"') && html.includes("filterOpenOn('investments')") === false);
+    assert.ok(html.includes("<div v-if=\"filterDrawerMode && activeTab === 'investments'\" class=\"fd-fscrim\""));
+    assert.ok(html.includes("<div v-if=\"filterDrawerMode && activeTab === 'expenses'\" class=\"fd-fscrim\""));
+    assert.ok(html.includes("(activeTab === 'expenses' || activeTab === 'investments') && filterDrawerMode && !filterDrawerOpen"), '漏斗鈕兩個分頁都有');
+    assert.ok(html.includes('@click="resetStockFilters">重設篩選器</button>') && html.includes('完成（{{ filteredStockTrades.length }} 筆）'));
+    assert.equal((css.match(/:is\(#expense-filters, #stock-filters\)\.fd-fdrawer/g) || []).length, 3, '抽屜樣式也套用到 ETF');
+    assert.ok(!/#expense-filters\.fd-fdrawer/.test(css));
+    const mc = read('js/features/mobile-cards.js');
+    assert.ok(mc.includes("activeTab.value === 'investments'") && mc.includes("document.querySelector('.fd-fdrawer.is-open .fd-fd-close')"));
+    // 置中的彈窗：內容比螢幕高時不被切掉
+    assert.match(css, /\[data-modal\]\.items-center \{ align-items: flex-start; \}\n\[data-modal\]\.items-center > :first-child \{ margin-top: auto; margin-bottom: auto; \}/);
+    // 按鈕列固定在底部：8 個彈窗
+    assert.equal((html.match(/ fd-sticky-foot[ "]/g) || []).length, 8);
+    assert.match(css, /\.fd-sticky-foot \{ position: sticky; bottom: 0;/);
+    // 範本沒有被重複貼上（曾因取錯結尾位置多出 390 行）
+    assert.equal((html.match(/id="stock-filters"/g) || []).length, 1);
+    assert.equal((html.match(/id="expense-filters"/g) || []).length, 1);
+});
+
+// ---------- stage4h：聚光燈 ----------
+import { spotCandidates, spotCopy, spotCardPlace, SPOT_DELAY_MS } from '../js/logic/guide.js';
+test('stage4h 聚光燈：目標順序、文字、說明卡位置', () => {
+    assert.deepEqual(spotCandidates('new', 'help'), ['entry', 'tools']);
+    assert.deepEqual(spotCandidates('import', 'help'), ['import-help', 'tools']);
+    assert.deepEqual(spotCandidates('import', 'file'), ['import-file', 'tools']);
+    assert.equal(spotCopy('entry', 'new').skip, '我已有資料，略過');
+    assert.equal(spotCopy('import-file', 'import').skip, '先不匯入');
+    assert.equal(SPOT_DELAY_MS, 2500);
+    const below = spotCardPlace({ x: 20, y: 100, w: 100, h: 40 }, 390, 800);
+    assert.equal(below.side, 'below'); assert.ok(below.left >= 12 && below.left + below.width <= 390 - 12);
+    assert.equal(spotCardPlace({ x: 20, y: 740, w: 100, h: 40 }, 390, 800).side, 'above');
+});
+test('stage4h 聚光燈接線：新使用者先看原頁面、點入口才開導覽；略過＝完成，再指匯入說明→匯入檔案', () => {
+    const su = read('js/features/settings-ui.js');
+    assert.ok(su.includes('const guideShown = computed(() => (guideForced.value && (guide.value.started || guideEntered.value)) || guideOpen.value);'));
+    assert.ok(su.includes('guideEntered.value = true; guideOpen.value = true;'));
+    assert.ok(su.includes("setGuide({ ...g, started: true, closed: true, finished: true });") && su.includes("startSpot('import', cur &&"));
+    assert.ok(su.includes("if (o === 0 && n > 0 && !isSyncing.value && !guide.value.closed && guideEntered.value) startGuide();"), '沒按過入口就記帳，不會突然蓋出導覽');
+    assert.ok(su.includes('spotNudge(box, (r.top + r.height / 2) - (b.top + b.height / 2))'), '選單裡看不到的項目自動往中間捲（逐格靠近，不用 smooth 捲動）');
+    for (const t of ['entry', 'tools', 'import-file', 'import-help']) assert.ok(html.includes(`data-guide-target="${t}"`), t);
+    assert.ok(html.includes('<div v-if="guideSpot" class="fd-spot" :class="{ \'is-under\': guideSpot.under }"'));
+    assert.match(read('css/app.css'), /\.fd-spot \{ position: fixed; inset: 0; z-index: 80; pointer-events: none; \}/, '外層不能接收點擊，否則洞裡的按鈕點不到');
+    assert.match(read('css/app.css'), /\.fd-spot-block \{[^}]*pointer-events: auto/);
+    assert.ok(su.includes("document.addEventListener('wheel', spotBlockScroll") && read('css/app.css').includes('html.fd-spot-lock'), '聚光燈顯示時鎖住捲動');
+});
+
+test('stage4h 聚光燈：框框固定、清單捲動；點背景不會關掉選單', () => {
+    const su = read('js/features/settings-ui.js');
+    assert.ok(su.includes("box.style.paddingBottom = box.clientHeight + 'px'") && su.includes('spotNudge(box, delta)'), '匯入階段：清單底部補空白、逐格把目標捲到框框原位');
+    assert.ok(su.includes('hole = spotAnchor;'));
+    assert.match(html, /<div v-if="guideSpot" class="fd-spot" :class="[^"]*" role="dialog" aria-label="新手導覽提示" @click\.stop>/, '點擋板不能冒泡到「點外面關閉選單」');
+    assert.ok(!su.includes('if (ctx.closeAllDropdowns) ctx.closeAllDropdowns();'), '略過後選單維持開著');
+});
+
+// ---------- stage4h 第二階段：設定視窗 ----------
+test('stage4h 設定視窗：快照還原（完成＝確認、取消／✕／Esc／點背景＝還原）、暫停上傳、視窗內不顯示復原', () => {
+    const md = read('js/features/modals.js'), sy = read('js/data/sync.js');
+    assert.ok(md.includes("const SETTING_MODALS = ['showCategoryMapModal', 'showCardSettingsModal'];"));
+    assert.ok(md.includes('放棄這次的設定變更？') && md.includes('endSession(true)') && md.includes('endSession(false)'));
+    assert.ok(md.includes("if (m.type === 'setting') {"), '點背景、Esc、✕、取消都走 requestClose＝還原');
+    assert.ok(sy.includes('if (suppressDirty || hold) return;') && sy.includes('if (!getUrl() || pushing || hold) return false;'), '開著設定視窗時暫停上傳');
+    assert.ok(read('js/features/sync-ui.js').includes('holdUpload: (v) => engine.setHold(v)'));
+    assert.equal((html.match(/@click="finishSettings\('show(CategoryMap|CardSettings)Modal'\)"/g) || []).length, 2, '兩個設定視窗的「完成」');
+    assert.equal((html.match(/@click="requestClose\('show(CategoryMap|CardSettings)Modal'\)" class="px-4 py-2 text-xs text-slate-400">取消/g) || []).length, 2, '兩個設定視窗都有「取消」');
+    assert.ok(html.includes('<div v-if="undoToast && !settingsSession"'), '設定視窗內不顯示 10 秒復原');
+});
+test('stage4h 設定視窗：精簡列表（一次開一個）、展開區不加內層捲軸、不符合卡片摺疊、按鈕列單行', () => {
+    assert.ok(html.includes('<div v-if="openCat === cat" class="fd-acc-body">') && html.includes('openCat = openCat === cat ? \'\' : cat'));
+    assert.ok(html.includes("openFix === g.key") && html.includes("openFix === 'pay:' + g.key") && html.includes('openPay === pm'));
+    assert.ok(!html.includes('max-h-[55vh] overflow-y-auto" v-fd-sort'), '付款方式清單不再有內層捲軸');
+    const css = read('css/app.css');
+    const body = css.match(/\.fd-acc-body \{[^}]*\}/)[0];
+    assert.ok(!/overflow|max-height/.test(body), '展開區用自然高度');
+    assert.match(css, /\[data-modal\]\.overflow-y-auto \{ scrollbar-gutter: stable; \}/);
+    assert.match(css, /\.fd-foot-btn \{ flex: 0 0 auto; white-space: nowrap; \}/);
+    assert.ok(!html.includes('只是提醒，不會自動修改資料。'), '儲蓄投資類別警示不再有這句');
+    assert.ok(html.includes('確認匯入 {{ importSummary.exp.will + importSummary.stock.will }} 筆'));
+});
+
+test('聚光燈：選單捲動區下方的目標（在畫面外）也要找得到；擋住超過 4 秒就放開', () => {
+    const su = read('js/features/settings-ui.js');
+    assert.ok(su.includes('const spotShown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };'));
+    assert.ok(!/r\.top < window\.innerHeight && r\.left < window\.innerWidth/.test(su), '不能要求目標在畫面內');
+    assert.ok(su.includes('Date.now() - spotBusyAt > 4000') && su.includes('endSpot(); return; }'));
+});
+
+test('plus4 匯入引導：點「匯入說明」選單與框框留在原位，說明視窗關閉後清單捲一格到「匯入檔案」', () => {
+    const su = read('js/features/settings-ui.js');
+    assert.ok(su.includes("const keepToolsOpen = () => spotMode.value === 'import' && spotImportStep.value === 'file';") && su.includes('const popBodyClick = () => { if (keepToolsOpen()) return; ctx.closeAllDropdowns(); };'));
+    assert.ok(html.includes("if (!(ctx.keepToolsOpen && ctx.keepToolsOpen())) closeAllDropdowns();"), '全頁「點一下就收起選單」的監聽也要尊重匯入引導');
+    assert.ok(html.includes('<div class="fd-pop-body" @click="popBodyClick">'));
+    assert.ok(su.includes("{ ...spotHold, busy: false, under: true }") && su.includes("if (tgt && !tgt.under) spotHold = tgt;"), '說明視窗開著時遮罩與框框沉到視窗下面維持（元素與位置保留）');
+    assert.ok(su.includes('!!guideSpot.value && !guideSpot.value.under'), '沉到視窗下面時不鎖捲動，說明視窗才捲得動');
+});
+test('plus4 篩選清單配色：日常收支綠、ETF 藍、暖色一律主題色；ETF 空狀態按鈕藍色', () => {
+    const css = read('css/app.css');
+    assert.equal((html.match(/<multi-select [^>]*tone="stock"/g) || []).length, 4, 'ETF 的四個篩選都標 stock');
+    assert.ok(!/class="[^"]*fd-ms-btn[^"]*focus:border-emerald/.test(html) && !html.includes('text-emerald-500">\n                            <span>{{ o.label }}'), '篩選清單不再寫死 emerald');
+    assert.match(css, /\.fd-ms\[data-tone="stock"\] \{ --ms-accent: var\(--c-indigo-500\)/);
+    assert.match(css, /:root\[data-theme="light"\] \.fd-ms, :root\[data-theme="light"\] \.fd-ms\[data-tone="stock"\] \{ --ms-accent: 180 83 47; --ms-text: var\(--accent-text\); \}/);
+    assert.equal((html.match(/class="fd-empty-btn is-stock"/g) || []).length, 2);
+    assert.match(css, /\.fd-empty-btn\.is-stock \{ border-color: rgb\(var\(--c-indigo-400\)/);
+});
+test('plus4 切換開關按下預覽；縮小視窗（手機版面）滑鼠長按進入選取', () => {
+    const mo = read('js/features/motion.js'), cd = read('js/features/card-drag.js');
+    assert.ok(mo.includes("document.addEventListener('pointerdown'") && mo.includes("box.classList.add('is-pressing')") && mo.includes('pressTimer = setTimeout(clearPress, 500)'));
+    assert.match(read('css/app.css'), /\.fd-seg2\.is-pressing::before \{ transition: left \.12s ease-out/);
+    assert.ok(cd.includes("matchMedia('(max-width: 1023.98px)').matches") && cd.includes('g.timer = setTimeout(arm, LONG_MS);   // 縮小視窗'), '滑鼠在手機版面也有長按');
+    assert.ok(cd.includes("clearTimeout(g.timer); g.timer = null;   // 滑鼠長按計時器"));
+});
+
+test('plus5 工具選單「資料」群組的順序＝匯入說明、匯入檔案、匯出 Excel（與引導順序一致，清單往下捲一格）', () => {
+    const groups = html.split('<div class="fd-group">資料</div>').slice(1);
+    assert.equal(groups.length, 2, '電腦側欄與手機選單各一份');
+    for (const g of groups) {
+        const a = g.indexOf('data-guide-target="import-help"'), b = g.indexOf('data-guide-target="import-file"'), c = g.indexOf('@click="exportToExcel"');
+        assert.ok(a > 0 && a < b && b < c, '匯入說明 → 匯入檔案 → 匯出 Excel');
+    }
+});
+test('plus5 初始化：還沒選範圍時按鈕文字是「確定初始化」（停用狀態），不再寫「請先選擇範圍」', () => {
+    assert.ok(!read('js/features/settings-ui.js').includes('請先選擇範圍'));
+    assert.ok(read('js/features/settings-ui.js').includes("RESET_LABELS[resetMode.value] || '確定初始化'"));
+});
+test('plus5 暖色模式：電腦版明細選取用主題色；類別與項目、付款與帳單的綠／藍文字改成記收支／記股票按鈕的顏色', () => {
+    const css = read('css/app.css');
+    assert.match(css, /:root\[data-theme="light"\] \.fd-desktop \{ --fdm-accent: #a9492a !important; --fdm-accent-bg: rgb\(180 83 47 \/ \.14\) !important; \}/);
+    assert.match(css, /\.text-emerald-300, \.text-emerald-400, \.text-emerald-500\) \{ color: rgb\(var\(--c-emerald-700\)\); \}/, '綠＝記收支（.fd-add-e 用 --c-emerald-700）');
+    assert.match(css, /\.text-indigo-300, \.text-indigo-400, \.text-indigo-500, \.hover\\:text-sky-300:hover\) \{ color: rgb\(var\(--c-indigo-600\)\); \}/, '藍＝記股票（.fd-add-k 用 --c-indigo-600）');
+    assert.match(css, /\.fd-add-e \{ background: rgb\(var\(--c-emerald-700\)\)/);
+    assert.match(css, /\.fd-add-k \{ background: rgb\(var\(--c-indigo-600\)\)/);
+});
+
+test('plus6 匯入引導：說明視窗開著時遮罩沉到視窗下面（z-49）；暖色模式選取統計欄用主題色', () => {
+    const css = read('css/app.css');
+    assert.match(css, /\.fd-spot\.is-under \{ z-index: 49; pointer-events: none; \}/);
+    assert.equal((html.match(/class="fd-desktop fd-selstat /g) || []).length, 2, '日常收支與 ETF 的選取統計欄');
+    assert.match(css, /:root\[data-theme="light"\] \.fd-selstat\.bg-emerald-500\\\/10, :root\[data-theme="light"\] \.fd-selstat\.bg-indigo-500\\\/10 \{ background-color: rgb\(180 83 47 \/ \.10\)/);
 });

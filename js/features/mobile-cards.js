@@ -130,13 +130,15 @@ export const useMobileCards = (ctx) => {
     const toggleMonthDetail = (key) => { expandedMonths.value = { ...expandedMonths.value, [key]: !expandedMonths.value[key] }; };
 
     // V27.7：手機／平板的篩選區是底部抽屜（浮動漏斗鈕開啟）；電腦版維持頁面上方的篩選列
-    const { expenseSearch, selectedCategoryFilters, selectedItemFilters, selectedPaymentFilters, selectedTypeFilters, filterYears, filterMonths, activeTab, activeDropdown, closeAllDropdowns } = ctx;
+    const { expenseSearch, selectedCategoryFilters, selectedItemFilters, selectedPaymentFilters, selectedTypeFilters, filterYears, filterMonths, activeTab, activeDropdown, closeAllDropdowns, stockSearch, stockFilterSymbols, stockFilterActions, stockFilterYears, stockFilterMonths } = ctx;
     const mq = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(max-width: 1023.98px)') : null;
     const filterDrawerMode = ref(!!(mq && mq.matches));
     const filterDrawerOpen = ref(false);
-    const filterAppliedCount = computed(() => ((expenseSearch.value || '').trim() ? 1 : 0)
-        + [selectedCategoryFilters, selectedItemFilters, selectedPaymentFilters, selectedTypeFilters, filterYears, filterMonths].filter(r => r.value.length > 0).length);
-    const openFilterDrawer = () => { closeAllDropdowns(); filterDrawerOpen.value = true; Vue.nextTick(() => { const b = document.querySelector('#expense-filters .fd-fd-close'); if (b) b.focus(); }); };
+    // 已套用的篩選數：日常收支與 ETF 分頁各算各的（兩個分頁共用同一個抽屜狀態，一次只會開一個）
+    const filterAppliedCount = computed(() => activeTab.value === 'investments'
+        ? ((stockSearch.value || '').trim() ? 1 : 0) + [stockFilterSymbols, stockFilterActions, stockFilterYears, stockFilterMonths].filter(r => r.value.length > 0).length
+        : ((expenseSearch.value || '').trim() ? 1 : 0) + [selectedCategoryFilters, selectedItemFilters, selectedPaymentFilters, selectedTypeFilters, filterYears, filterMonths].filter(r => r.value.length > 0).length);
+    const openFilterDrawer = () => { closeAllDropdowns(); filterDrawerOpen.value = true; Vue.nextTick(() => { const b = document.querySelector('.fd-fdrawer.is-open .fd-fd-close'); if (b) b.focus(); }); };
     const closeFilterDrawer = () => {
         const was = filterDrawerOpen.value; closeAllDropdowns(); filterDrawerOpen.value = false;
         if (was) Vue.nextTick(() => { const b = document.querySelector('.fdm-fbtn'); if (b) b.focus(); });

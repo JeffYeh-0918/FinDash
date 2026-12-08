@@ -17,6 +17,7 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
     let dirty = storage.getItem(keyDirty) === '1';             // 有尚未上傳的本機修改
     let suppressDirty = false;                                 // 套用雲端資料時，不要把它當成「使用者修改」
     let pushTimer = null, pushing = false, editSeq = 0, syncing = false;
+    let hold = false;                                          // 設定視窗開著時暫停上傳：中間狀態不能被推上雲端，按「完成」才恢復
 
     const setDirty = (v) => { dirty = v; storage.setItem(keyDirty, v ? '1' : '0'); };
     const setRev = (r) => {
@@ -26,7 +27,7 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
 
     // 使用者有修改 → 標記未同步，並延遲上傳（合併連續操作）
     const markEdited = () => {
-        if (suppressDirty) return;
+        if (suppressDirty || hold) return;
         editSeq++;
         setDirty(true);
         if (!getUrl()) return;
@@ -49,7 +50,7 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
     };
 
     const pushNow = async (force = false) => {
-        if (!getUrl() || pushing) return false;
+        if (!getUrl() || pushing || hold) return false;
         if (cloudRev === null && !force) return false;   // 從未拉過雲端資料前，絕不上傳
         pushing = true;
         const seq = editSeq;
@@ -132,6 +133,7 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
 
     return {
         markEdited, pushNow, syncFromCloud,
+        setHold: (v) => { hold = !!v; if (hold) clearTimeout(pushTimer); },
         setDirty,                                  // 清空重來時：標記有未上傳的修改
         resetRev: () => setRev(null),              // 換了雲端網址，舊版本號作廢
         initialState: () => (getUrl() ? (dirty ? 'dirty' : 'idle') : 'local'),

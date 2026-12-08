@@ -80,3 +80,23 @@ test('isNoopSlot 與 moveGroup 結果一致（窮舉）', () => {
         }
     }
 });
+
+// ---------- stage4h：清單排序防誤觸 ----------
+import { insideList } from '../js/logic/sortlist.js';
+import fs from 'node:fs';
+test('insideList：指標在清單範圍（外擴 12px）內才算；在外面＝放開要取消', () => {
+    const rects = [{ left: 0, top: 0, right: 100, bottom: 30 }, { left: 0, top: 40, right: 100, bottom: 70 }];
+    assert.equal(insideList(rects, 50, 35), true);
+    assert.equal(insideList(rects, 108, 35), true);
+    assert.equal(insideList(rects, 140, 35), false);
+    assert.equal(insideList(rects, 50, 120), false);
+    assert.equal(insideList([], 0, 0), false);
+});
+test('fd-sort 手勢：觸控長按 450ms、移動門檻 5px、放開在清單外或沒拖過就取消、Esc 取消', () => {
+    const src = fs.readFileSync(new URL('../js/features/fd-sort.js', import.meta.url), 'utf8');
+    for (const k of ['LONG_MS = 450', 'MOVE_PX = 5', "d.phase === 'dragging'", 'insideList(rects', "ev.key === 'Escape'", 'vibrate(15)', "if (g.touchLike) { if (movedBeyond(dx, dy, SCROLL_PX)) finish(false); return; }"]) assert.ok(src.includes(k), k);
+    const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+    assert.ok(!/\.fd-grip \{[^}]*touch-action: none/.test(css), '把手不再 touch-action:none（長按前要能正常捲動）');
+    assert.match(css, /\.fd-opt-btn \{[^}]*width: 1\.75rem; height: 1\.75rem;/);
+    assert.match(css, /\.fd-grip \{[^}]*width: 12px; height: 18px; padding: 5px 8px;/, '把手＝28px 方塊，與改名、刪除同大');
+});

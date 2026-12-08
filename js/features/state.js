@@ -2,6 +2,7 @@
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { parseSymbolFromCloud } from '../data/convert.js';
 import { withDefaultSettings, initialSettings, isFreshStart } from '../logic/ledger.js';
+import { parseGuide, GUIDE_KEY, GUIDE_LEGACY_KEY } from '../logic/guide.js';
 
 const { ref, provide, computed } = Vue;
 
@@ -37,6 +38,8 @@ export const useState = (ctx) => {
     })));
     const livePricesMap = ref(JSON.parse(localStorage.getItem(STORAGE_KEY_PRICES)) || {});
     const activeTab = ref('expenses');
+    // V27.7 階段四：新手導覽（闖關）的進度，存在本機（findash_guide_v1）；舊版快速開始卡按過 ✕ 的人視為已關閉
+    const guide = ref((() => { try { return parseGuide(localStorage.getItem(GUIDE_KEY), localStorage.getItem(GUIDE_LEGACY_KEY) === '1'); } catch (e) { return parseGuide(null); } })());
     const selectedYear = ref(currentRealYear);
     const selectedMonth = ref(currentRealMonth);
     const isFetchingPrices = ref(false);
@@ -113,6 +116,6 @@ export const useState = (ctx) => {
         stockForm, isCurrentMonthOrFuture, roundTwo, showRealizedModal, appSettings, showCardSettingsModal,
         isCard, getCardDay, includeInvest, signedCurrency, expenseSnap, stockSnap,
         PAGE_SIZE, visibleCount, stockSearch, stockFilterSymbols, stockFilterActions, stockFilterYears,
-        stockFilterMonths, defaultStockPay, freshStart, formatCurrency
+        stockFilterMonths, defaultStockPay, freshStart, guide, formatCurrency
     };
 };

@@ -12,7 +12,7 @@ test('根容器 <div id="app"> 不可有動態綁定或指令（Vue 行內範本
     assert.deepEqual(bad, [], '根容器上有不會生效的綁定：' + bad.join(', '));
 });
 test('版面容器 .fd-app 的展開狀態 class 綁在 #app 裡面那一層', () => {
-    assert.match(html, /<div class="fd-app" :class="\{ 'fd-wide': navWide \}">/);
+    assert.match(html, /<div class="fd-app" :class="\{ 'fd-wide': navWide, 'fd-guide-min': showGuidePill \}">/);
 });
 test('手機／平板的底部導覽與扇形選單存在，舊的浮動按鈕已移除', () => {
     assert.match(html, /class="fd-fan"/);

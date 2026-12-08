@@ -50,8 +50,22 @@ export const useMotion = (ctx) => {
     // CSS 讓「前進那一側」先動、「後面那一側」稍後跟上＝先拉長再收回，滑塊位置由範本的 --i／--ni／--bn-i 決定
     if (typeof document !== 'undefined' && document.addEventListener) {
         const setDir = (box, from, to, pos, neg) => { if (to < 0 || isNaN(from) || to === from) return; box.setAttribute('data-dir', to > from ? pos : neg); };
+        // 切換開關的「按下預覽」：手指按下的當下就讓滑塊朝目標那一側伸出一小段（CSS 的 :active 在觸控上有延遲，快速點一下看不到）；
+        // 放開、點擊、取消、或超過 0.5 秒沒有點擊就收回，之後由果凍動畫移到新位置
+        let pressBox = null, pressTimer = 0;
+        const clearPress = () => { if (!pressBox) return; pressBox.classList.remove('is-pressing'); pressBox.style.removeProperty('--j'); pressBox.style.removeProperty('--ext'); pressBox = null; clearTimeout(pressTimer); };
+        document.addEventListener('pointerdown', (ev) => {
+            const b = ev.target && ev.target.closest ? ev.target.closest('.fd-seg2 > button') : null;
+            clearPress();
+            if (!b || b.classList.contains('is-on') || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+            const box = b.parentElement, kids = [].filter.call(box.children, el => el.tagName === 'BUTTON');
+            pressBox = box; box.classList.add('is-pressing'); box.style.setProperty('--j', String(kids.indexOf(b))); box.style.setProperty('--ext', 'var(--ext-press)');
+            pressTimer = setTimeout(clearPress, 500);
+        }, true);
+        ['pointercancel', 'dragstart'].forEach(n => document.addEventListener(n, clearPress, true));
         document.addEventListener('click', (ev) => {
             const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+            clearPress();
             const seg = t.closest('.fd-seg2 > button');
             if (seg) { const box = seg.parentElement, kids = [].filter.call(box.children, el => el.tagName === 'BUTTON'); setDir(box, parseFloat(box.style.getPropertyValue('--i')), kids.indexOf(seg), 'r', 'l'); return; }
             const bn = t.closest('.fd-bn-item[data-tab]');
