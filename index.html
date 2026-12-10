@@ -25,7 +25,7 @@
     "./js/logic/palette.js": "./js/logic/palette.js?v=4",
     "./js/logic/chart-upsert.js": "./js/logic/chart-upsert.js?v=2",
     "./js/logic/alloc.js": "./js/logic/alloc.js?v=1",
-    "./js/logic/importer.js": "./js/logic/importer.js?v=3",
+    "./js/logic/importer.js": "./js/logic/importer.js?v=4",
     "./js/data/convert.js": "./js/data/convert.js?v=1",
     "./js/data/api.js": "./js/data/api.js?v=1",
     "./js/data/sync.js": "./js/data/sync.js?v=1",
@@ -34,11 +34,11 @@
     "./js/features/ui.js": "./js/features/ui.js?v=1",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=6",
     "./js/features/modals.js": "./js/features/modals.js?v=5",
-    "./js/features/charts.js": "./js/features/charts.js?v=14",
-    "./js/features/import-export.js": "./js/features/import-export.js?v=7",
+    "./js/features/charts.js": "./js/features/charts.js?v=15",
+    "./js/features/import-export.js": "./js/features/import-export.js?v=9",
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=25",
     "./js/features/expenses.js": "./js/features/expenses.js?v=13",
-    "./js/features/stocks.js": "./js/features/stocks.js?v=15",
+    "./js/features/stocks.js": "./js/features/stocks.js?v=17",
     "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=12",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=13",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=6",
@@ -51,7 +51,7 @@
     "./js/logic/nav.js": "./js/logic/nav.js?v=1",
     "./js/logic/money.js": "./js/logic/money.js?v=2",
     "./js/logic/pl.js": "./js/logic/pl.js?v=1",
-    "./js/logic/hero.js": "./js/logic/hero.js?v=1",
+    "./js/logic/hero.js": "./js/logic/hero.js?v=2",
     "./js/logic/sortlist.js": "./js/logic/sortlist.js?v=1",
     "./js/logic/guide.js": "./js/logic/guide.js?v=3",
     "./js/features/fd-sort.js": "./js/features/fd-sort.js?v=1"
@@ -62,7 +62,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=70">
+    <link rel="stylesheet" href="css/app.css?v=82">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -236,15 +236,20 @@
                     <div class="fd-hero-main">
                         <div class="fd-hero-k">投資資產總市值</div>
                         <div class="fd-hero-num"><fd-num :value="totalInvestmentMarketValue" compact mask></fd-num></div>
-                        <div class="fd-hero-sub">未實現損益 <span :class="plClass(totalUnrealizedPL)" class="font-medium">{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact :compact-from="100000" mask></fd-num>（{{ plSign(totalUnrealizedPL) }}{{ totalUnrealizedPLRate }}%）</span></div>
+                        <div class="fd-hero-sub">持有成本 <fd-num :value="etfSummary.cost" compact :compact-from="100000" mask></fd-num></div>
                     </div>
                 </div>
-                <p class="fd-kpi-note">以下數字不受月份影響</p>
+                <div class="fd-kpi-noterow">
+                    <p class="fd-kpi-note">以下數字不受月份影響</p>
+                    <div class="fd-seg2" role="group" aria-label="持股報酬率是否含息" :style="{ '--n': 2, '--i': etfIncDiv ? 1 : 0 }">
+<button type="button" @click="etfIncDiv = false" :class="{ 'is-on': !etfIncDiv }" :aria-pressed="!etfIncDiv">不含息</button>
+<button type="button" @click="etfIncDiv = true" :class="{ 'is-on': etfIncDiv }" :aria-pressed="etfIncDiv">含息</button>
+                    </div>
+                </div>
                 <div class="fd-kpis">
                     <div class="fd-kcard">
-                        <div class="fd-kcard-k">未實現損益</div>
-                        <div class="fd-kcard-v" :class="plClass(totalUnrealizedPL)">{{ plSign(totalUnrealizedPL) }}<fd-num :value="totalUnrealizedPL" compact :compact-from="100000" mask></fd-num></div>
-                        <div class="fd-kcard-s">持有成本 <fd-num :value="etfSummary.cost" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-k">{{ etfIncDiv ? '含息損益' : '未實現損益' }}</div>
+                        <div class="fd-kcard-v" :class="plClass(etfView.pl)">{{ plSign(etfView.pl) }}<fd-num :value="etfView.pl" compact :compact-from="100000" mask></fd-num></div>
                     </div>
                     <div @click="showRealizedModal = true" role="button" tabindex="0" aria-label="查看累積已實現損益明細" @keydown.enter.self="showRealizedModal = true" @keydown.space.prevent.self="showRealizedModal = true" class="fd-kcard fd-kcard-link">
                         <div class="fd-kcard-k">累積已實現損益</div>
@@ -254,13 +259,11 @@
                     <div class="fd-kcard">
                         <div class="fd-kcard-k">累積股息</div>
                         <div class="fd-kcard-v"><fd-num :value="totalDividend" compact :compact-from="100000" mask></fd-num></div>
-                        <div class="fd-kcard-s">不受月份影響</div>
+                        <div class="fd-kcard-s"><template v-if="etfIncDiv">計入報酬：仍持有標的 <fd-num :value="etfSummary.dividends" compact :compact-from="100000" mask></fd-num></template><template v-else>不受月份影響</template></div>
                     </div>
                     <div class="fd-kcard">
-                        <div class="fd-kcard-k">持股報酬率（含息）</div>
-                        <div class="fd-kcard-v" :class="plClass(etfSummary.incAmount)">{{ plSign(etfSummary.incAmount) }}{{ etfSummary.rateInc }}%</div>
-                        <div class="fd-kcard-s">不含息 {{ plSign(totalUnrealizedPL) }}{{ etfSummary.rateEx }}%</div>
-                        <div class="fd-kcard-s">含息金額 <fd-num :value="etfSummary.incAmount" compact :compact-from="100000" mask></fd-num></div>
+                        <div class="fd-kcard-k">持股報酬率（{{ etfView.label }}）</div>
+                        <div class="fd-kcard-v" :class="plClass(etfView.pl)">{{ plSign(etfView.pl) }}{{ etfView.rate }}%</div>
                     </div>
                 </div>
             </section>
@@ -357,10 +360,10 @@
                             <p class="fd-desktop text-xs text-slate-400">點選可修改，左側圓形圖示可勾選與拖曳排序。<fd-info label="明細清單操作"><span class="fd-tip-line">點選一列可修改。</span><span class="fd-tip-line">點左側圓形圖示勾選；按住列拖曳可調整順序（Esc 取消）。</span><span class="fd-tip-line">勾選後可批次複製、填日期或刪除。</span></fd-info></p>
                         </div>
                         <div class="fd-desktop grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:grid-cols-[repeat(4,7.5rem)]">
-                            <button @click="openBatchCopyModal" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap fd-btn-primary">批次複製 ({{ selectedExpenseIds.length }})</button>
-                            <button @click="openBatchDateModal('payment')" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap bg-indigo-600 hover:bg-indigo-500">填付款日 ({{ selectedExpenseIds.length }})</button>
-                            <button @click="openBatchDateModal('settlement')" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap bg-amber-600 hover:bg-amber-500">填結算日 ({{ selectedExpenseIds.length }})</button>
-                            <button @click="confirmBatchDeleteExpenses" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap bg-rose-600 hover:bg-rose-500">批次刪除 ({{ selectedExpenseIds.length }})</button>
+                            <button @click="openBatchCopyModal" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap fd-btn-secondary is-green">批次複製 ({{ selectedExpenseIds.length }})</button>
+                            <button @click="openBatchDateModal('payment')" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap fd-btn-secondary is-indigo">填付款日 ({{ selectedExpenseIds.length }})</button>
+                            <button @click="openBatchDateModal('settlement')" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap fd-btn-secondary is-amber">填結算日 ({{ selectedExpenseIds.length }})</button>
+                            <button @click="confirmBatchDeleteExpenses" :disabled="selectedExpenseIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap fd-btn-secondary is-danger">批次刪除 ({{ selectedExpenseIds.length }})</button>
                         </div>
                     </div>
 
@@ -403,11 +406,11 @@
 
                         <div>
                             <multi-select v-model="filterMonths" id="f-month" :options="monthSelectOptions" all-label="全部交易月份" unit="個月份"></multi-select>
-                            <button v-if="expenseFilterActive" @click="resetFilters" class="fd-ff-reset mt-1 w-full text-xs text-slate-400 hover:text-emerald-400 underline text-right block">重設篩選器</button>
+                            <button v-if="expenseFilterActive" @click="resetFilters" class="fd-ff-reset mt-1 w-full text-xs fd-btn-ghost is-link text-right block">重設篩選器</button>
                         </div>
                         <div v-if="filterDrawerMode" class="fd-fd-foot">
                             <button type="button" class="fd-fd-reset" :disabled="!expenseFilterActive" @click="resetFilters">重設篩選器</button>
-                            <button type="button" class="fd-fd-done" @click="closeFilterDrawer">完成（{{ filteredExpenses.length }} 筆）</button>
+                            <button type="button" class="fd-fd-done fd-btn-primary" @click="closeFilterDrawer">完成（{{ filteredExpenses.length }} 筆）</button>
                         </div>
                     </div>
                     </teleport>
@@ -420,9 +423,9 @@
                             <button type="button" class="fdm-sel-btn" @click="fdmSelecting('expense') ? fdmDone('expense') : fdmEnter('expense')">{{ fdmSelecting('expense') ? '完成' : '選取' }}</button>
                         </div>
                         <div v-if="filteredExpenses.length === 0" class="fdm-empty fd-empty">
-<template v-if="!expenses.length"><b>還沒有任何收支紀錄</b><span>點下方「＋」記第一筆，或到「⋯」匯入既有的 Excel 檔</span><button type="button" class="fd-empty-btn" @click="openExpenseModal()">記第一筆收支</button></template>
-<template v-else-if="expenseFilterActive"><b>找不到符合條件的紀錄</b><span>試試放寬或清除篩選條件</span><button type="button" class="fd-empty-btn" @click="resetFilters">重設篩選器</button></template>
-<template v-else><b>這段期間還沒有紀錄</b><button type="button" class="fd-empty-btn" @click="openExpenseModal()">記一筆</button></template>
+<template v-if="!expenses.length"><b>還沒有任何收支紀錄</b><span>點下方「＋」記第一筆，或到「⋯」匯入既有的 Excel 檔</span><button type="button" class="fd-empty-btn fd-btn-primary" @click="openExpenseModal()">記第一筆收支</button></template>
+<template v-else-if="expenseFilterActive"><b>找不到符合條件的紀錄</b><span>試試放寬或清除篩選條件</span><button type="button" class="fd-empty-btn fd-btn-secondary" @click="resetFilters">重設篩選器</button></template>
+<template v-else><b>這段期間還沒有紀錄</b><button type="button" class="fd-empty-btn fd-btn-primary" @click="openExpenseModal()">記一筆</button></template>
 </div>
                         <template v-for="g in expenseDayGroups" :key="g.id">
                             <div class="fdm-day"><span>{{ g.label }}</span><span class="fdm-day-sum"><span v-if="g.exp">支出 {{ formatCurrency(g.exp) }}</span><span v-if="g.exp && g.inc" class="fdm-sep">・</span><span v-if="g.inc">收入 {{ formatCurrency(g.inc) }}</span></span></div>
@@ -516,9 +519,9 @@
                                 </tr>
                                 <tr v-if="filteredExpenses.length === 0">
                                     <td colspan="9" class="py-8 text-center text-slate-400"><div class="fd-empty">
-<template v-if="!expenses.length"><b>還沒有任何收支紀錄</b><span>按右上角「記收支」記第一筆，或從左側工具的「匯入檔案」匯入既有的 Excel 檔</span><button type="button" class="fd-empty-btn" @click="openExpenseModal()">記第一筆收支</button></template>
-<template v-else-if="expenseFilterActive"><b>找不到符合條件的紀錄</b><span>試試放寬或清除篩選條件</span><button type="button" class="fd-empty-btn" @click="resetFilters">重設篩選器</button></template>
-<template v-else><b>這段期間還沒有紀錄</b><button type="button" class="fd-empty-btn" @click="openExpenseModal()">記一筆</button></template>
+<template v-if="!expenses.length"><b>還沒有任何收支紀錄</b><span>按右上角「記收支」記第一筆，或從左側工具的「匯入檔案」匯入既有的 Excel 檔</span><button type="button" class="fd-empty-btn fd-btn-primary" @click="openExpenseModal()">記第一筆收支</button></template>
+<template v-else-if="expenseFilterActive"><b>找不到符合條件的紀錄</b><span>試試放寬或清除篩選條件</span><button type="button" class="fd-empty-btn fd-btn-secondary" @click="resetFilters">重設篩選器</button></template>
+<template v-else><b>這段期間還沒有紀錄</b><button type="button" class="fd-empty-btn fd-btn-primary" @click="openExpenseModal()">記一筆</button></template>
 </div></td>
                                 </tr>
                             </tbody>
@@ -530,11 +533,11 @@
                         <div v-if="selectedExpenseStats.n" class="fd-selmain"><div class="fd-selrow"><div v-if="selectedExpenseStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">支出合計</span><span><b class="text-rose-300">-{{ formatCurrency(selectedExpenseStats.exp) }}</b><span class="text-slate-400">（已付 {{ formatCurrency(selectedExpenseStats.paidExp) }}）</span></span></div>
                         <div v-if="selectedExpenseStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">收入合計</span><span><b class="text-emerald-300">+{{ formatCurrency(selectedExpenseStats.inc) }}</b><span class="text-slate-400">（已付 {{ formatCurrency(selectedExpenseStats.paidInc) }}）</span></span></div>
                         <div v-if="selectedExpenseStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">淨額</span><b :class="selectedExpenseStats.inc - selectedExpenseStats.exp >= 0 ? 'text-emerald-300' : 'text-rose-300'">{{ selectedExpenseStats.inc - selectedExpenseStats.exp >= 0 ? '+' : '-' }}{{ formatCurrency(Math.abs(selectedExpenseStats.inc - selectedExpenseStats.exp)) }}</b></div></div><div v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn || selectedExpenseStats.advance" class="text-slate-300 fd-xfer-wrap"><div class="fd-xfer-box"><div v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn" class="fd-xfer-row"><b class="fd-xfer-k fd-xfer-head">儲蓄投資</b><span v-if="selectedExpenseStats.xferOut" class="fd-xfer-pair"><span class="fd-xfer-sub">存入／買進</span><span class="fd-xfer-amt fd-xfer-out">-{{ formatCurrency(selectedExpenseStats.xferOut) }}</span></span><span v-if="selectedExpenseStats.xferIn" class="fd-xfer-pair"><span class="fd-xfer-sub">領回／賣出</span><span class="fd-xfer-amt fd-xfer-in">+{{ formatCurrency(selectedExpenseStats.xferIn) }}</span></span></div><div v-if="selectedExpenseStats.advance" class="fd-xfer-row"><b class="fd-xfer-k">代墊</b><span class="fd-xfer-amt fd-xfer-out">-{{ formatCurrency(selectedExpenseStats.advance) }}</span></div><span class="fd-xfer-note">（不計入上面的支出、收入與淨額）</span></div></div></div>
-                        <button v-if="selectedExpenseStats.n" @click="selectedExpenseIds = []" class="self-end sm:self-auto sm:ml-auto text-slate-400 hover:text-slate-200 underline">清除勾選</button>
+                        <button v-if="selectedExpenseStats.n" @click="selectedExpenseIds = []" class="self-end sm:self-auto sm:ml-auto fd-btn-ghost is-link">清除勾選</button>
                     </div>
                     <div v-if="filteredExpenses.length > displayedExpenses.length" class="fd-desktop text-center text-xs text-slate-400 py-1">
                         已顯示 {{ displayedExpenses.length }} / 共 {{ filteredExpenses.length }} 筆，捲到底會自動載入更多
-                        <button @click="loadMoreExpenses" class="ml-2 text-emerald-400 underline">立即載入更多</button>
+                        <button @click="loadMoreExpenses" class="ml-2 fd-btn-ghost is-accent is-link">立即載入更多</button>
                     </div>
                 </div>
             </div>
@@ -653,9 +656,9 @@
                         <p class="text-xs text-slate-400">依各卡結帳日推算帳期。<fd-info label="帳期金額怎麼算"><span class="fd-tip-line">金額為該帳期內「金額」欄的合計；已付金額欄的預付消費不重複計算。</span></fd-info></p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button @click="goCardOlder()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">◀ 更早一期</button>
-                        <button @click="goCardNewer()" :disabled="cardOffset === 0" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40">較新一期 ▶</button>
-                        <button @click="openPaymentSettings('methods')" class="px-3 py-1.5 rounded-lg text-xs bg-sky-700 hover:bg-sky-600 text-white">信用卡設定</button>
+                        <button @click="goCardOlder()" class="px-3 py-1.5 rounded-lg text-xs fd-btn-secondary is-sky">◀ 更早一期</button>
+                        <button @click="goCardNewer()" :disabled="cardOffset === 0" class="px-3 py-1.5 rounded-lg text-xs fd-btn-secondary is-sky disabled:opacity-40">較新一期 ▶</button>
+                        <button @click="openPaymentSettings('methods')" class="px-3 py-1.5 rounded-lg text-xs fd-btn-primary is-card text-white">信用卡設定</button>
                     </div>
                 </div>
                 <div v-if="cardStatements.length === 0" class="glass-card rounded-2xl p-6 text-sm text-slate-400">
@@ -694,15 +697,21 @@
                         </div>
                     </div>
                     <p v-if="!gasApiUrl && stockHoldings.length" class="text-xs text-amber-400 leading-relaxed mb-3">尚未連接 API：目前只有前一個交易日的收盤價。<fd-info label="連接 API 之後"><span class="fd-tip-line">到「API 設定」連接後，盤中可看到即時價。</span></fd-info></p>
-            <div v-if="!stockHoldings.length" class="glass-card rounded-2xl p-6"><div class="fd-empty"><b>目前沒有持股</b><span>記下第一筆買進後，這裡會顯示持股、成本與損益</span><button type="button" class="fd-empty-btn is-stock" @click="openStockModal()">記第一筆股票交易</button></div></div>
+            <div v-if="!stockHoldings.length" class="glass-card rounded-2xl p-6"><div class="fd-empty"><b>目前沒有持股</b><span>記下第一筆買進後，這裡會顯示持股、成本與損益</span><button type="button" class="fd-empty-btn fd-btn-primary is-stock" @click="openStockModal()">記第一筆股票交易</button></div></div>
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div v-for="holding in stockHoldings" :key="holding.symbol" class="glass-card rounded-2xl p-4 space-y-3 relative overflow-hidden group hover:border-indigo-500/40 transition">
+                        <div v-for="holding in stockHoldings" :key="holding.symbol" class="fd-hold glass-card rounded-2xl p-4 space-y-3 relative overflow-hidden group hover:border-indigo-500/40 transition" :class="{ 'is-open': openHold === holding.symbol }">
                             <div class="fd-hold-head">
 <span class="fd-hold-tag text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">{{ holding.symbol }}</span>
 <span class="fd-hold-live text-xs text-slate-400">現價<span class="w-1.5 h-1.5 rounded-full" :class="holding.isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'"></span></span>
 <h4 class="fd-hold-name text-lg font-bold text-slate-100">{{ holding.name }}</h4>
 <span class="fd-hold-price text-lg font-semibold" :class="holding.isStale ? 'text-slate-400' : 'text-slate-200'">$ {{ holding.currentPrice.toFixed(2) }}</span>
 </div>
+<button type="button" class="fd-hold-sum" @click="openHold = openHold === holding.symbol ? '' : holding.symbol" :aria-expanded="openHold === holding.symbol" :aria-label="holding.symbol + ' 的詳細資料'">
+<span class="fd-hold-sum-k">市值<b class="fd-val"><fd-num :value="holding.marketValue" compact mask></fd-num></b></span>
+<span class="fd-hold-sum-k fd-hold-sum-pl">損益（百分比）<b class="fd-val fd-hold-sum-v" :class="plClass(holding.unrealizedPL)"><span>{{ plSign(holding.unrealizedPL) }}<fd-num :value="holding.unrealizedPL" compact mask></fd-num></span><span>（{{ plSign(holding.unrealizedPL) }}{{ holding.unrealizedPLRate }}%）</span></b></span>
+<span class="fd-hold-sum-close">收合詳細資料</span><span class="fd-acc-chev" aria-hidden="true">›</span>
+</button>
+<div class="fd-hold-detail space-y-3">
 <p class="text-xs text-right fd-hold-src" :class="holding.isStale ? 'text-amber-400' : 'text-slate-400'">{{ holding.isStale ? '舊價 · ' : '' }}{{ holding.priceSource }}</p>
                             <div class="fd-hold-grid grid grid-cols-2 text-xs bg-slate-900/50 p-3 rounded-xl border border-slate-800">
                                 <div>
@@ -743,6 +752,7 @@
                                 </div>
                             </div>
                         </div>
+                        </div>
                     </div>
                 </div>
 
@@ -771,7 +781,7 @@
                             <p class="fd-desktop text-xs text-slate-400">系統自動依買賣計算總市值與平均成本。<fd-info label="交易紀錄操作"><span class="fd-tip-line">點左側圓形圖示勾選；按住列拖曳可調整順序。</span></fd-info></p>
                         </div>
                         <div class="fd-desktop w-full lg:w-auto lg:ml-auto">
-                            <button @click="confirmBatchDeleteStockTrades" :disabled="selectedStockIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap lg:w-[7.5rem] bg-rose-600 hover:bg-rose-500">批次刪除 ({{ selectedStockIds.length }})</button>
+                            <button @click="confirmBatchDeleteStockTrades" :disabled="selectedStockIds.length === 0" class="w-full h-10 px-2 rounded-lg text-xs font-medium disabled:opacity-40 transition flex items-center justify-center whitespace-nowrap lg:w-[7.5rem] fd-btn-secondary is-danger">批次刪除 ({{ selectedStockIds.length }})</button>
                         </div>
                     </div>
                     <teleport to="body" :disabled="!filterDrawerMode">
@@ -790,11 +800,11 @@
                         <div><multi-select v-model="stockFilterMonths" id="s-month" tone="stock" :options="monthSelectOptions" all-label="全部交易月份" unit="個月份"></multi-select></div>
                         <div v-if="!filterDrawerMode" class="flex items-center justify-between text-xs text-slate-400 px-1">
                             <span>顯示 {{ filteredStockTrades.length }} / {{ stockTrades.length }} 筆</span>
-                            <button v-if="stockFilterActive" @click="resetStockFilters" class="underline hover:text-slate-200">重設篩選器</button>
+                            <button v-if="stockFilterActive" @click="resetStockFilters" class="fd-btn-ghost is-link">重設篩選器</button>
                         </div>
                         <div v-if="filterDrawerMode" class="fd-fd-foot">
                             <button type="button" class="fd-fd-reset" :disabled="!stockFilterActive" @click="resetStockFilters">重設篩選器</button>
-                            <button type="button" class="fd-fd-done" @click="closeFilterDrawer">完成（{{ filteredStockTrades.length }} 筆）</button>
+                            <button type="button" class="fd-fd-done fd-btn-primary is-stock" @click="closeFilterDrawer">完成（{{ filteredStockTrades.length }} 筆）</button>
                         </div>
                     </div>
                     </teleport>
@@ -807,8 +817,8 @@
                             <button type="button" class="fdm-sel-btn" @click="fdmSelecting('stock') ? fdmDone('stock') : fdmEnter('stock')">{{ fdmSelecting('stock') ? '完成' : '選取' }}</button>
                         </div>
                         <div v-if="filteredStockTrades.length === 0" class="fdm-empty fd-empty">
-<template v-if="!stockTrades.length"><b>還沒有任何股票交易</b><span>記下第一筆買進，持股與損益就會自動算出來</span><button type="button" class="fd-empty-btn is-stock" @click="openStockModal()">記第一筆股票交易</button></template>
-<template v-else><b>找不到符合條件的交易</b><button v-if="stockFilterActive" type="button" class="fd-empty-btn" @click="resetStockFilters">重設篩選器</button></template>
+<template v-if="!stockTrades.length"><b>還沒有任何股票交易</b><span>記下第一筆買進，持股與損益就會自動算出來</span><button type="button" class="fd-empty-btn fd-btn-primary is-stock" @click="openStockModal()">記第一筆股票交易</button></template>
+<template v-else><b>找不到符合條件的交易</b><button v-if="stockFilterActive" type="button" class="fd-empty-btn fd-btn-secondary" @click="resetStockFilters">重設篩選器</button></template>
 </div>
                         <template v-for="g in stockDayGroups" :key="g.id">
                             <div class="fdm-day"><span>{{ g.label }}</span><span>{{ g.items.length }} 筆</span></div>
@@ -894,7 +904,7 @@
                         <div v-if="selectedStockStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">賣出 {{ selectedStockStats.sellN }} 筆</span><span><b class="text-emerald-300">{{ formatCurrency(selectedStockStats.sellAmt) }}</b><span class="text-slate-400">（{{ selectedStockStats.sellShares.toLocaleString() }} 股）</span></span></div>
                         <div v-if="selectedStockStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">賣出 − 買進</span><b :class="selectedStockStats.sellAmt - selectedStockStats.buyAmt >= 0 ? 'text-emerald-300' : 'text-rose-300'">{{ selectedStockStats.sellAmt - selectedStockStats.buyAmt >= 0 ? '+' : '-' }}{{ formatCurrency(Math.abs(selectedStockStats.sellAmt - selectedStockStats.buyAmt)) }}</b></div>
                         <div v-if="selectedStockStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400">手續費 / 交易稅</span><span class="text-slate-300">{{ formatCurrency(selectedStockStats.fee) }} / {{ formatCurrency(selectedStockStats.tax) }}</span></div>
-                        <button v-if="selectedStockStats.n" @click="selectedStockIds = []" class="self-end sm:self-auto sm:ml-auto text-slate-400 hover:text-slate-200 underline">清除勾選</button>
+                        <button v-if="selectedStockStats.n" @click="selectedStockIds = []" class="self-end sm:self-auto sm:ml-auto fd-btn-ghost is-link">清除勾選</button>
                     </div>
                 </div>
             </div>
@@ -967,10 +977,10 @@
         <div v-if="activeTab === 'expenses' && fdmSelecting('expense')" class="fdm-bar" style="--fdm-accent:#34d399;--fdm-accent-bg:rgba(52,211,153,.15)" role="region" aria-label="批次操作">
             <div class="fdm-bar-info"><b>已選 {{ selectedExpenseStats.n }} 筆</b><span v-if="selectedExpenseStats.exp" style="color:rgb(var(--t-rose-400))">支出 -{{ formatCurrency(selectedExpenseStats.exp) }}</span><span v-if="selectedExpenseStats.exp && selectedExpenseStats.inc"> ・ </span><span v-if="selectedExpenseStats.inc" style="color:rgb(var(--t-emerald-400))">收入 +{{ formatCurrency(selectedExpenseStats.inc) }}</span><span v-if="!selectedExpenseStats.n">點卡片來選取</span><div v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn || selectedExpenseStats.advance" class="fdm-bar-xfer fd-xfer-wrap"><div class="fd-xfer-box"><div v-if="selectedExpenseStats.xferOut || selectedExpenseStats.xferIn" class="fd-xfer-row"><b class="fd-xfer-k fd-xfer-head">儲蓄投資</b><span v-if="selectedExpenseStats.xferOut" class="fd-xfer-pair"><span class="fd-xfer-sub">存入／買進</span><span class="fd-xfer-amt fd-xfer-out">-{{ formatCurrency(selectedExpenseStats.xferOut) }}</span></span><span v-if="selectedExpenseStats.xferIn" class="fd-xfer-pair"><span class="fd-xfer-sub">領回／賣出</span><span class="fd-xfer-amt fd-xfer-in">+{{ formatCurrency(selectedExpenseStats.xferIn) }}</span></span></div><div v-if="selectedExpenseStats.advance" class="fd-xfer-row"><b class="fd-xfer-k">代墊</b><span class="fd-xfer-amt fd-xfer-out">-{{ formatCurrency(selectedExpenseStats.advance) }}</span></div></div></div></div>
             <div class="fdm-bar-actions">
-                <button type="button" class="fdm-btn" @click="fdmToggleAll('expense')">{{ fdmAllSelected('expense') ? '取消全選' : '全選' }}</button>
-                <button type="button" class="fdm-btn" @click="fdmDone('expense')">完成</button>
+                <button type="button" class="fdm-btn fd-btn-secondary" @click="fdmToggleAll('expense')">{{ fdmAllSelected('expense') ? '取消全選' : '全選' }}</button>
+                <button type="button" class="fdm-btn fd-btn-secondary" @click="fdmDone('expense')">完成</button>
                 <div class="fdm-menu-wrap">
-                    <button type="button" class="fdm-btn is-primary" :disabled="!selectedExpenseStats.n" :aria-expanded="batchMenuOpen" @click="batchMenuOpen = !batchMenuOpen">批次 ▲</button>
+                    <button type="button" class="fdm-btn fd-btn-secondary is-green" :disabled="!selectedExpenseStats.n" :aria-expanded="batchMenuOpen" @click="batchMenuOpen = !batchMenuOpen">批次 ▲</button>
                     <div v-if="batchMenuOpen && selectedExpenseStats.n" class="fdm-menu">
                         <button type="button" @click="batchMenuOpen = false; openBatchCopyModal()">批次複製</button>
                         <button type="button" @click="batchMenuOpen = false; openBatchDateModal('payment')">填付款日</button>
@@ -983,9 +993,9 @@
         <div v-if="activeTab === 'investments' && fdmSelecting('stock')" class="fdm-bar" style="--fdm-accent:#818cf8;--fdm-accent-bg:rgba(129,140,248,.17)" role="region" aria-label="批次操作">
             <div class="fdm-bar-info"><b>已選 {{ selectedStockStats.n }} 筆</b><span v-if="selectedStockStats.n">買進 {{ selectedStockStats.buyN }} 筆 ・ 賣出 {{ selectedStockStats.sellN }} 筆</span><span v-else>點卡片來選取</span></div>
             <div class="fdm-bar-actions">
-                <button type="button" class="fdm-btn" @click="fdmToggleAll('stock')">{{ fdmAllSelected('stock') ? '取消全選' : '全選' }}</button>
-                <button type="button" class="fdm-btn" @click="fdmDone('stock')">完成</button>
-                <button type="button" class="fdm-btn is-danger" :disabled="!selectedStockStats.n" @click="confirmBatchDeleteStockTrades()">批次刪除</button>
+                <button type="button" class="fdm-btn fd-btn-secondary" @click="fdmToggleAll('stock')">{{ fdmAllSelected('stock') ? '取消全選' : '全選' }}</button>
+                <button type="button" class="fdm-btn fd-btn-secondary" @click="fdmDone('stock')">完成</button>
+                <button type="button" class="fdm-btn fd-btn-secondary is-danger" :disabled="!selectedStockStats.n" @click="confirmBatchDeleteStockTrades()">批次刪除</button>
             </div>
         </div>
 
@@ -1003,8 +1013,8 @@
                     <p class="text-xs text-slate-400 leading-relaxed">貼上網址後，系統將與您的 Google 試算表同步資料。</p>
                 </div>
                 <div class="pt-3 flex justify-end space-x-2 border-t border-slate-800 fd-sticky-foot">
-                    <button type="button" @click="requestClose('showApiConfigModal')" class="px-4 py-2 text-xs text-slate-400">取消</button>
-                    <button type="button" @click="saveApiUrl" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold">儲存並連結</button>
+                    <button type="button" @click="requestClose('showApiConfigModal')" class="px-4 py-2 text-xs fd-btn-ghost">取消</button>
+                    <button type="button" @click="saveApiUrl" class="px-4 py-2 fd-btn-primary text-white rounded-lg text-xs font-bold">儲存並連結</button>
                 </div>
             </div>
         </div>
@@ -1179,7 +1189,7 @@
                     <div>
                         <div class="flex justify-between items-center fd-mb-2">
                             <span class="font-bold text-emerald-400">收支類別</span>
-                            <button @click="promptAddOption('category')" class="text-xs text-emerald-400 fd-link-accent hover:underline">+ 新增類別</button>
+                            <button @click="promptAddOption('category')" class="text-xs fd-btn-ghost is-accent">+ 新增類別</button>
                         </div>
                         <div class="flex flex-wrap gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800" v-fd-sort="{ onMove: (f, sl) => sortOptions('category', f, sl), axis: 'x' }">
                             <div v-for="(cat, idx) in categoriesList" :key="cat" :data-sort-idx="idx" class="fd-sortchip flex items-center space-x-1 bg-slate-800 px-2 py-1 rounded border border-slate-700">
@@ -1193,7 +1203,7 @@
                     <div>
                         <div class="flex justify-between items-center fd-mb-2">
                             <span class="font-bold text-indigo-400">明細項目</span>
-                            <button @click="promptAddOption('item')" class="text-xs text-indigo-400 hover:underline">+ 新增項目</button>
+                            <button @click="promptAddOption('item')" class="text-xs fd-btn-ghost is-item">+ 新增項目</button>
                         </div>
                         <div class="flex flex-wrap gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800 max-h-48 overflow-y-auto" v-fd-sort="{ onMove: (f, sl) => sortOptions('item', f, sl), axis: 'x' }">
                             <div v-for="(it, idx) in itemsList" :key="it" :data-sort-idx="idx" class="fd-sortchip flex items-center space-x-1 bg-slate-800 px-2 py-1 rounded border border-slate-700">
@@ -1227,7 +1237,7 @@
                 </div>
 
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-800 fd-sticky-foot">
-                    <button type="button" @click="requestClose('showCategoryMapModal')" class="px-4 py-2 text-xs text-slate-400">取消</button>
+                    <button type="button" @click="requestClose('showCategoryMapModal')" class="px-4 py-2 text-xs fd-btn-ghost">取消</button>
                     <button @click="finishSettings('showCategoryMapModal')" class="px-4 py-2 fd-btn-primary text-white rounded-lg text-xs font-bold">完成</button>
                 </div>
             </div>
@@ -1276,7 +1286,7 @@
                         </div>
                     </div>
                     <div class="flex justify-end">
-                        <button @click="promptAddOption('payment')" class="text-xs text-amber-400 hover:underline">+ 新增付款方式</button>
+                        <button @click="promptAddOption('payment')" class="text-xs fd-btn-ghost is-accent">+ 新增付款方式</button>
                     </div>
                     <div class="fd-acc" v-fd-sort="{ onMove: (f, sl) => sortOptions('payment', f, sl), axis: 'y' }">
                         <div v-for="(pm, idx) in paymentMethodsList" :key="pm" :data-sort-idx="idx" class="fd-sortchip fd-acc-item" :class="{ 'is-open': openPay === pm }">
@@ -1324,12 +1334,12 @@
                         </select>
                         <button type="button" @click="removeFundingRule(i)" class="fd-delbtn" aria-label="刪除這條規則"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg><span class="fd-delbtn-t">刪除</span></button>
                     </div>
-                    <button @click="addFundingRule" class="text-xs text-emerald-400 fd-link-accent hover:underline">+ 新增規則</button>
+                    <button @click="addFundingRule" class="text-xs fd-btn-ghost is-accent">+ 新增規則</button>
                 </div>
                 </div>
 
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-800 fd-sticky-foot">
-                    <button type="button" @click="requestClose('showCardSettingsModal')" class="px-4 py-2 text-xs text-slate-400">取消</button>
+                    <button type="button" @click="requestClose('showCardSettingsModal')" class="px-4 py-2 text-xs fd-btn-ghost">取消</button>
                     <button @click="finishSettings('showCardSettingsModal')" class="px-4 py-2 fd-btn-primary text-white rounded-lg text-xs font-bold">完成</button>
                 </div>
             </div>
@@ -1447,7 +1457,7 @@
                         <div class="font-bold text-emerald-400">日常收支 {{ importSummary.exp.total }} 筆</div>
                         <div class="text-slate-300">將匯入 <b>{{ importSummary.exp.will }}</b> 筆</div>
                         <div v-if="importSummary.exp.dup" class="text-amber-300">疑似重複 {{ importSummary.exp.dup }} 筆</div>
-                        <div v-if="importSummary.exp.mismatch" class="text-amber-300">不在類別對照表內 {{ importSummary.exp.mismatch }} 筆（仍會匯入）</div>
+                        <div v-if="importSummary.exp.mismatch && !importPreview.addOptions" class="text-amber-300">不在類別對照表內 {{ importSummary.exp.mismatch }} 筆（仍會匯入）</div>
                         <div v-if="importSummary.exp.payBad" class="text-amber-300">付款方式已刪除 {{ importSummary.exp.payBad }} 筆<fd-info label="付款方式已刪除說明" list><span class="fd-tip-line">仍會匯入，匯入後可到「付款與帳單」修正。</span></fd-info></div>
                         <div v-if="importSummary.exp.savingIn" class="text-amber-300">有 {{ importSummary.exp.savingIn }} 筆收入記在儲蓄投資類別（仍會匯入）：股息、利息請移到類別屬性為一般消費的類別；儲蓄項目則可歸納於此。</div>
                         <div v-if="importSummary.exp.invalid" class="text-rose-400">無法匯入 {{ importSummary.exp.invalid }} 筆</div>
@@ -1459,16 +1469,6 @@
                         <div v-if="importSummary.stock.invalid" class="text-rose-400">無法匯入 {{ importSummary.stock.invalid }} 筆</div>
                     </div>
                 </div>
-                <div class="space-y-2 text-xs">
-                    <label class="flex items-start space-x-2 text-slate-200 cursor-pointer">
-                        <input type="checkbox" v-model="importPreview.skipDup" class="mt-1 rounded bg-slate-900 border-slate-700">
-                        <span>略過疑似重複的紀錄<span class="fd-hint-m"><fd-info label="重複的判斷" list><span class="fd-tip-line">重複的判斷：收支＝日期、類別、項目、內容、金額、付款方式都相同；股票＝日期、代碼、買賣、股數、單價都相同。</span></fd-info></span><span class="block text-slate-400 fd-hint-d">重複的判斷：收支＝日期、類別、項目、內容、金額、付款方式都相同；股票＝日期、代碼、買賣、股數、單價都相同。</span></span>
-                    </label>
-                    <label v-if="importSummary.stock.will" class="flex items-start space-x-2 text-slate-200 cursor-pointer">
-                        <input type="checkbox" v-model="importPreview.createLinked" class="mt-1 rounded bg-slate-900 border-slate-700">
-                        <span>匯入股票交易時，同時產生對應的收支<span class="fd-hint-m"><fd-info label="連動收支說明" list><span class="fd-tip-line">付款方式使用清單中的第一個付款方式（匯入後可再修改）、已付金額 0。</span><span class="fd-tip-line">檔案裡已經有連動收支的交易不會重複產生。</span><span class="fd-tip-line">預設不勾，避免和你已匯入的收支重複。</span></fd-info></span><span class="block text-slate-400 fd-hint-d">付款方式使用清單中的第一個付款方式（匯入後可再修改）、已付金額 0；檔案裡已經有連動收支的交易不會重複產生。預設不勾，避免和你已匯入的收支重複。</span></span>
-                    </label>
-                </div>
                 <div v-if="importIssues.length" class="space-y-1">
                     <div class="text-xs font-semibold text-slate-300">需要注意的紀錄（最多列 8 筆，共 {{ importIssues.length }} 筆）</div>
                     <div class="max-h-44 overflow-y-auto rounded-lg border border-slate-800 divide-y divide-slate-800/60 text-xs">
@@ -1479,8 +1479,26 @@
                         </div>
                     </div>
                 </div>
+                <div class="fd-impopt" role="group" aria-label="匯入前請確認">
+                    <div class="fd-impopt-title">匯入前請確認</div>
+                    <label v-if="importSummary.add.pairs" class="fd-impopt-row">
+                        <input type="checkbox" v-model="importPreview.addOptions" class="rounded bg-slate-900 border-slate-700">
+                        <span class="fd-impopt-txt"><b>新類別與項目加入對照表</b><span>將把 {{ importSummary.add.newCats.length }} 個新類別、{{ importSummary.add.newItems.length }} 個新項目加入對照表；新類別的屬性是「一般消費」。</span></span>
+                        <fd-info label="類別與項目對照表說明" list><span class="fd-tip-line">不論是否勾選，紀錄都照原樣匯入，其中的類別、項目與付款方式也都會出現在選單裡。</span><span class="fd-tip-line">勾選：另外寫進「類別與項目」的對照表；每個類別只允許檔案裡實際出現過的項目。</span><span class="fd-tip-line">取消勾選：不寫進對照表，這些紀錄會顯示「不在類別對照表內」，之後再到設定裡修改。</span></fd-info>
+                    </label>
+                    <label class="fd-impopt-row">
+                        <input type="checkbox" v-model="importPreview.skipDup" class="rounded bg-slate-900 border-slate-700">
+                        <span class="fd-impopt-txt"><b>略過疑似重複的紀錄</b><span>{{ importSummary.exp.dup + importSummary.stock.dup ? '偵測到 ' + (importSummary.exp.dup + importSummary.stock.dup) + ' 筆疑似重複，匯入時會略過。' : '沒有偵測到重複的紀錄。' }}</span></span>
+                        <fd-info label="重複判斷" list><span class="fd-tip-line">收支＝日期、類別、項目、內容、金額、付款方式都相同。</span><span class="fd-tip-line">股票＝日期、代碼、買賣、股數、單價都相同。</span></fd-info>
+                    </label>
+                    <label v-if="importSummary.stock.will" class="fd-impopt-row">
+                        <input type="checkbox" v-model="importPreview.createLinked" class="rounded bg-slate-900 border-slate-700">
+                        <span class="fd-impopt-txt"><b>同時產生股票對應的收支</b><span>{{ importPreview.createLinked ? '每筆股票交易會另外記一筆收支，付款方式：「' + importSummary.linkedPay + '」，已付金額 0。' : '只匯入股票交易，不另外記收支。' }}</span></span>
+                        <fd-info label="連動收支說明" list><span class="fd-tip-line">預設不勾，避免和你已匯入的收支重複。</span><span class="fd-tip-line">檔案裡已經有連動收支的交易不會重複產生。</span><span class="fd-tip-line">勾選後，每筆股票交易會自動多記一筆收支；付款方式用目前清單的第一個，匯入後可再修改。</span></fd-info>
+                    </label>
+                </div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-800 fd-sticky-foot fd-foot-row">
-                    <button @click="requestClose('showImportPreviewModal')" class="fd-foot-btn px-4 h-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold">取消</button>
+                    <button @click="requestClose('showImportPreviewModal')" class="fd-foot-btn px-4 h-10 fd-btn-ghost rounded-lg text-xs font-bold">取消</button>
                     <button @click="commitImport" :disabled="importSummary.exp.will + importSummary.stock.will === 0" class="fd-foot-btn px-4 h-10 fd-btn-primary text-white rounded-lg text-xs font-bold disabled:opacity-40">確認匯入 {{ importSummary.exp.will + importSummary.stock.will }} 筆</button>
                 </div>
             </div>
@@ -1511,14 +1529,14 @@
                     </label>
                 </div>
                 <p class="text-xs text-rose-300">初始化後無法復原，建議先匯出備份。</p>
-                <button @click="exportToExcel" class="fd-reset-btn fd-btn-primary text-white">先匯出 Excel 備份</button>
+                <button @click="exportToExcel" class="fd-reset-btn fd-btn-secondary is-green">先匯出 Excel 備份</button>
                 <div v-if="resetMode" class="space-y-2">
-                    <label class="block text-xs text-slate-400">請輸入「<b class="text-rose-300">{{ resetWord }}</b>」兩個字確認</label>
+                    <label class="block text-xs text-slate-400">請輸入「<b class="text-rose-300">{{ resetWord }}</b>」確認</label>
                     <input v-model="resetConfirmText" type="text" autocomplete="off" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-base sm:text-sm text-slate-100 focus:border-rose-500 focus:outline-none">
                 </div>
                 <div class="fd-reset-actions">
-                    <button @click="requestClose('showResetModal')" class="fd-reset-btn bg-slate-800 hover:bg-slate-700 text-slate-200">取消</button>
-                    <button @click="confirmResetAll" :disabled="!resetMode || resetConfirmText.trim() !== resetWord" class="fd-reset-btn bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40 disabled:cursor-not-allowed">{{ resetActionLabel }}</button>
+                    <button @click="requestClose('showResetModal')" class="fd-reset-btn fd-btn-ghost">取消</button>
+                    <button @click="confirmResetAll" :disabled="!resetMode || resetConfirmText.trim() !== resetWord" class="fd-reset-btn fd-btn-primary is-danger text-white disabled:opacity-40 disabled:cursor-not-allowed">{{ resetActionLabel }}</button>
                 </div>
             </div>
         </div>
@@ -1624,8 +1642,8 @@
                     <input id="dialog-input" v-model="dialog.value" @keydown.enter.prevent="submitDialog" type="text" autocomplete="off" data-autofocus class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none">
                 </div>
                 <div class="flex justify-end gap-2 pt-3">
-                    <button v-if="!dialog.hideCancel" @click="cancelDialog" :data-autofocus="dialog.danger ? '' : null" class="px-4 h-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold">{{ dialog.cancelText }}</button>
-                    <button @click="submitDialog" :data-autofocus="(!dialog.danger && dialog.kind === 'confirm') ? '' : null" class="px-4 h-10 text-white rounded-lg text-xs font-bold" :class="dialog.danger ? 'bg-rose-600 hover:bg-rose-500' : 'fd-btn-primary'">{{ dialog.confirmText }}</button>
+                    <button v-if="!dialog.hideCancel" @click="cancelDialog" :data-autofocus="dialog.danger ? '' : null" class="px-4 h-10 fd-btn-secondary rounded-lg text-xs font-bold">{{ dialog.cancelText }}</button>
+                    <button @click="submitDialog" :data-autofocus="(!dialog.danger && dialog.kind === 'confirm') ? '' : null" class="px-4 h-10 text-white rounded-lg text-xs font-bold" :class="dialog.danger ? 'fd-btn-primary is-danger' : 'fd-btn-primary'">{{ dialog.confirmText }}</button>
                 </div>
             </div>
         </div>
@@ -1664,8 +1682,8 @@
                             <div class="flex justify-between items-center gap-2 mb-1">
                                 <label class="block text-slate-400 whitespace-nowrap">類別</label>
                                 <span class="flex items-center gap-2 whitespace-nowrap">
-                                    <button type="button" @click="openCategorySettings('map')" class="text-xs text-teal-400 hover:underline" title="調整各類別可選的項目（類別與項目的對照）" aria-label="調整類別與項目的對照">對照</button>
-                                    <button type="button" @click="promptAddOption('category')" class="text-xs text-emerald-400 fd-link-accent hover:underline">+ 新增</button>
+                                    <button type="button" @click="openCategorySettings('map')" class="text-xs fd-btn-ghost is-sky" title="調整各類別可選的項目（類別與項目的對照）" aria-label="調整類別與項目的對照">對照</button>
+                                    <button type="button" @click="promptAddOption('category')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
                                 </span>
                             </div>
                             <select v-model="expenseForm.category" @change="onCategoryChange" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
@@ -1675,7 +1693,7 @@
                         <div>
                             <div class="flex justify-between items-center mb-1">
                                 <label class="block text-slate-400">項目</label>
-                                <button type="button" @click="promptAddOption('item')" class="text-xs text-emerald-400 fd-link-accent hover:underline">+ 新增</button>
+                                <button type="button" @click="promptAddOption('item')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
                             </div>
                             <select v-model="expenseForm.item" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-if="formItems.legacy" :value="formItems.legacy">{{ formItems.legacy }}（不在此類別設定內）</option>
@@ -1691,7 +1709,7 @@
                         <div>
                             <div class="fd-lbl-row justify-between">
                                 <label class="text-slate-400">付款方式</label>
-                                <button type="button" @click="promptAddOption('payment')" class="text-xs text-emerald-400 fd-link-accent hover:underline">+ 新增</button>
+                                <button type="button" @click="promptAddOption('payment')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
                             </div>
                             <select v-model="expenseForm.paymentMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-for="pm in paymentMethodsList" :key="pm" :value="pm">{{ pm }}</option>
@@ -1724,8 +1742,8 @@
                     </div>
                     <div v-if="formCheck.length" class="fd-form-warn rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300"><div v-for="w in formCheckShort" :key="w">{{ w }}</div><div class="text-slate-400">{{ formCheckOnlyNote ? '只是提醒，仍可儲存' : '仍可儲存，之後可到設定修正' }}</div></div>
                     <div class="pt-3 flex items-center justify-end space-x-2 border-t border-slate-800 fd-sticky-foot">
-                        <button v-if="editingExpenseId" type="button" @click="deleteEditingExpense" class="fd-del-btn" aria-label="刪除這筆收支">刪除</button>
-                        <button type="button" @click="requestClose('showExpenseModal')" class="px-4 py-2 text-slate-400">取消</button>
+                        <button v-if="editingExpenseId" type="button" @click="deleteEditingExpense" class="fd-del-btn fd-btn-ghost is-danger" aria-label="刪除這筆收支">刪除</button>
+                        <button type="button" @click="requestClose('showExpenseModal')" class="px-4 py-2 fd-btn-ghost">取消</button>
                         <button type="submit" class="px-4 py-2 fd-btn-primary text-white rounded-lg">儲存</button>
                     </div>
                 </form>
@@ -1799,9 +1817,9 @@
                         </span>
                     </div>
                     <div class="pt-3 flex items-center justify-end space-x-2 border-t border-slate-800 fd-sticky-foot">
-                        <button v-if="editingStockId" type="button" @click="deleteEditingStock" class="fd-del-btn" aria-label="刪除這筆股票交易">刪除</button>
-                        <button type="button" @click="requestClose('showStockModal')" class="px-4 py-2 text-slate-400">取消</button>
-                        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg">儲存紀錄</button>
+                        <button v-if="editingStockId" type="button" @click="deleteEditingStock" class="fd-del-btn fd-btn-ghost is-danger" aria-label="刪除這筆股票交易">刪除</button>
+                        <button type="button" @click="requestClose('showStockModal')" class="px-4 py-2 fd-btn-ghost">取消</button>
+                        <button type="submit" class="px-4 py-2 fd-btn-primary is-stock text-white rounded-lg">儲存紀錄</button>
                     </div>
                 </form>
             </div>
@@ -1821,7 +1839,7 @@
                     <input v-model="targetBatchDate" type="date" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
                 </div>
                 <div class="pt-3 flex justify-end space-x-2 border-t border-slate-800 fd-sticky-foot">
-                    <button type="button" @click="requestClose('showBatchDateModal')" class="px-4 py-2 text-xs text-slate-400">取消</button>
+                    <button type="button" @click="requestClose('showBatchDateModal')" class="px-4 py-2 text-xs fd-btn-ghost">取消</button>
                     <button type="button" @click="applyBatchDate" class="px-4 py-2 fd-btn-primary text-white rounded-lg text-xs">確認更新</button>
                 </div>
             </div>
@@ -1842,7 +1860,7 @@
                     <p class="text-xs text-slate-400 mt-1">複製產生的新項目將套用此日期，其餘金額與類別項目維持不變。</p>
                 </div>
                 <div class="pt-3 flex justify-end space-x-2 border-t border-slate-800 fd-sticky-foot">
-                    <button type="button" @click="requestClose('showBatchCopyModal')" class="px-4 py-2 text-xs text-slate-400">取消</button>
+                    <button type="button" @click="requestClose('showBatchCopyModal')" class="px-4 py-2 text-xs fd-btn-ghost">取消</button>
                     <button type="button" @click="applyBatchCopy" class="px-4 py-2 fd-btn-primary text-white rounded-lg text-xs font-bold">確認複製</button>
                 </div>
             </div>
@@ -1872,7 +1890,7 @@
                     </div>
                 </div>
                 <div class="pt-3 fd-help-actions border-t border-slate-800">
-                    <button @click="downloadTemplateExcel" class="flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 rounded-lg text-xs font-bold transition">
+                    <button @click="downloadTemplateExcel" class="flex items-center space-x-1.5 fd-btn-primary text-white px-3 py-2 rounded-lg text-xs font-bold transition">
                         <i data-lucide="download" class="w-4 h-4"></i>
                         <span>下載 Excel 範例檔 (.xlsx)</span>
                     </button>
@@ -1992,6 +2010,19 @@ import { FdInfo } from './js/features/info.js';
                     iconRaf = requestAnimationFrame(() => { try { lucide.createIcons(); } catch (e) { console.warn('icons', e); } enhanceModals(); });
                 });
 
+                // 保底：任何新插入畫面的 <i data-lucide> 都補建圖示（不依賴 onUpdated 的排程；彈窗剛開啟、畫面持續更新時，圖示不會漏建）
+                let iconObs = null, iconTimer = 0;
+                const watchIcons = () => {
+                    if (iconObs || !window.lucide || typeof MutationObserver === 'undefined') return;
+                    iconObs = new MutationObserver((muts) => {
+                        if (iconTimer) return;
+                        const hit = muts.some((m) => Array.from(m.addedNodes).some((n) => n.nodeType === 1 && (n.matches('i[data-lucide]') || n.querySelector('i[data-lucide]'))));
+                        if (!hit) return;
+                        iconTimer = setTimeout(() => { iconTimer = 0; try { lucide.createIcons(); } catch (e) { console.warn('icons', e); } }, 0);
+                    });
+                    iconObs.observe(document.body, { childList: true, subtree: true });
+                };
+
                 onMounted(() => {
                     document.addEventListener('click', () => { if (!(ctx.keepToolsOpen && ctx.keepToolsOpen())) closeAllDropdowns(); });   // 匯入引導進行中不收起工具選單
                     // 升級：把這台裝置原本只存在本機的「已刪除選項」併入雲端設定（只做一次）
@@ -2002,6 +2033,7 @@ import { FdInfo } from './js/features/info.js';
                     }
                     document.addEventListener('keydown', handleGlobalKeydown);
                     if (window.lucide) lucide.createIcons();
+                    watchIcons();
                     if (gasApiUrl.value) syncFromCloud(true); else fetchStockPrices(true);
                     refreshDynamicOptions();
                     // 切回 App／網頁時自動同步，換裝置後不必手動按同步
@@ -2042,7 +2074,7 @@ import { FdInfo } from './js/features/info.js';
                 'onExpenseScroll', 'openBatchCopyModal', 'openBatchDateModal', 'openCardDetail',
                 'openCategorySettings', 'openExpenseModal', 'openPaymentSettings', 'openResetModal', 'openStockModal',
                 'payTab', 'paymentChartData', 'paymentMethodsList', 'prepaidUseCount',
-                'promptAddOption', 'sortOptions', 'savingIncomeInfo', 'kindAdvanced', 'showPassKind', 'showGuide', 'showGuideOverlay', 'showGuidePill', 'returnToGuide', 'guideVoluntary', 'guideAtEnd', 'selectGuideEnd', 'guideSummary', 'guideCurrent', 'selectGuideStep', 'skipGuideStep', 'runGuideStep', 'closeGuideOverlay', 'finishGuide', 'openGuide', 'formCheckOnlyNote', 'formCheckShort', 'guideSpot', 'spotSkip', 'popBodyClick', 'keepToolsOpen', 'finishSettings', 'settingsSession', 'openCat', 'openFix', 'openPay', 'expensePrepaid', 'resetMode', 'resetWord', 'realizedBySymbolList', 'realizedInfo', 'realizedRowsDesc', 'removeFundingRule',
+                'promptAddOption', 'sortOptions', 'savingIncomeInfo', 'kindAdvanced', 'showPassKind', 'showGuide', 'showGuideOverlay', 'showGuidePill', 'returnToGuide', 'guideVoluntary', 'guideAtEnd', 'selectGuideEnd', 'guideSummary', 'guideCurrent', 'selectGuideStep', 'skipGuideStep', 'runGuideStep', 'closeGuideOverlay', 'finishGuide', 'openGuide', 'formCheckOnlyNote', 'formCheckShort', 'etfIncDiv', 'etfView', 'openHold', 'guideSpot', 'spotSkip', 'popBodyClick', 'keepToolsOpen', 'finishSettings', 'settingsSession', 'openCat', 'openFix', 'openPay', 'expensePrepaid', 'resetMode', 'resetWord', 'realizedBySymbolList', 'realizedInfo', 'realizedRowsDesc', 'removeFundingRule',
                 'requestClose', 'resetAllData', 'resetConfirmText', 'resetFilters', 'resetStockFilters',
                 'runToastAction', 'saveApiUrl', 'saveExpenseSubmit', 'saveStockTradeSubmit', 'selectedCategoryFilters',
                 'selectedExpenseIds', 'selectedExpenseStats', 'selectedItemFilters', 'selectedMonth', 'selectedPaymentFilters',

@@ -1,7 +1,8 @@
 // FinDash 功能模組：Excel 匯入／匯出
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { cleanSymbol } from '../logic/symbol.js';
-import { buildImportPreview } from '../logic/importer.js';
+import { buildImportPreview, importAdditions } from '../logic/importer.js';
+import { assignCategoryColors } from '../logic/ledger.js';
 import { savingIncomeNote } from '../logic/datacheck.js';
 import { insertAtDayStart } from '../logic/order.js';
 
@@ -75,13 +76,13 @@ export const useImportExport = (ctx) => {
         if (!p) return null;
         const f = (list) => ({ total: list.length, invalid: list.filter(r => r.invalid).length, dup: list.filter(r => r.dup).length, mismatch: list.filter(r => r.mismatch).length, payBad: list.filter(r => r.payBad).length, savingIn: list.filter(r => r.savingIncome).length,
             will: list.filter(r => !r.invalid && !(p.skipDup && r.dup)).length });
-        return { exp: f(p.expenses), stock: f(p.stocks) };
+        return { linkedPay: ctx.defaultStockPay(), exp: f(p.expenses), stock: f(p.stocks), add: importAdditions(p.expenses, appSettings.value.categoryItems || {}, appSettings.value.hiddenOptions || [], p.skipDup) };
     });
     const importIssues = computed(() => {
         const p = importPreview.value;
         if (!p) return [];
         const out = [];
-        p.expenses.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同紀錄）' : [r.mismatch ? `不在類別對照表內（${r.category}／${r.item}）` : '', r.payBad ? `付款方式「${r.paymentMethod}」已被刪除` : '', r.savingIncome ? savingIncomeNote() : ''].filter(Boolean).join('；')); if (why) out.push({ key: 'e' + r.row, kind: '收支', row: r.row, text: `${r.date} ${r.item} ${r.amount}`, why, bad: !!r.invalid }); });
+        p.expenses.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同紀錄）' : [(r.mismatch && !p.addOptions) ? `不在類別對照表內（${r.category}／${r.item}）` : '', r.payBad ? `付款方式「${r.paymentMethod}」已被刪除` : '', r.savingIncome ? savingIncomeNote() : ''].filter(Boolean).join('；')); if (why) out.push({ key: 'e' + r.row, kind: '收支', row: r.row, text: `${r.date} ${r.item} ${r.amount}`, why, bad: !!r.invalid }); });
         p.stocks.forEach(r => { const why = r.invalid || (r.dup ? '疑似重複（已有相同交易）' : ''); if (why) out.push({ key: 's' + r.row, kind: '股票', row: r.row, text: `${r.date} ${r.action} ${r.symbol} ${r.shares} 股`, why, bad: !!r.invalid }); });
         return out.sort((a, b) => Number(b.bad) - Number(a.bad));
     });
@@ -96,7 +97,7 @@ export const useImportExport = (ctx) => {
                 const sheetRows = (i) => workbook.SheetNames.length > i ? XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[i]]) : [];
                 const p = buildImportPreview(sheetRows(0), sheetRows(1), expenses.value, stockTrades.value, appSettings.value.categoryItems, todayStr(), XLSX.SSF, appSettings.value.hiddenOptions || [], appSettings.value, importDefaults());
                 if (!p.expenses.length && !p.stocks.length) { showToast('檔案裡沒有可匯入的資料，請確認欄位名稱（可看「匯入說明」）。', 'error'); return; }
-                importPreview.value = { fileName: file.name, ...p, skipDup: true, createLinked: false };
+                importPreview.value = { fileName: file.name, ...p, skipDup: true, createLinked: false, addOptions: true };
                 showImportPreviewModal.value = true;
             } catch (err) {
                 console.warn('匯入解析失敗', err);
@@ -111,6 +112,16 @@ export const useImportExport = (ctx) => {
         if (!p) return;
         const keep = (r) => !r.invalid && !(p.skipDup && r.dup);
         captureUndo();
+        // 一併新增缺少的類別、項目與對照（預設勾選）：新類別屬性＝一般消費、自動配色；既有類別補上檔案裡出現的項目
+        if (p.addOptions) {
+            const add = importAdditions(p.expenses, appSettings.value.categoryItems || {}, appSettings.value.hiddenOptions || [], p.skipDup);
+            if (add.pairs) {
+                const m = { ...(appSettings.value.categoryItems || {}) };
+                Object.entries(add.map).forEach(([c, items]) => { const cur = m[c]; m[c] = Array.from(new Set([...(Array.isArray(cur) ? cur : []), ...items])); });
+                appSettings.value.categoryItems = m;
+                assignCategoryColors(appSettings.value, add.newCats);
+            }
+        }
         const usedExp = new Set(expenses.value.map(e => String(e.id)));
         const usedTrade = new Set(stockTrades.value.map(t => String(t.id)));
         let seq = Date.now();

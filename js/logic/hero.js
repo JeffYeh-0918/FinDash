@@ -56,6 +56,10 @@ export const trendGeometry = (series, w = 440, h = 120, padX = 22, top = 28, bot
     return { points: dots.map(d => `${d.x},${d.y}`).join(' '), dots, zeroY };
 };
 
+// ETF 持股報酬率的顯示切換（9-5 C 方案）：含息／不含息。回傳目前模式要顯示的損益與報酬率，以及「另一種」的數字（小字用）
+export const etfView = (sum, incDiv) => (incDiv
+    ? { inc: true, label: '含息', pl: sum.incAmount, rate: sum.rateInc, otherLabel: '不含息', otherPl: sum.unrealized, otherRate: sum.rateEx }
+    : { inc: false, label: '不含息', pl: sum.unrealized, rate: sum.rateEx, otherLabel: '含息', otherPl: sum.incAmount, otherRate: sum.rateInc });
 // ETF 持股報酬率（以「目前仍持有」的成本為分母，與持股卡同一套定義）
 // 含息 = 未實現損益 + 仍持有標的的股息；已賣光標的的股息不算進分子（分母沒有它們的成本）
 export const etfReturn = (holdings) => {

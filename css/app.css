@@ -545,8 +545,7 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 /* 空狀態引導 */
 .fd-empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.5rem 1rem; color: rgb(var(--t-slate-400)); font-size: .85rem; line-height: 1.5; }
 .fd-empty b { color: rgb(var(--t-slate-200)); font-size: .95rem; font-weight: 600; }
-.fd-empty-btn { margin-top: .25rem; min-height: 2.5rem; padding: 0 1rem; border-radius: .5rem; border: 1px solid rgb(var(--c-emerald-400) / 0.45); background: rgb(var(--c-emerald-500) / 0.12); color: rgb(var(--t-emerald-300)); font-size: .85rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease, transform .1s ease; }
-.fd-empty-btn:hover { background: rgb(var(--c-emerald-500) / 0.22); }
+.fd-empty-btn { margin-top: .25rem; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: .5rem; font-size: .85rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease, transform .1s ease; }   /* 顏色由 fd-btn-primary／secondary 提供（5b） */
 .fd-empty-btn:active { transform: scale(.97); }
 /* 載入骨架畫面（Vue 啟動前顯示，啟動後淡出） */
 #fd-boot { position: fixed; inset: 0; z-index: 100; display: flex; background: rgb(var(--c-slate-900)); transition: opacity .25s ease; }
@@ -646,8 +645,6 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 :root[data-theme="light"] .fd-logo-mark { background: var(--accent-solid); color: #fff; }
 :root[data-theme="light"] .fd-tabs2::after { background: var(--accent-solid); }
 :root[data-theme="light"] .fd-tabs2 > button.is-on { color: var(--accent-text); }
-:root[data-theme="light"] .fd-empty-btn { border-color: rgb(180 83 47 / .5); color: var(--accent-text); }
-:root[data-theme="light"] .fd-empty-btn:hover { background: rgb(180 83 47 / .12); }
 :root[data-theme="light"] .fd-theme-track { background: #ecdcb9; border-color: #dcc9a3; }
 :root[data-theme="light"] .fd-theme-knob { background: #fffdf8; box-shadow: 0 1px 3px rgba(90, 60, 30, .3); }
 /* 亮色的陰影：暖棕、低透明度（深色用的純黑重陰影在奶油底上太髒） */
@@ -972,7 +969,7 @@ th .fd-tip { margin-left: .25rem; }
 .fd-fdrawer .fd-fd-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .fd-fdrawer .fd-fd-reset { font-size: 0.8rem; text-decoration: underline; color: var(--text-muted); padding: 0.5rem 0.25rem; }
 .fd-fdrawer .fd-fd-reset:disabled { opacity: 0.4; text-decoration: none; }
-.fd-fdrawer .fd-fd-done { flex: 1; height: 2.5rem; border-radius: 0.75rem; font-size: 0.85rem; font-weight: 700; color: var(--on-accent); background: var(--accent); }
+.fd-fdrawer .fd-fd-done { flex: 1; height: 2.5rem; border-radius: 0.75rem; font-size: 0.85rem; font-weight: 700; }
 .fd-fdrawer .fd-ff-reset { display: none; }
 /* 抽屜裡的多選清單改成「往上展開」（往下會被螢幕底部切掉） */
 .fd-fdrawer .fd-ms-pop { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 0.25rem; left: 0; right: 0; clip-path: inset(100% -24px 0 -24px round .75rem); }
@@ -1260,7 +1257,6 @@ html.fd-spot-lock, html.fd-spot-lock body { overflow: hidden; }   /* 聚光燈�
 @media (prefers-reduced-motion: reduce) { .fd-splash-mark.fd-logo-mark, .fd-splash-name, .fd-splash-sub, .fd-splash-bar > i { animation: none; } }
 
 /* 暖色版：這幾處原本是橄欖綠，改用主題色（陶土橘）；收入、賣出等「正向金額」的綠色維持不動 */
-:root[data-theme="light"] .fd-empty-btn { background: rgb(180 83 47 / .1); }
 :root[data-theme="light"] .fd-link-accent { color: var(--accent-text); }
 :root[data-theme="light"] .fd-sel-btn:focus, :root[data-theme="light"] .fd-sel-btn[aria-expanded="true"], :root[data-theme="light"] .focus\:border-emerald-500:focus { border-color: var(--accent); }
 :root[data-theme="light"] input[type="checkbox"].text-emerald-500 { color: var(--accent-solid); }
@@ -1272,8 +1268,6 @@ html.fd-spot-lock, html.fd-spot-lock body { overflow: hidden; }   /* 聚光燈�
 .fd-ms-btn:focus, .fd-ms-btn[aria-expanded="true"] { border-color: rgb(var(--ms-accent)); }
 .fd-ms-all { color: var(--ms-text); }
 .fd-ms-chk { color: rgb(var(--ms-accent)); accent-color: rgb(var(--ms-accent)); }
-.fd-empty-btn.is-stock { border-color: rgb(var(--c-indigo-400) / .45); background: rgb(var(--c-indigo-500) / .12); color: rgb(var(--t-indigo-300)); }
-.fd-empty-btn.is-stock:hover { background: rgb(var(--c-indigo-500) / .22); }
 /* 切換開關：按下的當下就先朝目標那一側伸出一小段（觸控的 :active 有延遲，快速點一下看不到），放開後才果凍式移過去 */
 .fd-seg2.is-pressing::before { transition: left .12s ease-out, right .12s ease-out, opacity .2s ease; }
 
@@ -1294,3 +1288,78 @@ html.fd-spot-lock, html.fd-spot-lock body { overflow: hidden; }   /* 聚光燈�
 /* 暖色模式：電腦版選取後的統計欄（日常收支、ETF）改用主題色 */
 :root[data-theme="light"] .fd-selstat.bg-emerald-500\/10, :root[data-theme="light"] .fd-selstat.bg-indigo-500\/10 { background-color: rgb(180 83 47 / .10); border-color: rgb(180 83 47 / .30); }
 :root[data-theme="light"] .fd-selstat :is(.text-emerald-400, .text-indigo-300) { color: var(--accent-text); }
+
+/* ===== 階段五 5a：ETF 持股報酬率 toggle（說明列右側「不含息｜含息」）===== */
+.fd-kpi-noterow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-3); }
+.fd-kpi-noterow .fd-seg2 { flex: none; }
+
+/* ===== 持股卡：手機版（<768px）一檔一列，點開才看詳細；電腦版維持原本的卡片 ===== */
+.fd-hold-sum { display: none; }
+@media (max-width: 767.98px) {
+    .fd-hold-sum { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 2.75rem; padding: var(--sp-2) var(--sp-3); border: 1px solid rgb(var(--c-slate-800)); border-radius: .75rem; background: rgb(var(--c-slate-900) / .5); color: inherit; text-align: left; cursor: pointer; }
+    .fd-hold-sum-k { display: flex; flex-direction: column; font-size: .75rem; color: rgb(var(--t-slate-400)); }
+    .fd-hold-sum-k b { font-size: .875rem; font-weight: 600; color: rgb(var(--t-slate-100)); }
+    .fd-hold-sum-k { flex: none; }
+    .fd-hold-sum-pl { flex: 1 1 0; min-width: 0; margin-left: auto; text-align: right; }   /* 與左邊「市值」同樣：標題在上、數值在下，兩欄對齊 */
+    .fd-hold-sum-v { display: flex; flex-direction: column; align-items: flex-end; row-gap: 0; }   /* 5a plus5：不論放不放得下，（百分比）一律在金額下一行、靠右 */
+    .fd-hold-sum-v > span { white-space: nowrap; }
+    .fd-hold-sum-v > span + span { font-size: .75rem; font-weight: 600; }   /* 與展開後「未實現損益」一樣：金額 14px、百分比 12px 半粗體 */
+    .fd-hold-sum .fd-acc-chev { color: rgb(var(--t-slate-400)); }
+    .fd-hold-sum-close { display: none; }
+    .fd-hold.is-open .fd-hold-sum { justify-content: center; }
+    .fd-hold.is-open .fd-hold-sum .fd-hold-sum-k, .fd-hold.is-open .fd-hold-sum .fd-hold-sum-pl { display: none; }   /* 展開後詳細資料裡已有市值與損益：摘要列只留「收合」 */
+    .fd-hold.is-open .fd-hold-sum .fd-hold-sum-close { display: inline; font-size: .8125rem; color: rgb(var(--t-slate-400)); }
+    .fd-hold.is-open .fd-hold-sum .fd-acc-chev { transform: rotate(-90deg); }
+    .fd-hold:not(.is-open) .fd-hold-detail { display: none; }
+    .fd-hold.is-open .fd-hold-detail > * + * { margin-top: var(--sp-3); }
+}
+
+/* ===== 匯入預覽的「匯入前請確認」區塊：獨立醒目、放在按鈕列正上方；每項一行重點，細節收進 ⓘ ===== */
+.fd-impopt { border: 1px solid rgb(var(--g-hi) / .55); background: rgb(var(--g-solid) / .08); border-radius: .875rem; padding: var(--sp-3); }
+.fd-impopt-title { margin-bottom: var(--sp-2); font-size: .875rem; font-weight: 700; color: rgb(var(--g-hi)); }
+.fd-impopt-row { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: start; min-height: 2.75rem; padding: var(--sp-2) 0; cursor: pointer; }
+.fd-impopt-row + .fd-impopt-row { border-top: 1px solid rgb(var(--g-hi) / .25); }
+.fd-impopt-row > input[type="checkbox"] { margin: 0; }   /* 預設大小（與其他勾選框一致），與標題第一行同高 */
+.fd-impopt-row > .fd-tip { margin: 0; width: 1rem; height: 1rem; min-width: 0; min-height: 0; }
+.fd-impopt-txt { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: .75rem; line-height: 1.5; color: rgb(var(--t-slate-400)); }
+.fd-impopt-txt b { display: block; font-size: .8125rem; line-height: 1rem; font-weight: 700; color: rgb(var(--t-slate-100)); white-space: nowrap; }
+
+/* ===== V27.7 5b 按鈕分級（只管顏色與狀態，不改高度）=====
+   主要 fd-btn-primary（is-stock 藍、is-danger 紅）／次要 fd-btn-secondary（is-danger）／文字 fd-btn-ghost（is-accent、is-danger、is-link） */
+.fd-btn-primary { color: #fff; }
+.fd-btn-primary.is-stock { background-color: rgb(var(--c-indigo-600)); }
+.fd-btn-primary.is-stock:hover:not(:disabled) { background-color: rgb(var(--c-indigo-500)); }
+.fd-btn-primary.is-danger { background-color: rgb(var(--c-rose-600)); }
+.fd-btn-primary.is-danger:hover:not(:disabled) { background-color: rgb(var(--c-rose-500)); }
+.fd-btn-secondary { background-color: rgb(var(--c-slate-800)); color: rgb(var(--t-slate-200)); box-shadow: inset 0 0 0 1px rgb(var(--c-slate-700)); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.fd-btn-secondary:hover:not(:disabled) { background-color: rgb(var(--c-slate-700)); }
+:root[data-theme="light"] .fd-btn-secondary:not(.is-danger):not(.is-green):not(.is-indigo):not(.is-amber):not(.is-sky) { background-color: rgb(255 252 246); color: rgb(var(--t-slate-100)); box-shadow: inset 0 0 0 1.5px rgb(125 95 75 / .6); }   /* 暖色版：次要按鈕的框要看得清楚，不能像停用 */
+:root[data-theme="light"] .fd-btn-secondary:not(.is-danger):not(.is-green):not(.is-indigo):not(.is-amber):not(.is-sky):hover:not(:disabled) { background-color: rgb(245 236 224); }
+.fd-btn-secondary.is-danger { background-color: rgb(var(--c-rose-500) / .15); color: rgb(var(--t-rose-300)); box-shadow: inset 0 0 0 1px rgb(var(--c-rose-500) / .6); }
+.fd-btn-secondary.is-danger:hover:not(:disabled) { background-color: rgb(var(--c-rose-500) / .25); }
+/* 淡底＋色框＋同色文字：色調依所在分頁／原有配色（green＝日常收支、indigo／amber＝填付款日／填結算日、sky＝信用卡） */
+.fd-btn-secondary.is-green { background-color: rgb(var(--c-emerald-500) / .15); color: rgb(var(--t-emerald-300)); box-shadow: inset 0 0 0 1px rgb(var(--c-emerald-500) / .6); }
+.fd-btn-secondary.is-green:hover:not(:disabled) { background-color: rgb(var(--c-emerald-500) / .25); }
+.fd-btn-secondary.is-indigo { background-color: rgb(var(--c-indigo-500) / .15); color: rgb(var(--t-indigo-300)); box-shadow: inset 0 0 0 1px rgb(var(--c-indigo-500) / .6); }
+.fd-btn-secondary.is-indigo:hover:not(:disabled) { background-color: rgb(var(--c-indigo-500) / .25); }
+.fd-btn-secondary.is-amber { background-color: rgb(var(--c-amber-500) / .15); color: rgb(var(--t-amber-300)); box-shadow: inset 0 0 0 1px rgb(var(--c-amber-500) / .6); }
+.fd-btn-secondary.is-amber:hover:not(:disabled) { background-color: rgb(var(--c-amber-500) / .25); }
+:root[data-theme="light"] .fd-btn-secondary.is-green { background-color: rgb(180 83 47 / .12); color: var(--accent-text); box-shadow: inset 0 0 0 1px rgb(180 83 47 / .5); }
+:root[data-theme="light"] .fd-btn-secondary.is-green:hover:not(:disabled) { background-color: rgb(180 83 47 / .2); }
+:root:not([data-theme="light"]) .fd-btn-secondary.is-sky { background-color: rgb(var(--c-sky-500) / .15); color: rgb(var(--t-sky-300)); box-shadow: inset 0 0 0 1px rgb(var(--c-sky-500) / .6); }
+:root:not([data-theme="light"]) .fd-btn-secondary.is-sky:hover:not(:disabled) { background-color: rgb(var(--c-sky-500) / .25); }
+:root:not([data-theme="light"]) .fd-btn-primary.is-card { background-color: rgb(var(--c-sky-700)); }
+:root:not([data-theme="light"]) .fd-btn-primary.is-card:hover:not(:disabled) { background-color: rgb(var(--c-sky-600)); }
+.fdm-btn.fd-btn-primary, .fdm-btn.fd-btn-secondary { border-color: transparent; }
+.fd-btn-ghost { background: none; color: rgb(var(--t-slate-400)); cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+.fd-btn-ghost:hover:not(:disabled) { color: rgb(var(--t-slate-200)); }
+.fd-btn-ghost.is-accent { color: rgb(var(--t-emerald-400)); }   /* 與原本的綠色連結一致；暖色版下面改用主題色 */
+.fd-btn-ghost.is-accent:hover:not(:disabled) { text-decoration: underline; }
+:root[data-theme="light"] .fd-btn-ghost.is-accent { color: var(--accent-text); }
+.fd-btn-ghost.is-danger { color: rgb(var(--t-rose-400)); }
+.fd-btn-ghost.is-item { color: rgb(var(--t-indigo-400)); }
+.fd-btn-ghost.is-sky { color: rgb(var(--t-sky-400)); }
+.fd-btn-ghost.is-item:hover:not(:disabled), .fd-btn-ghost.is-sky:hover:not(:disabled) { text-decoration: underline; }
+.fd-btn-ghost.is-danger:hover:not(:disabled) { color: rgb(var(--t-rose-300)); }
+.fd-btn-ghost.is-link { text-decoration: underline; }
+.fd-btn-primary:disabled, .fd-btn-secondary:disabled, .fd-btn-ghost:disabled { cursor: not-allowed; }

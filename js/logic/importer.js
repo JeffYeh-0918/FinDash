@@ -71,3 +71,25 @@ export const buildImportPreview = (expRows, stockRows, existingExp, existingStoc
     });
     return { expenses, stocks };
 };
+
+// 階段五：匯入時「一併新增缺少的類別、項目與對照」。只看會匯入的紀錄（不是無效、也不是被略過的重複）裡「不在對照表」的組合：
+// 每個類別只允許「檔案裡實際出現過的項目」；使用者已刪除過的名稱（hiddenOptions）不補；已是「允許全部項目」的類別不用處理。
+// 回傳 { map: { 類別: [項目…] }, newCats: [新類別], newItems: [清單裡原本沒有的項目], pairs: 對照組合數 }
+export const importAdditions = (records, catItems, hiddenOptions = [], skipDup = true) => {
+    const map = {};
+    (records || []).forEach(r => {
+        if (!r || r.invalid || (skipDup && r.dup) || !r.mismatch) return;
+        if (hiddenOptions.includes(r.category) || hiddenOptions.includes(r.item)) return;
+        const cur = catItems && catItems[r.category];
+        if (cur === '*') return;
+        if (Array.isArray(cur) && cur.includes(r.item)) return;
+        (map[r.category] = map[r.category] || []);
+        if (!map[r.category].includes(r.item)) map[r.category].push(r.item);
+    });
+    const known = new Set();
+    Object.values(catItems || {}).forEach(a => { if (Array.isArray(a)) a.forEach(x => known.add(x)); });
+    const newCats = Object.keys(map).filter(c => !(catItems && Object.prototype.hasOwnProperty.call(catItems, c)));
+    const newItems = [];
+    Object.values(map).forEach(a => a.forEach(x => { if (!known.has(x) && !newItems.includes(x)) newItems.push(x); }));
+    return { map, newCats, newItems, pairs: Object.values(map).reduce((n, a) => n + a.length, 0) };
+};

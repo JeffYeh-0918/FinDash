@@ -392,7 +392,7 @@ test('導覽畫面：新使用者強制進入（沒有 ✕、沒有守門與圓�
     assert.match(html, /<p v-if="guideSummary\.allResolved" class="fd-guide-note">已經有舊資料？/, '備註在整張卡片最下方，五關處理完才出現');
     assert.ok(!html.includes('fd-guide-foot') && !html.includes('fd-guide-finish'));
     assert.match(html, /<button v-if="showGuidePill" type="button" class="fd-guide-pill" @click="returnToGuide">/);
-    assert.equal((html.match(/<button type="button" class="fd-empty-btn" @click="openExpenseModal\(\)">記第一筆收支<\/button>/g) || []).length, 2);
+    assert.equal((html.match(/<button type="button" class="fd-empty-btn fd-btn-primary" @click="openExpenseModal\(\)">記第一筆收支<\/button>/g) || []).length, 2);
     for (const lab of ['付款方式小提醒', '類別與項目小提醒']) assert.ok(html.includes(`<fd-info label="${lab}" list>`), lab);
     const su = read('js/features/settings-ui.js');
     assert.ok(su.includes('const guideForced = computed(() => shouldShowGuide('), '新使用者強制');
@@ -498,7 +498,7 @@ test('stage4h 設定視窗：快照還原（完成＝確認、取消／✕／Esc
     assert.ok(sy.includes('if (suppressDirty || hold) return;') && sy.includes('if (!getUrl() || pushing || hold) return false;'), '開著設定視窗時暫停上傳');
     assert.ok(read('js/features/sync-ui.js').includes('holdUpload: (v) => engine.setHold(v)'));
     assert.equal((html.match(/@click="finishSettings\('show(CategoryMap|CardSettings)Modal'\)"/g) || []).length, 2, '兩個設定視窗的「完成」');
-    assert.equal((html.match(/@click="requestClose\('show(CategoryMap|CardSettings)Modal'\)" class="px-4 py-2 text-xs text-slate-400">取消/g) || []).length, 2, '兩個設定視窗都有「取消」');
+    assert.equal((html.match(/@click="requestClose\('show(CategoryMap|CardSettings)Modal'\)" class="px-4 py-2 text-xs fd-btn-ghost">取消/g) || []).length, 2, '兩個設定視窗都有「取消」');
     assert.ok(html.includes('<div v-if="undoToast && !settingsSession"'), '設定視窗內不顯示 10 秒復原');
 });
 test('stage4h 設定視窗：精簡列表（一次開一個）、展開區不加內層捲軸、不符合卡片摺疊、按鈕列單行', () => {
@@ -535,8 +535,8 @@ test('plus4 篩選清單配色：日常收支綠、ETF 藍、暖色一律主題�
     assert.ok(!/class="[^"]*fd-ms-btn[^"]*focus:border-emerald/.test(html) && !html.includes('text-emerald-500">\n                            <span>{{ o.label }}'), '篩選清單不再寫死 emerald');
     assert.match(css, /\.fd-ms\[data-tone="stock"\] \{ --ms-accent: var\(--c-indigo-500\)/);
     assert.match(css, /:root\[data-theme="light"\] \.fd-ms, :root\[data-theme="light"\] \.fd-ms\[data-tone="stock"\] \{ --ms-accent: 180 83 47; --ms-text: var\(--accent-text\); \}/);
-    assert.equal((html.match(/class="fd-empty-btn is-stock"/g) || []).length, 2);
-    assert.match(css, /\.fd-empty-btn\.is-stock \{ border-color: rgb\(var\(--c-indigo-400\)/);
+    assert.equal((html.match(/class="fd-empty-btn fd-btn-primary is-stock"/g) || []).length, 2);
+    assert.match(css, /\.fd-btn-primary\.is-stock \{ background-color: rgb\(var\(--c-indigo-600\)\); \}/);
 });
 test('plus4 切換開關按下預覽；縮小視窗（手機版面）滑鼠長按進入選取', () => {
     const mo = read('js/features/motion.js'), cd = read('js/features/card-drag.js');

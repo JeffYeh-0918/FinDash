@@ -358,26 +358,32 @@ export const useSettingsUi = (ctx) => {
         document.addEventListener('wheel', spotBlockScroll, { capture: true, passive: false }); document.addEventListener('touchmove', spotBlockScroll, { capture: true, passive: false }); document.addEventListener('keydown', onSpotKey, true);
         spotRaf = requestAnimationFrame(spotLoop);
     };
-    // 開場動畫：新使用者（含初始化之後）先播一小段品牌開場，淡出後停一下，才出現聚光燈（中間不再是靜止的空畫面）
-    const showSplash = ref(false);
+    // 開場動畫：每次開啟系統都先播一小段品牌開場（淡出後才是畫面）；新使用者（含初始化之後）在開場結束後停一下才出現聚光燈。
+    // 系統設為「減少動態效果」時不播開場。
+    const stillMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const showSplash = ref(!stillMotion);
+    let launchSplash = showSplash.value;   // true＝開啟系統時的那一次開場還沒播完
     let splashTimer = 0;
     const spotToTop = () => {   // 初始化後頁面可能停在下方：先回到最上面
         try { window.scrollTo(0, 0); } catch (e) { /* 忽略 */ }
         [].forEach.call(document.querySelectorAll('.fd-side-scroll, .fd-main'), (n) => { n.scrollTop = 0; });
     };
     watch(spotWaiting, (v) => {
-        clearTimeout(spotTimer); clearTimeout(splashTimer);
+        clearTimeout(spotTimer);
         if (v) {
-            const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (still) spotTimer = setTimeout(() => { if (spotWaiting.value) startSpot('new'); }, SPOT_DELAY_MS);
+            if (stillMotion) spotTimer = setTimeout(() => { if (spotWaiting.value) startSpot('new'); }, SPOT_DELAY_MS);
             else {
                 spotToTop();
-                showSplash.value = true;
-                splashTimer = setTimeout(() => { showSplash.value = false; }, SPLASH_MS);
+                if (!launchSplash) {   // 開啟之後才變成新使用者（例如初始化）：另外再播一次開場
+                    clearTimeout(splashTimer);
+                    showSplash.value = true;
+                    splashTimer = setTimeout(() => { showSplash.value = false; }, SPLASH_MS);
+                }
                 spotTimer = setTimeout(() => { if (spotWaiting.value) startSpot('new'); }, SPLASH_MS + SPOT_AFTER_SPLASH_MS);
             }
-        } else { showSplash.value = false; if (spotMode.value === 'new') endSpot(); }
+        } else { if (!launchSplash) showSplash.value = false; if (spotMode.value === 'new') endSpot(); }
     }, { immediate: true });
+    nextTick(() => { if (launchSplash) splashTimer = setTimeout(() => { launchSplash = false; showSplash.value = false; }, SPLASH_MS); });   // 畫面出現後才開始計時
     // 「我已有資料，略過」：導覽直接設為完成（五關都標成略過），接著指到匯入（框框不動，清單捲動）；匯入階段的「先不匯入」＝結束提示
     // 工具選單的點擊：匯入階段點了「匯入說明」，選單要留著（框框不動、清單位置不變），其他情況照舊「點選單裡任何地方就收起」
     const keepToolsOpen = () => spotMode.value === 'import' && spotImportStep.value === 'file';   // 「全頁點一下就收起選單」的監聽（index.html）也要看這個

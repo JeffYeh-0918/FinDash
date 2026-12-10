@@ -9,7 +9,7 @@
 | `index.html` | 畫面範本＋主程式；**頂端的 import map 是各模組的版本對照表** |
 | `css/app.css` | 手寫樣式 |
 | `css/tailwind.css` | Tailwind 預先編譯結果（**要先 build 並提交**） |
-| `js/logic/*.js` | 純邏輯模組（不碰畫面，可直接測試） |
+| `js/logic/*.js` | 純邏輯模組（不碰畫面，可直接測試）：`ledger`／`roles`／`datacheck`（業務規則與資料檢查）、`importer`、`hero`（主角區與 ETF 含息切換）、`guide`（新手導覽與聚光燈）、`sortlist`／`drag`／`reorder`／`order`（排序與拖曳）等 |
 | `js/data/api.js` | **唯一與後端溝通的介面**（Apps Script、FinMind）；之後換資料庫只重寫它與 `convert.js` |
 | `js/data/convert.js` | 本機資料 ↔ 雲端資料的轉換（日期統一、股票代碼清理、上傳格式） |
 | `js/data/sync.js` | 同步引擎（版本號、未同步旗標、延遲上傳、衝突／縮水／雲端為空的保護），不含畫面 |
@@ -24,18 +24,23 @@
 | 檔案 | 管什麼 |
 |---|---|
 | `state.js` | 核心資料與共用狀態：收支、股票、設定、篩選條件、彈窗開關、表單 |
-| `options.js` | 類別／項目／付款方式的選項清單與增刪改名 |
-| `ui.js` | 提示條、確認／輸入視窗、復原 |
-| `sync-ui.js` | 雲端同步接線：狀態徽章、API 設定、清空重來 |
-| `modals.js` | 彈窗規則：Esc、點背景、焦點管理、未儲存內容詢問 |
-| `charts.js` | 所有圖表（Chart.js） |
-| `import-export.js` | Excel 匯入／匯出、匯入預覽 |
-| `settings-ui.js` | 設定視窗：類別與項目（屬性、顏色）、付款與帳單 |
+| `options.js` | 類別／項目／付款方式的選項清單與增刪改名、拖曳排序寫回 |
+| `ui.js` | 提示條、確認／輸入視窗、復原（10 秒） |
+| `sync-ui.js` | 雲端同步接線：狀態徽章、API 設定、初始化、暫停上傳（設定視窗開著時） |
+| `modals.js` | 彈窗規則：Esc、點背景、焦點管理、未儲存內容詢問；**設定視窗「完成才生效」的快照／還原** |
+| `charts.js` | 所有圖表（Chart.js），含持股配置甜甜圈與圓心（跟著 ETF 含息／不含息切換） |
+| `import-export.js` | Excel 匯入／匯出、匯入預覽（「匯入前請確認」選項、一併新增缺少的類別與項目） |
+| `settings-ui.js` | 設定視窗：類別與項目（精簡列表、屬性、顏色、系統用途）、付款與帳單、初始化、**新手導覽與聚光燈** |
 | `expenses.js` | 日常收支：篩選、分頁、勾選合計、新增／編輯／刪除、批次操作 |
-| `stocks.js` | 股票：持股與損益、報價、篩選、交易新增／編輯／刪除、與收支連動 |
+| `stocks.js` | 股票：持股與損益、報價、篩選、交易新增／編輯／刪除、與收支連動、ETF 含息／不含息 toggle、手機持股卡摺疊 |
 | `ledger-view.js` | 月收支表、頁面上方卡片、信用卡待結算、圖表資料 |
-| `mobile-cards.js` | 手機與平板（< 1024px）的卡片：依日期分組、類別圖示、選取、月收支比例條 |
-| `card-drag.js` | 拖曳排序（Pointer Events，手機／平板卡片與電腦表格共用）：長按選取、浮動卡片堆、插入指示線、邊緣自動捲動、Esc 取消。排序與幾何邏輯在 `js/logic/reorder.js`（`moveGroup`）、`js/logic/drag.js` |
+| `mobile-cards.js` | 手機與平板（< 1024px）的卡片：依日期分組、類別圖示、選取、月收支比例條、篩選抽屜 |
+| `card-drag.js` | 明細拖曳排序（Pointer Events）：長按選取（觸控；縮小視窗時滑鼠也可）、浮動卡片堆、插入指示線、邊緣自動捲動、Esc 取消 |
+| `fd-sort.js` | 設定頁清單的拖曳排序（`v-fd-sort`）：與 `card-drag.js` 同一套手勢，防誤觸 |
+| `fd-select.js` | 自製下拉（`v-fd-select`）：只在滑鼠環境啟用，觸控保留原生選擇器 |
+| `info.js` | ⓘ 說明元件 `fd-info`（電腦浮窗、手機底部面板） |
+| `nav.js`、`motion.js` | 換頁與導覽動畫；切換開關的果凍動畫與按下預覽、數字滾動 `fd-num` |
+| `theme.js`、`privacy.js` | 亮／深主題；隱藏金額 |
 
 **找功能**：想改哪個畫面的行為，就開對應的檔案；畫面本身（HTML）仍在 `index.html`。
 
@@ -65,16 +70,36 @@ npm run verify         # 一次跑：單元測試＋變數宣告檢查＋介面�
 ## 日常流程
 
 - 改了畫面或任何 `index.html` 內的 Tailwind class → `npm run build:css`（或開著 `npm run watch:css`）→ 一起提交 `css/tailwind.css`。
-- 改了某個 `js/logic/xxx.js` → 到 `index.html` 的 import map 把該檔案的 `?v=` 數字加 1。
+- 改了某個 `js/logic/xxx.js`、`js/features/xxx.js` → 到 `index.html` 的 import map 把該檔案的 `?v=` 數字加 1。
 - 改了 `css/app.css` 或重新編譯 Tailwind → 把 `<link>` 後面的 `?v=` 加 1。
 - 提交前 `npm run verify`。
 
 
-## V22／V23 變更
+## 版本沿革摘要
 
-- **清單依日期排序**（日常收支、ETF 交易；手機、平板、電腦一致）：日期新的在上；同一天內「越上面越新」，維持原本順序；沒填日期的排最後。邏輯在 `js/logic/order.js`。
-- **新增、批次複製、匯入、改日期、股票連動收支**：一律排在該日期當天的**最上面**（V22 誤排在最下面，V23 更正）。
-- **拖曳（V23）**：放開時游標所在的那一列決定放進哪一天，不限被拖紀錄原本的日期；整疊（可跨不同天）全部改成那一天的日期、放在你放開的位置，會顯示「已將 N 筆改為 M/D」並可復原。股票交易被改日期時，連動的收支一併改；股票連動且與目標日期不同天的收支不能單獨改日期，會留在原處（拖曳時徽章數字會顯示實際會搬的筆數）。
-- **提示字**：移除「已套用篩選」，改顯示「長按選取、拖曳移動」。
-- **Code.gs**：`force` 只略過筆數縮水確認，版本檢查永遠執行；兩張表與設定先組好資料再備份、清除與寫入。**需在 Apps Script 重新部署（管理部署作業 → 編輯 → 新版本）**。
-- **css/tailwind.css**：請在本機執行 `npm run build:css` 重新編譯（`index.html` 已改成 `?v=2`）。
+每個版本的「優化項目 → 方法」。完整細節（含檔案、函式、class 名稱）在專案交接文件的「七之二、版本沿革」。
+
+| 版本 | 優化項目 | 方法 |
+|---|---|---|
+| V22／V23 | 清單依日期排序；新增、批次複製、匯入、改日期、股票連動收支排在當天最上面；拖曳放開時游標所在列決定放進哪一天；提示字改「長按選取、拖曳移動」；`Code.gs` 的 `force` 只略過筆數縮水確認、先組好資料再備份清除寫入 | `js/logic/order.js`；拖曳放開位置規則；**`Code.gs` 需在 Apps Script 重新部署**；`css/tailwind.css` 需 `npm run build:css` |
+| V24～V26 | 手機／平板卡片、拖曳統一 Pointer Events、單筆刪除可復原、左滑刪除、載入骨架等 | `card-drag.js`、`swipe.js`、`mobile-cards.js` |
+| V27～V27.5 | **亮／深主題**（亮色「拿鐵奶茶」、單一強調色陶土橘）；果凍切換與下拉動畫；圖表建立一次再 update；持股配置甜甜圈；隱藏金額 | `theme-map.css`／`theme-boot.js`；`motion.js`、`fd-select.js`；`chart-upsert.js`、`alloc.js`；`privacy.js` |
+| V27.6 | 頂部主角區＋KPI 列＋近 6 個月結餘趨勢；ⓘ 說明元件；記收支欄位對齊 | `js/logic/hero.js`、`info.js` |
+| V27.7 階段一～三 | 系統用途綁定（股票連動）；資料檢查（對不上的紀錄一次改完）；儲蓄投資／代墊屬性與勾選合計；Excel 式篩選與手機篩選抽屜；中性預設與初始化；拖曳排序；記收支排除股票買賣項目 | `roles.js`、`datacheck.js`、`multiselect.js`、`sortlist.js`、`fd-sort.js` |
+| V27.7 階段四 4a～4g | 新手導覽（五關路徑圖）；間距統一第一輪；ETF 篩選抽屜；KPI 卡片間距 | `guide.js`、`settings-ui.js`；`.fd-panel`、`--sp-*` 刻度 |
+| V27.7 stage4h（含 plus2～plus6） | 記收支／記股票表單一頁看完；**新手導覽重做**（先顯示原頁面→聚光燈引導點入口→略過後引導匯入，框框固定、清單轉盤式捲動）；增刪選項拖曳防誤觸；**設定視窗「完成才生效」**（快照還原、暫停上傳）；類別與項目、付款與帳單改精簡列表（accordion）；匯入預覽按鈕不變形；暖色模式配色統一；切換開關按下預覽；縮小視窗滑鼠長按選取 | `guide.js`、`settings-ui.js`（聚光燈）、`fd-sort.js`、`modals.js` 快照、`sync.js` 的 `hold`、`.fd-acc*`、`MultiSelect` 的 `tone`、`motion.js` 的 `is-pressing` |
+| V27.7 階段五 5a（含 plus1～plus5） | **ETF 持股報酬率「不含息｜含息」toggle**（損益、報酬率、圓心一起切換）；ETF 頂部不重複；手機持股卡摺疊；匯入時一併新增缺少的類別、項目與對照；匯入選項獨立成「匯入前請確認」區塊；plus5：手機持股卡損益百分比一律換行並縮小字體 | `hero.js` 的 `etfView`、`stocks.js`、`importer.js` 的 `importAdditions`、`.fd-hold*`、`.fd-impopt` |
+| V27.7 階段五 5b | **按鈕分級**：主要 `fd-btn-primary`（`is-stock` 藍、`is-danger` 紅）／次要 `fd-btn-secondary`（`is-danger`）／文字 `fd-btn-ghost`（`is-accent`、`is-danger`、`is-link`）；取消＝文字級（確認對話框除外＝次要）；批次刪除＝次要紅色變體；抽屜「重設篩選器」維持文字；維持原高度（不加 44px）；批次列／手機選取列＝淡底＋色框（綠／靛／琥珀，暖色＝主題色）；信用卡頁用天空藍；設定視窗「＋新增」類別與付款＝綠、項目＝靛、「對照」＝天空藍；初始化的「先匯出 Excel 備份」＝淡底＋框＋主題色；匯入勾選改名「新類別與項目加入對照表」並說明「不論勾選與否，紀錄裡的類別、項目、付款方式都會出現在選單」；品牌開場動畫（FinDash 標誌＋進度條）改成每次開啟系統都播，不再只有新使用者（系統設為減少動態效果時不播）；新增 MutationObserver 保底，新插入的 lucide 圖示一律補建（修匯入說明視窗圖示不出現） | `css/app.css` 檔尾 5b 區塊、`index.html`（約 60 顆）、`tests/buttons.test.js` |
+| 規劃中 | 5b 按鈕分級（主要／次要／文字）；9-6 PWA（`manifest`、Service Worker） | — |
+
+## 目前測試與檢查
+
+- `node --test`：312 項（307 通過＋5 項 `tests/code-gs.test.js`；沒有 `Code.gs` 時那 5 項失敗是正常的）。
+- `npm run check`：範本成員 314 個、ctx 366 個全部對得上；`npm run smoke`：煙霧測試。
+- 沙箱沒有真實瀏覽器；聚光燈、設定視窗、手機版面等互動以實機測試為準。
+
+## 部署注意
+
+- GitHub Pages（純靜態；根目錄可放空檔 `.nojekyll`）。
+- 後端 `Code.gs` 另外保管，更新後要在 Apps Script「管理部署作業 → 編輯 → 新版本」重新部署。
+- 使用者更新後畫面異常（例如出現原始的 `{{ }}`）時，先強制重新整理（Ctrl+Shift+R）。

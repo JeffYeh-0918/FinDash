@@ -35,9 +35,9 @@ test('初始化按鈕文字隨選擇的範圍改變', () => {
 });
 
 test('暖色版配色與導覽按鈕對比', () => {
-    assert.match(css, /:root\[data-theme="light"\] \.fd-empty-btn \{ background: rgb\(180 83 47 \/ \.1\); \}/);
+    assert.ok(!/\.fd-empty-btn[^{]*\{[^}]*(background|color):/.test(css), '空狀態按鈕的顏色改由 fd-btn-primary／secondary 提供（5b）');
     assert.match(css, /:root\[data-theme="light"\] \.fd-link-accent \{ color: var\(--accent-text\); \}/);
-    assert.ok((html.match(/text-emerald-400 fd-link-accent hover:underline/g) || []).length >= 4, '「＋ 新增」連結');
+    assert.ok((html.match(/text-xs fd-btn-ghost is-accent/g) || []).length >= 4, '「＋ 新增」連結');
     assert.match(css, /\.fd-guide-btn\.is-primary \{[^}]*background: rgb\(var\(--g-solid\)\); color: #fff;/, '導覽主按鈕：實心底＋白字');
     assert.match(css, /\.fd-guide-panel \{[^}]*background: rgb\(var\(--c-slate-800\) \/ \.92\)/, '說明卡比外層更明顯');
 });

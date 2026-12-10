@@ -5,7 +5,7 @@ import { sortTrades, calcRealized, calcDividends, heldSymbols } from '../logic/t
 import { syncSelection, isExactSelection } from '../logic/selection.js';
 import { sortByDateDesc, insertAtDayStart, putRecord } from '../logic/order.js';
 import { plClass, plArrow, plSign } from '../logic/pl.js';
-import { etfReturn } from '../logic/hero.js';
+import { etfReturn, etfView as etfViewOf } from '../logic/hero.js';
 import { rolesOf, ROLE_LABELS } from '../logic/roles.js';
 
 const { ref, computed, nextTick, watch } = Vue;
@@ -155,6 +155,12 @@ export const useStocks = (ctx) => {
     });
     // V27.6：ETF 頁 KPI 的持股報酬率（含息／不含息）與持有成本，定義見 logic/hero.js
     const etfSummary = computed(() => etfReturn(stockHoldings.value));
+    // V27.7 階段五（9-5）：持股報酬率 toggle——不含息（預設）／含息，記在本機；主角區副標、卡片 1、卡片 4、甜甜圈圓心一起跟著變
+    const ETF_DIV_KEY = 'findash_etf_inc_div';
+    const etfIncDiv = ref((() => { try { return localStorage.getItem(ETF_DIV_KEY) === '1'; } catch (e) { return false; } })());
+    const openHold = ref('');   // 手機版持股卡：一次只展開一檔
+    const etfView = computed(() => etfViewOf(etfSummary.value, etfIncDiv.value));
+    watch(etfIncDiv, (v) => { try { localStorage.setItem(ETF_DIV_KEY, v ? '1' : '0'); } catch (e) { /* 無痕模式：略過 */ } nextTick(() => ctx.renderCharts && ctx.renderCharts()); });
     const realizedInfo = computed(() => calcRealized(stockTrades.value));
     const totalRealizedPL = computed(() => roundTwo(realizedInfo.value.total));
     const realizedRowsDesc = computed(() => [...realizedInfo.value.rows].reverse());
@@ -364,7 +370,7 @@ export const useStocks = (ctx) => {
 
     return {
         calculatedStockTotal, selectedStockStats, fetchStockPrices, isMarketOpen, stockHoldings, totalInvestmentMarketValue,
-        totalUnrealizedPL, totalUnrealizedPLRate, etfSummary, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList,
+        totalUnrealizedPL, totalUnrealizedPLRate, etfSummary, etfIncDiv, etfView, openHold, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList,
         totalDividend, stockSymbolOptions, stockYearOptions, filteredStockTrades, stockFilterActive, resetStockFilters,
         hiddenStockSel, stockYearSelectOptions, stockSymbolSelectOptions, stockActionSelectOptions, isAllStocksSelected, toggleSelectAllStocks, stockExpenseFields,
         systemRoleNames, stockRoleMissing, openStockModal, saveStockTradeSubmit, confirmDeleteStockTrade, deleteEditingStock, confirmBatchDeleteStockTrades, syncLegacyStockExpenses,

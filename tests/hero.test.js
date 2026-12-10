@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { savingsRate, shiftMonthKey, changeVsPrev, balanceSeries, kLabel, trendGeometry, etfReturn } from '../js/logic/hero.js';
+import { savingsRate, shiftMonthKey, changeVsPrev, balanceSeries, kLabel, trendGeometry, etfReturn, etfView } from '../js/logic/hero.js';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
@@ -68,7 +68,7 @@ test('V27.6 範本：主角區只在日常收支與 ETF 分頁；月收支、信
     assert.ok(!/glass-card/.test(top), '頂部 KPI 不可用 glass-card');
     assert.equal((top.match(/class="fd-kcard( fd-kcard-link)?"/g) || []).length, 8);
     assert.match(top, /@click="showRealizedModal = true"/);
-    assert.match(top, /當月淨儲蓄率/); assert.match(top, /持股報酬率（含息）/); assert.match(top, /不含息/); assert.match(top, /持有成本/);
+    assert.match(top, /當月淨儲蓄率/); assert.match(top, /持股報酬率（\{\{ etfView\.label \}\}）/); assert.match(top, /不含息/); assert.match(top, /持有成本/);
 });
 
 test('V27.6 趨勢圖：隱藏金額時數字也遮、換月重播動畫、手機版不顯示、新成員都在 TEMPLATE_MEMBERS', () => {
@@ -78,7 +78,7 @@ test('V27.6 趨勢圖：隱藏金額時數字也遮、換月重播動畫、手�
     assert.match(css, /@media \(min-width: 1024px\) \{[^}]*\.fd-hero \{ height: 12rem/s);
     assert.ok(!/\.fd-kcard[^{]*\{[^}]*backdrop-filter/.test(css), 'KPI 卡片不可用 backdrop-filter');
     for (const m of ['monthlyNet', 'netVsPrev', 'incomeVsPrev', 'expenseVsPrev', 'balanceTrend', 'monthKey', 'etfSummary']) assert.ok(html.includes(`'${m}'`), m + ' 不在 TEMPLATE_MEMBERS');
-    assert.match(html, /"\.\/js\/logic\/hero\.js": "\.\/js\/logic\/hero\.js\?v=1"/);
+    assert.match(html, /"\.\/js\/logic\/hero\.js": "\.\/js\/logic\/hero\.js\?v=2"/);
     assert.match(html, /<div class="fd-top-wrap" v-show="activeTab === 'expenses' \|\| activeTab === 'investments'">/);
     assert.match(css, /\.fd-content > \[data-fd-tab\] \{ margin-top: 0 !important; \}/);
 });
@@ -95,10 +95,79 @@ test('V27.6b 頂部區塊跟主題走：亮色卡片底與 glass-card 同為 sla
 test('V27.6b ETF 頂部：累積值不用 ▲▼；金額六位數就簡寫；含息報酬率的副標拆成兩行；說明只留一行', () => {
     const etf = html.slice(html.indexOf('data-fd-hero="investments"'), html.indexOf('<!-- TAB 1'));
     assert.ok(!/fd-pl-arrow|plArrow/.test(etf), 'ETF 頂部不可有 ▲▼');
-    for (const v of ['totalUnrealizedPL', 'etfSummary.cost', 'totalDividend', 'etfSummary.incAmount', 'totalRealizedPL'])
+    for (const v of ['etfView.pl', 'etfSummary.cost', 'totalDividend', 'etfSummary.dividends', 'totalRealizedPL'])
         assert.ok(new RegExp(`<fd-num :value="${v.replace('.', '\\.')}" compact[^>]*:compact-from="100000"`).test(etf), v + ' 要在 10 萬就簡寫');
     assert.match(etf, /<p class="fd-kpi-note">以下數字不受月份影響<\/p>/);
-    assert.equal((etf.match(/不含息 /g) || []).length, 1);
+    assert.ok(!/etfView\.otherLabel|etfView\.label \}\}金額/.test(etf), '卡片 4 不再放另一種報酬率與金額小標（已有 toggle）');
+    assert.match(etf, /<div class="fd-hero-sub">持有成本 /, '主角區副標＝持有成本，損益只在卡片 1');
     const eco = html.slice(html.indexOf('data-fd-hero="expenses"'), html.indexOf('data-fd-hero="investments"'));
     assert.match(eco, /較上月 \{\{ netVsPrev\.dir === 'up' \? '▲'/);   // 日常收支的 ▲▼ 是與上月比較，保留
+});
+
+test('階段五 5a ETF 持股報酬率 toggle：不含息／含息切換損益與報酬率，另一種當小字', () => {
+    const sum = etfReturn([{ totalCost: 1000, unrealizedPL: 100, dividends: 50 }]);
+    const ex = etfView(sum, false), inc = etfView(sum, true);
+    assert.deepEqual([ex.label, ex.pl, ex.rate, ex.otherLabel, ex.otherRate], ['不含息', 100, '10.00', '含息', '15.00']);
+    assert.deepEqual([inc.label, inc.pl, inc.rate, inc.otherLabel, inc.otherRate, inc.inc], ['含息', 150, '15.00', '不含息', '10.00', true]);
+    assert.equal(ex.inc, false);
+});
+test('階段五 5a ETF toggle 接線：預設不含息、記在本機、主角區副標／卡片 1／卡片 3／卡片 4／圓心跟著變', () => {
+    const st = fs.readFileSync(new URL('../js/features/stocks.js', import.meta.url), 'utf8');
+    const ch = fs.readFileSync(new URL('../js/features/charts.js', import.meta.url), 'utf8');
+    assert.ok(st.includes("localStorage.getItem(ETF_DIV_KEY) === '1'") && st.includes("localStorage.setItem(ETF_DIV_KEY, v ? '1' : '0')"), '預設不含息、記在本機');
+    assert.ok(st.includes('ctx.renderCharts && ctx.renderCharts()'), '切換後重畫甜甜圈');
+    assert.ok(ch.includes('ev = ctx.etfView.value, pl = Number(ev.pl) || 0') && ch.includes("ev.inc ? '含息 ' : ''"), '圓心跟著切換');
+    const etf = html.slice(html.indexOf('data-fd-hero="investments"'), html.indexOf('<!-- TAB 1'));
+    assert.match(etf, /aria-label="持股報酬率是否含息"/);
+    assert.match(etf, /\{\{ etfIncDiv \? '含息損益' : '未實現損益' \}\}/);
+    assert.match(etf, /計入報酬：仍持有標的/);
+});
+
+test('階段五 ETF 頂部不重複；持股卡手機版摺疊；匯入可一併新增缺少的類別與項目', async () => {
+    const etf = html.slice(html.indexOf('data-fd-hero="investments"'), html.indexOf('<!-- TAB 1'));
+    assert.equal((etf.match(/未實現損益/g) || []).length, 1, '「未實現損益」在頂部只出現一次（卡片 1 的標題文字）');
+    assert.ok(html.includes("<div class=\"fd-hold-detail space-y-3\">") && html.includes("openHold === holding.symbol ? '' : holding.symbol"));
+    assert.match(css, /\.fd-hold:not\(\.is-open\) \.fd-hold-detail \{ display: none; \}/);
+    const { importAdditions } = await import('../js/logic/importer.js');
+    const recs = [
+        { category: '新類別', item: '甲', mismatch: true }, { category: '新類別', item: '乙', mismatch: true },
+        { category: '固定支出', item: '丙', mismatch: true }, { category: '固定支出', item: '房租', mismatch: false },
+        { category: '已刪', item: '丁', mismatch: true }, { category: '重複', item: '戊', mismatch: true, dup: true }, { category: '壞', item: '己', mismatch: true, invalid: '日期' }
+    ];
+    const r = importAdditions(recs, { 固定支出: ['房租'], 全部: '*' }, ['已刪'], true);
+    assert.deepEqual(r.map, { 新類別: ['甲', '乙'], 固定支出: ['丙'] });
+    assert.deepEqual(r.newCats, ['新類別']);
+    assert.deepEqual(r.newItems, ['甲', '乙', '丙']);
+    assert.equal(r.pairs, 3);
+    const ie = fs.readFileSync(new URL('../js/features/import-export.js', import.meta.url), 'utf8');
+    assert.ok(ie.includes('addOptions: true') && ie.includes('assignCategoryColors(appSettings.value, add.newCats)'));
+    assert.ok(html.includes('v-model="importPreview.addOptions"') && html.includes('importSummary.add.newCats.length'));
+});
+
+test('階段五 plus2：持股卡展開後摘要列只留「收合」；匯入選項獨立成「匯入前請確認」區塊、放在按鈕列正上方', () => {
+    assert.match(css, /\.fd-hold\.is-open \.fd-hold-sum \.fd-hold-sum-k, \.fd-hold\.is-open \.fd-hold-sum \.fd-hold-sum-pl \{ display: none; \}/);
+    assert.ok(html.includes('<span class="fd-hold-sum-close">收合詳細資料</span>'));
+    const i = html.indexOf('<div class="fd-impopt" role="group" aria-label="匯入前請確認">'), j = html.indexOf('fd-sticky-foot fd-foot-row');
+    assert.ok(i > 0 && j > i && j - i < 4500, '區塊就在按鈕列前面');
+    assert.ok(html.slice(i, j).includes("importSummary.linkedPay") && !html.slice(i, j).includes('fd-hint-d'), '付款方式直接寫在選項下面（顯示實際名稱），不再藏在說明裡');
+    assert.equal((html.slice(i, j).match(/<label /g) || []).length, 3);
+});
+
+test('階段五 plus3：持股卡摘要兩欄都「標題在上、數值在下」；匯入選項勾選框／標題／ⓘ 同一條線、標題一行、popover 分行', () => {
+    assert.ok(html.includes('<span class="fd-hold-sum-k fd-hold-sum-pl">損益（百分比）<b'));
+    assert.match(css, /\.fd-impopt-row \{ display: grid; grid-template-columns: 1rem minmax\(0, 1fr\) auto;/);
+    assert.match(css, /\.fd-impopt-txt b \{[^}]*line-height: 1rem;[^}]*white-space: nowrap;/);
+    assert.ok(!/\.fd-impopt-row > input\[type="checkbox"\] \{[^}]*width/.test(css), '勾選框維持預設大小，與其他地方一致');
+    assert.ok(html.includes('<b>新類別與項目加入對照表</b>'));
+    const i = html.indexOf('<fd-info label="重複判斷" list>'), k = html.indexOf('<fd-info label="連動收支說明" list>');
+    assert.ok(html.slice(i, i + 400).includes('收支＝日期') && html.slice(i, i + 400).includes('股票＝日期'));
+    assert.ok(html.slice(k, k + 500).indexOf('預設不勾') < html.slice(k, k + 500).indexOf('檔案裡已經有連動收支') && html.slice(k, k + 700).indexOf('檔案裡已經有連動收支') < html.slice(k, k + 700).indexOf('勾選後'));
+});
+
+test('階段五 plus4：持股卡摘要的損益金額與（百分比）放不下時整段換行靠右，不在數字中間斷開', () => {
+    assert.ok(html.includes('<b class="fd-val fd-hold-sum-v"'));
+    assert.match(css, /\.fd-hold-sum-v \{ display: flex; flex-direction: column; align-items: flex-end;/);
+    assert.match(css, /\.fd-hold-sum-v > span \+ span \{ font-size: \.75rem; font-weight: 600; \}/);
+    assert.match(css, /\.fd-hold-sum-v > span \{ white-space: nowrap; \}/);
+    assert.match(css, /\.fd-hold-sum-pl \{ flex: 1 1 0; min-width: 0;/);
 });

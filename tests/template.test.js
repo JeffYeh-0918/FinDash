@@ -29,7 +29,7 @@ test('V25：14 個彈窗（含確認視窗）都包在 <transition name="fd-moda
 });
 test('V25：切換按鈕都用滑塊（--n／--i），內容更新標記與滾動數字元件已註冊', () => {
     assert.ok(!html.includes('class="fd-seg"'), '舊的 .fd-seg 沒換掉');
-    assert.equal((html.match(/class="fd-seg2[^"]*"/g) || []).length, 3);   // V27.2：外觀改成日／夜開關（fd-theme-switch），不再是 fd-seg2
+    assert.equal((html.match(/class="fd-seg2[^"]*"/g) || []).length, 4);   // V27.2：外觀改成日／夜開關（fd-theme-switch），不再是 fd-seg2
     assert.equal((html.match(/class="fd-tabs2"/g) || []).length, 2);
     for (const k of ['month', 'invest', 'paymode', 'cattab', 'paytab', 'card']) assert.ok(html.includes('data-fd-refresh="' + k) || html.includes(k + '"') && html.includes('data-fd-refresh'), k);
     assert.match(html, /\.component\('fd-num', FdNum\)/);

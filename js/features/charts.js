@@ -197,13 +197,13 @@ if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
             const hide = hideAmt.value;
             const money = (v) => (hide ? '$ ' + MASK_TEXT : fmtCompact(v));
             // 中心文字：總市值＋未實現損益（單位 $，100 萬以上用「萬」「億」）；損益用 --gain／--loss（紅漲綠跌）並帶 ▲▼ 與正負號
-            const total = Number(ctx.totalInvestmentMarketValue.value) || 0, pl = Number(ctx.totalUnrealizedPL.value) || 0;
+            const total = Number(ctx.totalInvestmentMarketValue.value) || 0, ev = ctx.etfView.value, pl = Number(ev.pl) || 0;   // 損益與報酬率跟著「不含息／含息」切換
             const plColor = (cssVar(pl >= 0 ? '--gain' : '--loss') || (pl >= 0 ? '#ff6b7a' : '#34d399'));
             const lines = slices.length ? [
                 { text: '總市值', font: '12px sans-serif', color: chartMuted(), dy: -26 },
                 { text: money(total), font: '600 20px sans-serif', color: chartStrong(), dy: -6 },
                 { text: `${ctx.plArrow(pl)}${ctx.plSign(pl)}${hide ? '$ ' + MASK_TEXT : fmtCompact(pl)}`, font: '13px sans-serif', color: plColor, dy: 16 },
-                { text: `(${ctx.plSign(pl)}${ctx.totalUnrealizedPLRate.value}%)`, font: '12px sans-serif', color: plColor, dy: 34 }
+                { text: `${ev.inc ? '含息 ' : ''}(${ctx.plSign(pl)}${ev.rate}%)`, font: '12px sans-serif', color: plColor, dy: 34 }
             ] : [];
             // hover 某一塊：圓心改顯示該標的（代碼、名稱、金額、占比），取代會蓋住圓心文字的浮動提示框
             const hoverLines = slices.map(x => [

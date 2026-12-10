@@ -7,12 +7,12 @@ const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
 const src = fs.readFileSync(new URL('../js/features/info.js', import.meta.url), 'utf8');
 const infos = [...html.matchAll(/<fd-info label="([^"]+)"( list)?>([\s\S]*?)<\/fd-info>/g)];
 
-test('V27.6c ⓘ：元件已註冊、import map 有 info.js、共 24 處、每處都有標題', () => {
+test('V27.6c ⓘ：元件已註冊、import map 有 info.js、共 25 處、每處都有標題', () => {
     assert.match(html, /import \{ FdInfo \} from '\.\/js\/features\/info\.js'/);
     assert.match(html, /\.component\('fd-info', FdInfo\)/);
     assert.match(html, /"\.\/js\/features\/info\.js": "\.\/js\/features\/info\.js\?v=3"/);
-    assert.equal((html.match(/<fd-info /g) || []).length, 24);
-    assert.equal(infos.length, 24, '每個 <fd-info> 都要有 label 且有對應的結尾標籤');
+    assert.equal((html.match(/<fd-info /g) || []).length, 25);
+    assert.equal(infos.length, 25, '每個 <fd-info> 都要有 label 且有對應的結尾標籤');
 });
 
 test('V27.6c ⓘ：內容只放 span（放 p／div 會讓瀏覽器把外層 <p> 提早截斷）', () => {
