@@ -26,6 +26,7 @@ export const useSyncUi = (ctx) => {
         api,
         storage: localStorage,
         getUrl: () => gasApiUrl.value,
+        isOnline: () => typeof navigator === 'undefined' || navigator.onLine !== false,   // 離線時照常記帳（存本機），連線後自動同步
         getData: () => ({ expenses: expenses.value, settings: appSettings.value, stockTrades: stockTrades.value }),
         hooks: {
             onState: (s) => { syncState.value = s; },
@@ -56,12 +57,14 @@ export const useSyncUi = (ctx) => {
         }
     });
     const syncState = ref(engine.initialState());
+    if (typeof window !== 'undefined') window.addEventListener('offline', () => engine.markOffline());   // 回到線上時，由 index.html 的 online 事件觸發同步
     const syncBadge = computed(() => ({
         idle:     { text: '雲端已連線', cls: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
         ok:       { text: '雲端已同步', cls: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
         syncing:  { text: '同步中…',   cls: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
         dirty:    { text: '尚未同步',   cls: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-        error:    { text: '離線／同步失敗', cls: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
+        offline:  { text: '離線・已存本機', cls: 'text-slate-300 bg-slate-500/10 border-slate-500/30' },
+        error:    { text: '同步失敗', cls: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
         conflict: { text: '需處理衝突', cls: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
         local:    { text: '', cls: '' }
     }[syncState.value] || { text: '', cls: '' }));
@@ -72,6 +75,7 @@ export const useSyncUi = (ctx) => {
         silent = (silent === true);   // 避免 @click 傳入事件物件
         const r = await engine.syncFromCloud({ silent });
         if (r === 'no-url' && !silent) { showToast('請先開啟' + (window.innerWidth >= 1024 ? '左側邊欄的「API 設定」（窄欄時點左下角的設定圖示）' : '右上角「⋯」→「API 設定」') + '，輸入 Google Apps Script 網址。', 'error'); showApiConfigModal.value = true; }
+        else if (r === 'offline' && !silent) showToast('目前離線。修改已存在這台裝置，連線後會自動同步。');
         else if (r === 'synced' && !silent) showToast('已從 Google 試算表同步資料');
     };
     watch(expenses, (val) => {

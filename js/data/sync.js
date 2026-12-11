@@ -7,7 +7,8 @@
 //  3. 要上傳的筆數遠少於雲端 → shrink，由使用者決定
 //     （V22：使用者確認後以 force=true 重送，force 只略過「縮水檢查」；後端仍會檢查版本，確認期間別台裝置寫入過會回 conflict）
 //  4. 套用雲端資料時不算「使用者修改」（suppressDirty）
-export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, debounceMs = 800, retryMs = 300,
+//  5. 離線時：修改照常存本機並標記未同步（重新開啟也還在），不發出任何網路請求；恢復連線後由 syncFromCloud 先上傳再拉取
+export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, debounceMs = 800, retryMs = 300, isOnline = () => true,
     keyRev = 'findash_cloud_rev_v1', keyDirty = 'findash_dirty_v1' }) => {
     const h = {
         onState() {}, onBusy() {}, applyData() {}, nextTick: () => Promise.resolve(), afterApply() {}, afterSync() {},
@@ -31,8 +32,9 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
         editSeq++;
         setDirty(true);
         if (!getUrl()) return;
-        h.onState('dirty');
         clearTimeout(pushTimer);
+        if (!isOnline()) { h.onState('offline'); return; }   // 離線：只留著「未同步」標記，連線後再傳
+        h.onState('dirty');
         pushTimer = setTimeout(() => { pushNow(); }, debounceMs);
     };
 
@@ -52,6 +54,7 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
     const pushNow = async (force = false) => {
         if (!getUrl() || pushing || hold) return false;
         if (cloudRev === null && !force) return false;   // 從未拉過雲端資料前，絕不上傳
+        if (!isOnline()) { h.onState('offline'); return false; }
         pushing = true;
         const seq = editSeq;
         h.onState('syncing');
@@ -91,10 +94,11 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
         }
     };
 
-    // 回傳結果：'no-url' | 'busy' | 'aborted'（先上傳失敗）| 'pushed'（雲端是空的，改成上傳）| 'synced' | 'failed'
+    // 回傳結果：'no-url' | 'offline' | 'busy' | 'aborted'（先上傳失敗）| 'pushed'（雲端是空的，改成上傳）| 'synced' | 'failed'
     const syncFromCloud = async ({ silent = false } = {}) => {
         if (!getUrl()) return 'no-url';
         if (syncing) return 'busy';
+        if (!isOnline()) { h.onState('offline'); return 'offline'; }
         syncing = true;
         h.onBusy(true);
         h.onState('syncing');
@@ -136,7 +140,8 @@ export const createSyncEngine = ({ api, storage, getUrl, getData, hooks = {}, de
         setHold: (v) => { hold = !!v; if (hold) clearTimeout(pushTimer); },
         setDirty,                                  // 清空重來時：標記有未上傳的修改
         resetRev: () => setRev(null),              // 換了雲端網址，舊版本號作廢
-        initialState: () => (getUrl() ? (dirty ? 'dirty' : 'idle') : 'local'),
+        initialState: () => (getUrl() ? (!isOnline() ? 'offline' : dirty ? 'dirty' : 'idle') : 'local'),
+        markOffline: () => { if (getUrl()) h.onState('offline'); },   // 瀏覽器回報斷線時，把徽章換成離線
         isDirty: () => dirty,
         getRev: () => cloudRev
     };

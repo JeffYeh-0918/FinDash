@@ -4,8 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinDash 智慧資產管理系統</title>
+    <!-- 9-6 PWA：可安裝到主畫面、離線可開啟（sw.js 只做快取，不推播、不背景同步） -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="application-name" content="FinDash">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="FinDash">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <!-- V27：主題啟動（同步執行，第一次繪製就是正確主題；偏好存在 localStorage findash.theme） -->
-    <script src="js/theme-boot.js?v=1"></script>
+    <script src="js/theme-boot.js?v=2"></script>
     
     <!-- 版本對照表：改了哪個模組，就只把它後面的 v= 數字加 1（避免瀏覽器吃到舊快取）。其他檔案不用動。 -->
     <script type="importmap">
@@ -28,15 +38,16 @@
     "./js/logic/importer.js": "./js/logic/importer.js?v=4",
     "./js/data/convert.js": "./js/data/convert.js?v=1",
     "./js/data/api.js": "./js/data/api.js?v=1",
-    "./js/data/sync.js": "./js/data/sync.js?v=1",
+    "./js/data/sync.js": "./js/data/sync.js?v=2",
+    "./js/logic/swipe.js": "./js/logic/swipe.js?v=1",
     "./js/features/state.js": "./js/features/state.js?v=7",
     "./js/features/options.js": "./js/features/options.js?v=7",
     "./js/features/ui.js": "./js/features/ui.js?v=1",
-    "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=6",
-    "./js/features/modals.js": "./js/features/modals.js?v=5",
+    "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=7",
+    "./js/features/modals.js": "./js/features/modals.js?v=6",
     "./js/features/charts.js": "./js/features/charts.js?v=15",
     "./js/features/import-export.js": "./js/features/import-export.js?v=9",
-    "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=25",
+    "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=26",
     "./js/features/expenses.js": "./js/features/expenses.js?v=13",
     "./js/features/stocks.js": "./js/features/stocks.js?v=17",
     "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=12",
@@ -2024,6 +2035,9 @@ import { FdInfo } from './js/features/info.js';
                 };
 
                 onMounted(() => {
+                    // 新版本提示：sw.js 在背景裝好新版後，由下面的註冊程式通知；按「立即更新」才換版（不會在輸入到一半時重新整理）
+                    window.__fdSwNotify = (apply) => ctx.showToast('有新版本可用', 'success', { ms: 120000, action: apply, actionLabel: '立即更新' });
+                    if (window.__fdSwPending) window.__fdSwNotify(window.__fdSwPending);
                     document.addEventListener('click', () => { if (!(ctx.keepToolsOpen && ctx.keepToolsOpen())) closeAllDropdowns(); });   // 匯入引導進行中不收起工具選單
                     // 升級：把這台裝置原本只存在本機的「已刪除選項」併入雲端設定（只做一次）
                     if (!localStorage.getItem('findash_hidden_migrated')) {
@@ -2114,6 +2128,29 @@ import { FdInfo } from './js/features/info.js';
                 el.title = Object.keys(map).map(function (k) { return k.split('/').pop() + ' v' + (map[k].split('?v=')[1] || '?'); }).join('\n');
             } catch (e) { /* 版本標示失敗不影響使用 */ }
         })();
+    </script>
+    <script>
+    /* 9-6 PWA：註冊 Service Worker（只在 https 或 localhost）。更新流程：新版 sw.js 裝好後進入等待 → 提示使用者 → 按「立即更新」才換版並重新整理 */
+    (function () {
+        if (!('serviceWorker' in navigator)) return;
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+        var reloadOk = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloadOk) location.reload(); });
+        var offer = function (worker) {
+            var apply = function () { reloadOk = true; worker.postMessage({ type: 'SKIP_WAITING' }); };
+            if (window.__fdSwNotify) window.__fdSwNotify(apply); else window.__fdSwPending = apply;
+        };
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').then(function (reg) {
+                if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+                reg.addEventListener('updatefound', function () {
+                    var nw = reg.installing;
+                    if (!nw) return;
+                    nw.addEventListener('statechange', function () { if (nw.state === 'installed' && navigator.serviceWorker.controller) offer(nw); });
+                });
+            }).catch(function (e) { console.warn('Service Worker 註冊失敗', e); });
+        });
+    })();
     </script>
 </body>
 </html>

@@ -93,17 +93,19 @@ const boot = (store, prefersLight) => {
         matchMedia: () => ({ matches: prefersLight, addEventListener: (e, f) => { listeners[e] = f; } }),
         dispatchEvent: (e) => { (win._ev = win._ev || []).push(e.detail); }, CustomEvent: class { constructor(n, o) { this.detail = o.detail; } },
     };
-    const doc = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, classList: { toggle: (c, on) => { attrs['class:' + c] = on; } } }, querySelector: () => meta, createElement: () => meta, head: { appendChild() {} } };
+    const link = { href: 'icons/favicon-64.png', getAttribute(k) { return this[k]; }, setAttribute(k, v) { this[k] = v; } };
+    const doc = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, classList: { toggle: (c, on) => { attrs['class:' + c] = on; } } }, querySelector: (sel) => (/^link/.test(sel) ? link : meta), createElement: () => meta, head: { appendChild() {} } };
     const ctx = { window: win, document: doc, localStorage: win.localStorage, matchMedia: win.matchMedia, CustomEvent: win.CustomEvent };
     vm.runInNewContext(read('js/theme-boot.js'), ctx);
-    return { win, attrs, meta: () => metaContent, listeners, FdTheme: win.FdTheme };
+    return { win, attrs, meta: () => metaContent, icon: () => link.href, listeners, FdTheme: win.FdTheme };
 };
 test('V27 theme-boot：預設深色；偏好 light／dark／system 正確解析並寫入 data-theme 與 theme-color', () => {
     let b = boot({}, false);
     assert.equal(b.FdTheme.DEFAULT, 'system');                     // 第一次開啟＝跟隨系統
     assert.equal(b.attrs['data-theme'], 'dark'); assert.equal(b.meta(), '#0f172a');
     b = boot({}, true); assert.equal(b.attrs['data-theme'], 'light');
-    b = boot({ 'findash.theme': 'light' }, false); assert.equal(b.attrs['data-theme'], 'light'); assert.equal(b.meta(), '#faf3e6'); assert.equal(b.attrs['class:dark'], false);
+    b = boot({ 'findash.theme': 'light' }, false); assert.equal(b.attrs['data-theme'], 'light'); assert.equal(b.meta(), '#faf3e6'); assert.equal(b.icon(), 'icons/favicon-light-64.png');   // 暖色：橘色分頁圖示
+    b = boot({ 'findash.theme': 'dark' }, true); assert.equal(b.icon(), 'icons/favicon-64.png');   // 深色：綠色分頁圖示 assert.equal(b.attrs['class:dark'], false);
     b = boot({ 'findash.theme': 'system' }, true); assert.equal(b.attrs['data-theme'], 'light');
     b = boot({ 'findash.theme': 'system' }, false); assert.equal(b.attrs['data-theme'], 'dark');
     b = boot({ 'findash.theme': '亂寫' }, true); assert.equal(b.attrs['data-theme'], 'light');         // 壞值退回預設（跟隨系統）

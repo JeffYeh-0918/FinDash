@@ -89,8 +89,8 @@ npm run verify         # 一次跑：單元測試＋變數宣告檢查＋介面�
 | V27.7 階段四 4a～4g | 新手導覽（五關路徑圖）；間距統一第一輪；ETF 篩選抽屜；KPI 卡片間距 | `guide.js`、`settings-ui.js`；`.fd-panel`、`--sp-*` 刻度 |
 | V27.7 stage4h（含 plus2～plus6） | 記收支／記股票表單一頁看完；**新手導覽重做**（先顯示原頁面→聚光燈引導點入口→略過後引導匯入，框框固定、清單轉盤式捲動）；增刪選項拖曳防誤觸；**設定視窗「完成才生效」**（快照還原、暫停上傳）；類別與項目、付款與帳單改精簡列表（accordion）；匯入預覽按鈕不變形；暖色模式配色統一；切換開關按下預覽；縮小視窗滑鼠長按選取 | `guide.js`、`settings-ui.js`（聚光燈）、`fd-sort.js`、`modals.js` 快照、`sync.js` 的 `hold`、`.fd-acc*`、`MultiSelect` 的 `tone`、`motion.js` 的 `is-pressing` |
 | V27.7 階段五 5a（含 plus1～plus5） | **ETF 持股報酬率「不含息｜含息」toggle**（損益、報酬率、圓心一起切換）；ETF 頂部不重複；手機持股卡摺疊；匯入時一併新增缺少的類別、項目與對照；匯入選項獨立成「匯入前請確認」區塊；plus5：手機持股卡損益百分比一律換行並縮小字體 | `hero.js` 的 `etfView`、`stocks.js`、`importer.js` 的 `importAdditions`、`.fd-hold*`、`.fd-impopt` |
-| V27.7 階段五 5b | **按鈕分級**：主要 `fd-btn-primary`（`is-stock` 藍、`is-danger` 紅）／次要 `fd-btn-secondary`（`is-danger`）／文字 `fd-btn-ghost`（`is-accent`、`is-danger`、`is-link`）；取消＝文字級（確認對話框除外＝次要）；批次刪除＝次要紅色變體；抽屜「重設篩選器」維持文字；維持原高度（不加 44px）；批次列／手機選取列＝淡底＋色框（綠／靛／琥珀，暖色＝主題色）；信用卡頁用天空藍；設定視窗「＋新增」類別與付款＝綠、項目＝靛、「對照」＝天空藍；初始化的「先匯出 Excel 備份」＝淡底＋框＋主題色；匯入勾選改名「新類別與項目加入對照表」並說明「不論勾選與否，紀錄裡的類別、項目、付款方式都會出現在選單」；品牌開場動畫（FinDash 標誌＋進度條）改成每次開啟系統都播，不再只有新使用者（系統設為減少動態效果時不播）；新增 MutationObserver 保底，新插入的 lucide 圖示一律補建（修匯入說明視窗圖示不出現） | `css/app.css` 檔尾 5b 區塊、`index.html`（約 60 顆）、`tests/buttons.test.js` |
-| 規劃中 | 5b 按鈕分級（主要／次要／文字）；9-6 PWA（`manifest`、Service Worker） | — |
+| V27.7.5（階段五 5b） | **按鈕分級**：主要 `fd-btn-primary`（`is-stock` 藍、`is-danger` 紅）／次要 `fd-btn-secondary`（`is-danger`）／文字 `fd-btn-ghost`（`is-accent`、`is-danger`、`is-link`）；取消＝文字級（確認對話框除外＝次要）；批次刪除＝次要紅色變體；抽屜「重設篩選器」維持文字；維持原高度（不加 44px）；批次列／手機選取列＝淡底＋色框（綠／靛／琥珀，暖色＝主題色）；信用卡頁用天空藍；設定視窗「＋新增」類別與付款＝綠、項目＝靛、「對照」＝天空藍；初始化的「先匯出 Excel 備份」＝淡底＋框＋主題色；匯入勾選改名「新類別與項目加入對照表」並說明「不論勾選與否，紀錄裡的類別、項目、付款方式都會出現在選單」；品牌開場動畫（FinDash 標誌＋進度條）改成每次開啟系統都播，不再只有新使用者（系統設為減少動態效果時不播）；新增 MutationObserver 保底，新插入的 lucide 圖示一律補建（修匯入說明視窗圖示不出現） | `css/app.css` 檔尾 5b 區塊、`index.html`（約 60 顆）、`tests/buttons.test.js` |
+| V27.7.6（階段九 9-6 PWA） | **可安裝、離線可開啟、離線可記帳**：`manifest.webmanifest`＋`icons/`＋`sw.js`；Service Worker 只做快取（同網站網路優先、斷網用快取；CDN 檔案快取優先；GAS／報價 API 不攔截），**不推播、不背景同步、不定時喚醒**；安裝時從 `index.html` 自動找出所有檔案預先快取；新版不自動換，畫面提示「有新版本可用 → 立即更新」；離線記帳＝沿用本機優先＋未同步標記，離線時不發網路請求、徽章顯示「離線・已存本機」，連線後 `online` 事件先上傳再拉取；彈窗背景鎖（inert）的自我修復由每 400 毫秒輪詢改成事件觸發（省電）；瀏覽器分頁圖示隨主題換色（深色綠、暖色橘，只換 href；安裝後的主畫面圖示固定） | `sw.js`、`manifest.webmanifest`、`icons/`、`js/theme-boot.js`、`js/data/sync.js`（`isOnline`）、`js/features/sync-ui.js`、`js/features/modals.js`、`tests/pwa.test.js` |
 
 ## 目前測試與檢查
 
@@ -103,3 +103,11 @@ npm run verify         # 一次跑：單元測試＋變數宣告檢查＋介面�
 - GitHub Pages（純靜態；根目錄可放空檔 `.nojekyll`）。
 - 後端 `Code.gs` 另外保管，更新後要在 Apps Script「管理部署作業 → 編輯 → 新版本」重新部署。
 - 使用者更新後畫面異常（例如出現原始的 `{{ }}`）時，先強制重新整理（Ctrl+Shift+R）。
+
+
+### 發佈到 GitHub Pages（PWA）
+
+1. 把整個專案資料夾（含 `sw.js`、`manifest.webmanifest`、`icons/`）放在同一層發佈；全部用相對路徑，放在子路徑（例如 `https://帳號.github.io/專案/`）也能用。
+2. 一定要 https（GitHub Pages 預設就是）。
+3. **每次改了任何檔案，把 `sw.js` 開頭的 `VERSION` 加 1**（目前 `findash-v27.7-2`），已安裝的裝置才會偵測到新版並提示更新；沒改 `VERSION` 時，連線時仍會拿到新檔案，只是不會出現「有新版本」提示。
+4. 安裝：Android／桌面 Chrome、Edge 從網址列的安裝圖示；iPhone 用 Safari「分享 → 加入主畫面」。

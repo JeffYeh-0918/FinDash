@@ -127,10 +127,10 @@ export const useModals = (ctx) => {
             node = node.parentElement;
         }
     };
-    // 自我修復：沒有彈窗卻還有 inert → 立刻清掉（定時檢查，加上按滑鼠／鍵盤時檢查）
+    // 自我修復：沒有彈窗卻還有 inert → 立刻清掉
     const heal = () => { if (!topModalEl() && document.querySelector('[' + MARK + ']')) clearInert(); };
-    setInterval(heal, 400);
-    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, heal, true));
+    // 事件觸發（不再每 400 毫秒輪詢，省電）：操作時、彈窗離場動畫結束時、切回畫面時檢查
+    ['pointerdown', 'keydown', 'touchstart', 'transitionend', 'animationend', 'visibilitychange'].forEach(ev => document.addEventListener(ev, heal, true));
     const enhanceModals = () => {
         document.querySelectorAll('[data-modal],[data-dialog]').forEach(el => {
             if (el.hasAttribute('role')) return;
