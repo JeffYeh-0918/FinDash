@@ -53,9 +53,9 @@
     "./js/features/ui.js": "./js/features/ui.js?v=5",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=14",
     "./js/features/supabase-ui.js": "./js/features/supabase-ui.js?v=8",
-    "./js/features/gate-ui.js": "./js/features/gate-ui.js?v=6",
-        "./js/features/push-ui.js": "./js/features/push-ui.js?v=1",
-        "./js/logic/push.js": "./js/logic/push.js?v=1",
+    "./js/features/gate-ui.js": "./js/features/gate-ui.js?v=7",
+        "./js/features/push-ui.js": "./js/features/push-ui.js?v=3",
+        "./js/logic/push.js": "./js/logic/push.js?v=2",
         "./js/data/push-config.js": "./js/data/push-config.js?v=1",
     "./js/logic/gate.js": "./js/logic/gate.js?v=1",
     "./js/features/modals.js": "./js/features/modals.js?v=7",
@@ -87,7 +87,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=88">
+    <link rel="stylesheet" href="css/app.css?v=90">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -1279,8 +1279,8 @@
                         <div class="fd-push-head">
                             <span class="fd-push-title">繳款提醒推播<fd-info label="繳款提醒推播說明" list><span class="fd-tip-line">繳款截止日前 3 天、1 天與當天，早上 9 點提醒。</span><span class="fd-tip-line">只提醒有設定繳款截止日、而且該期帳單還有支出沒填付款日的信用卡。</span><span class="fd-tip-line">要在每一台想收通知的裝置上各自開啟。</span></fd-info></span>
                             <div class="fd-seg2" role="group" aria-label="這台裝置的繳款提醒推播" :style="{ '--n': 2, '--i': pushOn ? 1 : 0 }">
-                                <button type="button" :class="{ 'is-on': !pushOn }" :aria-pressed="!pushOn" :disabled="pushBusy" @click="togglePush(false)">關閉</button>
-                                <button type="button" :class="{ 'is-on': pushOn }" :aria-pressed="pushOn" :disabled="pushBusy" @click="togglePush(true)">開啟</button>
+                                <button type="button" :class="{ 'is-on': !pushOn }" :aria-pressed="!pushOn" @click="togglePush(false)">關閉</button>
+                                <button type="button" :class="{ 'is-on': pushOn }" :aria-pressed="pushOn" @click="togglePush(true)">開啟</button>
                             </div>
                         </div>
                         <p v-if="pushMsg" class="fd-push-msg" role="status">{{ pushMsg }}</p>

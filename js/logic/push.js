@@ -58,10 +58,21 @@ export const testResultText = (r) => {
     return '送出失敗' + (r.lastError ? `（${r.lastError}）` : '') + '，請稍後再試。';
 };
 
-// 「看今天會發哪些」的結果 → 多行文字
+// 「看今天會發哪些」的結果 → 多行文字：先列會發的通知，再逐張卡、逐個帳期說明「為什麼發／不發」（規則攤開，不藏）
+const md = (d) => String(d || '').slice(5).replace('-', '/');
 export const previewLines = (r) => {
     if (!r) return [];
-    const head = `以 ${r.today} 計算，已登錄 ${r.devices} 台裝置：`;
-    if (!r.notices || !r.notices.length) return [head, '這一天沒有要發的通知。'];
-    return [head, ...r.notices.map((n) => `${n.body}${n.alreadySent ? '（已經發過）' : ''}`)];
+    const lines = [`以 ${r.today} 計算，已登錄 ${r.devices} 台裝置：`];
+    if (!r.notices || !r.notices.length) lines.push('這一天沒有要發的通知。');
+    else r.notices.forEach((n) => lines.push(`${n.body}${n.alreadySent ? '（已經發過）' : ''}`));
+    if (r.cards) {
+        if (!r.cards.length) lines.push(`——雲端設定裡沒有信用卡（讀到 ${r.cardCount || 0} 張），請確認設定已同步。`);
+        else lines.push(`——判斷過程（雲端讀到 ${r.cardCount} 張卡、${r.expenseCount} 筆相關支出）：`);
+        r.cards.forEach((c) => {
+            lines.push(`${c.card}（結帳日 ${c.closingDay}${c.dueDay ? `、繳款截止日 ${c.dueDay}` : ''}）`);
+            if (!c.dueDay) lines.push('　沒有設定繳款截止日，不提醒');
+            (c.periods || []).forEach((p) => lines.push(`　${md(p.start)}～${md(p.end)}：${p.count} 筆支出（${p.paid} 筆已填付款日），截止 ${p.md}，${p.verdict}`));
+        });
+    }
+    return lines;
 };

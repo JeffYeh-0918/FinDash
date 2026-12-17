@@ -46,6 +46,7 @@ export const useGateUi = (ctx, deps = {}) => {
         const n = afterSyncResult({ r, initDone: ctx.engineInitDone() });
         if (n.next === 'ready' || (r === 'synced')) { if (user && ctx.engineInitDone()) setOwner(user.id); }
         gateState.value = n.next;
+        if (n.next === 'ready' && ctx.pushRestore) ctx.pushRestore();   // 同一個帳號再登入：這台先前開啟過的推播自動恢復
         gateMsg.value = n.message || (n.next === 'error' ? (ctx.lastSyncError.value || '同步失敗，請確認網路後重試。') : '');
     };
 
@@ -59,6 +60,7 @@ export const useGateUi = (ctx, deps = {}) => {
         if (res.next === 'offline') { ctx.showToast(OFFLINE_MSG); return; }   // 連不上伺服器（專案閒置喚醒中等）
         if (res.next === 'login') { gateState.value = 'login'; gateMsg.value = res.message; return; }
         if (ctx.sbUser) ctx.sbUser.value = info.user;
+        if (ctx.pushRestore) ctx.pushRestore();   // 同一個帳號再登入：這台先前開啟過的推播自動恢復
         const r = await ctx.syncFromCloud(true);
         if (r === 'no-login') { gateState.value = 'login'; gateMsg.value = '登入已失效，請重新登入。'; }
     };
