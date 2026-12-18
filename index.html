@@ -29,7 +29,7 @@
     "./js/logic/drag.js": "./js/logic/drag.js?v=3",
     "./js/logic/order.js": "./js/logic/order.js?v=3",
     "./js/logic/trades.js": "./js/logic/trades.js?v=3",
-    "./js/logic/carddue.js": "./js/logic/carddue.js?v=3",
+    "./js/logic/carddue.js": "./js/logic/carddue.js?v=1",
     "./js/logic/roles.js": "./js/logic/roles.js?v=8",
     "./js/logic/multiselect.js": "./js/logic/multiselect.js?v=2",
     "./js/logic/ledger.js": "./js/logic/ledger.js?v=9",
@@ -64,7 +64,7 @@
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=28",
     "./js/features/expenses.js": "./js/features/expenses.js?v=14",
     "./js/features/stocks.js": "./js/features/stocks.js?v=22",
-    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=16",
+    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=14",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=13",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=6",
     "./js/features/nav.js": "./js/features/nav.js?v=2",
@@ -697,7 +697,7 @@
                     <div class="flex flex-wrap items-center gap-2 text-xs">
                         <template v-if="card.dueDay">
                             <span class="px-2 py-0.5 rounded border text-slate-400 bg-slate-800/80 border-slate-700">每月 {{ card.dueDay }} 日繳款截止</span>
-                            <button type="button" @click="addCardDueToCalendar(card.name)" class="px-3 py-1.5 rounded-lg text-xs fd-btn-secondary is-sky">加到行事曆</button>
+                            <button type="button" @click="addCardToGoogle(card.name)" class="px-3 py-1.5 rounded-lg text-xs fd-btn-secondary is-sky">加到 Google 日曆</button>
                         </template>
                         <button v-else type="button" @click="openPaymentSettings('methods')" class="text-xs fd-btn-ghost is-sky">設定繳款截止日</button>
                     </div>
@@ -2145,7 +2145,7 @@ import { FdInfo } from './js/features/info.js';
                 });
 
                 // 範本（HTML）會用到的成員。範本新增用到的名稱時，要加在這裡；npm run check 會檢查每一個都存在。
-                const TEMPLATE_MEMBERS = ['hideAmt', 'toggleHideAmt', 'allocLegend', 'allocHover', 'themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'getCardDue', 'setCardDue', 'addCardDueToCalendar', 'syncActive', 'backendLabel', 'pushOn', 'pushBusy', 'pushMsg', 'pushResult', 'togglePush', 'sendTestPush', 'previewPush', 'backendMode', 'sbUser', 'sbBusy', 'sbMsg', 'sbLogin', 'sbLogout', 'gateState', 'gateMsg', 'gateBusy', 'gateShown', 'gateLogin', 'gateRetry', 'gateLogout', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
+                const TEMPLATE_MEMBERS = ['hideAmt', 'toggleHideAmt', 'allocLegend', 'allocHover', 'themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'getCardDue', 'setCardDue', 'addCardToGoogle', 'syncActive', 'backendLabel', 'pushOn', 'pushBusy', 'pushMsg', 'pushResult', 'togglePush', 'sendTestPush', 'previewPush', 'backendMode', 'sbUser', 'sbBusy', 'sbMsg', 'sbLogin', 'sbLogout', 'gateState', 'gateMsg', 'gateBusy', 'gateShown', 'gateLogin', 'gateRetry', 'gateLogout', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
             // V24 導覽
             'navWide', 'toggleNavPref', 'activeTabIndex', 'activeTabInfo', 'setTab',
                 'COLOR_CHOICES', 'activeDropdown', 'activeTab', 'addFundingRule', 'allKnownItems',

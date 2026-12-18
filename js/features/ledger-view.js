@@ -2,7 +2,7 @@
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { deriveLedger, DEFAULT_CATEGORY_COLORS, aggregateItems, buildItemRows, aggregatePaymentsByCategory, chartCategoryTotals, excludeCategories, clipPlan, calcLedger } from '../logic/ledger.js';
 import { ymd, cardPeriod } from '../logic/trades.js';
-import { normDueDay, periodDue, googleCalendarUrl, cardDueIcs, icsFileName, androidCalendarIntentUrl, icsDataUrl } from '../logic/carddue.js';
+import { normDueDay, periodDue, googleCalendarUrl } from '../logic/carddue.js';
 import { rolesOf, isRoleItem } from '../logic/roles.js';
 import { cleanSymbol } from '../logic/symbol.js';
 import { themedHex, isLightTheme } from '../logic/palette.js';
@@ -49,30 +49,12 @@ export const useLedgerView = (ctx) => {
         const d = normDueDay(v);
         if (d) c.dueDay = d; else delete c.dueDay;
     };
-    // 加入行事曆（依裝置）：
-    //   · 電腦：開 Google 日曆「新增活動」頁（新分頁；網址不能設提醒，會用 Google 日曆預設通知）
-    //   · Android：intent 連結＝系統「新增活動」，交給手機上任何行事曆 App（Google／三星等）；沒有 App 時退回 Google 網址
-    //   · iPhone／iPad：Safari 直接開日曆內容（不存檔），跳出內建行事曆的「加入活動」；
-    //     「加到主畫面」的 PWA 或非 Safari 瀏覽器開不了這種網址，改用分享選單（選「加入行事曆」）
-    const ua = () => navigator.userAgent || '';
-    const isAndroid = () => /Android/i.test(ua());
-    const isIOS = () => /iPhone|iPad|iPod/i.test(ua()) || (/Macintosh/i.test(ua()) && navigator.maxTouchPoints > 1);
-    const isIOSSafari = () => isIOS() && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(ua()) && !navigator.standalone;
-    const addCardDueToCalendar = async (name) => {
+    // 開 Google 日曆的「新增活動」頁（新分頁；網址不能設提醒，會用 Google 日曆預設通知）
+    const addCardToGoogle = (name) => {
         const c = appSettings.value.creditCards.find(x => x.name === name);
-        const now = new Date();
-        const url = c && googleCalendarUrl({ name, dueDay: c.dueDay, now });
+        const url = c && googleCalendarUrl({ name, dueDay: c.dueDay, now: new Date() });
         if (!url) { showToast('請先設定這張卡的繳款截止日。', 'error'); return; }
-        if (isAndroid()) { window.location.href = androidCalendarIntentUrl({ name, dueDay: c.dueDay, now }); return; }
-        if (isIOS()) {
-            if (isIOSSafari()) { window.location.href = icsDataUrl({ name, dueDay: c.dueDay, now }); return; }
-            const file = new File([cardDueIcs({ name, dueDay: c.dueDay, now })], icsFileName(name), { type: 'text/calendar' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try { await navigator.share({ files: [file], title: `${name} 繳款截止` }); return; }
-                catch (e) { if (e && e.name === 'AbortError') return; }
-            }
-        }
-        window.open(url, '_blank', 'noopener');   // 電腦，或 iPhone 上其他方式都不行時
+        window.open(url, '_blank', 'noopener');
     };
     // ---------- 信用卡待結算 ----------
     const cardOffset = ref(0);
@@ -218,7 +200,7 @@ export const useLedgerView = (ctx) => {
     };
 
     return {
-        monthlyTotalIncome, monthlyTotalExpense, monthlyInvestNet, monthlySavingsRate, monthKey, monthlyNet, netVsPrev, incomeVsPrev, expenseVsPrev, balanceTrend, setCardDay, setCardDue, addCardDueToCalendar,
+        monthlyTotalIncome, monthlyTotalExpense, monthlyInvestNet, monthlySavingsRate, monthKey, monthlyNet, netVsPrev, incomeVsPrev, expenseVsPrev, balanceTrend, setCardDay, setCardDue, addCardToGoogle,
         cardOffset, cardSlide, goCardOlder, goCardNewer, cardDetail, cardStatements, openCardDetail, catColor, catThemed, swatchColor, catChartColor,
         lightColor, itemChartData, chartCategoryLegend, chartHiddenCats, toggleChartCat, resetChartCats, paymentChartData, payChartMode, payChartClip, payChartClipNote, itemDetail, openItemDetail,
         monthlyInvestSummary, ledgerMonthRows, ledgerYearRows, showOtherCol, showAdvanceCol, goToMonth
