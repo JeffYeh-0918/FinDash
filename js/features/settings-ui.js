@@ -86,6 +86,19 @@ export const useSettingsUi = (ctx) => {
         const i = list.indexOf(value);
         if (i >= 0) list.splice(i, 1); else list.push(value);
     };
+    // 付款方式的類型（一般／信用卡／預付類）三選一。切走信用卡時先記住結帳日與截止日，視窗關閉前切回來會帶回
+    const cardMemo = new Map();
+    const payTypeOf = (name) => appSettings.value.creditCards.some(c => c.name === name) ? 'card'
+        : appSettings.value.prepaidMethods.includes(name) ? 'prepaid' : 'normal';
+    const setPayType = (name, type) => {
+        const cards = appSettings.value.creditCards, prepaid = appSettings.value.prepaidMethods;
+        const i = cards.findIndex(c => c.name === name);
+        if (type !== 'card' && i >= 0) { cardMemo.set(name, { ...cards[i] }); cards.splice(i, 1); }
+        if (type === 'card' && i < 0) cards.push(cardMemo.get(name) || { name, closingDay: 1 });
+        const j = prepaid.indexOf(name);
+        if (type === 'prepaid' && j < 0) prepaid.push(name);
+        if (type !== 'prepaid' && j >= 0) prepaid.splice(j, 1);
+    };
     const addFundingRule = () => appSettings.value.fundingRules.push({ category: categoriesList.value[0] || '', item: itemsList.value[0] || '' });
     const removeFundingRule = (i) => appSettings.value.fundingRules.splice(i, 1);
     const fundingMatchCount = computed(() => expenses.value.filter(e => e.type === '支出' && isFundingEvent(e, appSettings.value)).length);
@@ -412,7 +425,7 @@ export const useSettingsUi = (ctx) => {
     const payTab = ref('methods');
     // 付款與帳單：'methods' 付款方式｜'rules' 儲值事件與消費定義
     const openCategorySettings = (tab = 'map') => { catTab.value = tab; showCategoryMapModal.value = true; };
-    const openPaymentSettings = (tab = 'methods') => { payTab.value = tab; showCardSettingsModal.value = true; };
+    const openPaymentSettings = (tab = 'methods') => { cardMemo.clear(); payTab.value = tab; showCardSettingsModal.value = true; };
     const showResetModal = ref(false);
     const resetConfirmText = ref('');
     // 初始化：'data' 只清除資料｜'settings' 只還原設定｜'all' 全部初始化；要輸入對應的確認字
@@ -432,7 +445,7 @@ export const useSettingsUi = (ctx) => {
     return {
         systemRoleRows, systemRolesMissing, changeSystemRole, savingIncomeInfo, formCheckOnlyNote, formCheckShort, expensePrepaid, kindAdvanced, showPassKind, showGuide, showGuideOverlay, showGuidePill, guideSpot, spotSkip, popBodyClick, keepToolsOpen, openCat, openFix, openPay, guideVoluntary, guideAtEnd, selectGuideEnd, returnToGuide, guideSummary, guideCurrent, selectGuideStep, skipGuideStep, runGuideStep, closeGuideOverlay, finishGuide, openGuide, resetGuide, markGuideDone,
         showFlowSettingsModal, categoryKind, setCategoryKind, colorPanelCat, toggleColorPanel, setCategoryColor,
-        toggleFlowList, addFundingRule, removeFundingRule, fundingMatchCount, prepaidUseCount, itemGroups,
+        toggleFlowList, payTypeOf, setPayType, addFundingRule, removeFundingRule, fundingMatchCount, prepaidUseCount, itemGroups,
         payMismatchGroups, payMismatchTotal, payFixOptions, getPayFix, setPayFix, canApplyPayFix, applyPayFix, formCheck,
         showCategoryMapModal, catMapKeys, allowedItems, recordItems, formCategories, formItems, onCategoryChange,
         isAllItems, toggleAllItems, catHasItem, toggleCatItem, allKnownItems, mismatchGroups,

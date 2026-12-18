@@ -1390,6 +1390,16 @@ html.fd-spot-lock, html.fd-spot-lock body { overflow: hidden; }   /* 聚光燈�
 .fd-push-result { display: grid; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid rgb(var(--c-slate-800)); border-radius: .75rem; background: rgb(var(--c-slate-900) / .5); font-size: .75rem; line-height: 1.5; color: rgb(var(--t-slate-300)); }
 .fd-push-result li:first-child { color: rgb(var(--t-slate-400)); }
 
+/* 付款方式設定：手機一項一行、靠左；寬螢幕排同一列 */
+.fd-paycfg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.fd-paycfg-type { display: flex; align-items: center; gap: var(--sp-2); }
+@media (min-width: 640px) { .fd-paycfg { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--sp-4); } }
+/* 對不上的紀錄：名稱與筆數一列（筆數靠右）、警示獨占一行；套用鈕靠右、不折字 */
+.fd-fix-head { flex-wrap: wrap; row-gap: var(--sp-1); }
+.fd-fix-msg { flex: 0 0 100%; }
+.fd-fix-act { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+.fd-fix-btn { align-self: flex-end; white-space: nowrap; }
+
 /* ===== V27.7 5b 按鈕分級（只管顏色與狀態，不改高度）=====
    主要 fd-btn-primary（is-stock 藍、is-danger 紅）／次要 fd-btn-secondary（is-danger）／文字 fd-btn-ghost（is-accent、is-danger、is-link） */
 .fd-btn-primary { color: #fff; }

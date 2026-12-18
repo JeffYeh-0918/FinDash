@@ -29,7 +29,7 @@
     "./js/logic/drag.js": "./js/logic/drag.js?v=3",
     "./js/logic/order.js": "./js/logic/order.js?v=3",
     "./js/logic/trades.js": "./js/logic/trades.js?v=3",
-    "./js/logic/carddue.js": "./js/logic/carddue.js?v=1",
+    "./js/logic/carddue.js": "./js/logic/carddue.js?v=3",
     "./js/logic/roles.js": "./js/logic/roles.js?v=8",
     "./js/logic/multiselect.js": "./js/logic/multiselect.js?v=2",
     "./js/logic/ledger.js": "./js/logic/ledger.js?v=9",
@@ -61,10 +61,10 @@
     "./js/features/modals.js": "./js/features/modals.js?v=7",
     "./js/features/charts.js": "./js/features/charts.js?v=15",
     "./js/features/import-export.js": "./js/features/import-export.js?v=12",
-    "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=27",
+    "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=28",
     "./js/features/expenses.js": "./js/features/expenses.js?v=14",
     "./js/features/stocks.js": "./js/features/stocks.js?v=22",
-    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=13",
+    "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=16",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=13",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=6",
     "./js/features/nav.js": "./js/features/nav.js?v=2",
@@ -87,7 +87,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=90">
+    <link rel="stylesheet" href="css/app.css?v=91">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -687,7 +687,7 @@
                     </div>
                 </div>
                 <div v-if="cardStatements.length === 0" class="glass-card rounded-2xl p-6 text-sm text-slate-400">
-                    尚未設定信用卡。請按右上角「信用卡設定」，勾選屬於信用卡的付款方式並填入每月結帳日與繳款截止日。
+                    尚未設定信用卡。請按右上角「信用卡設定」，把付款方式的類型設為「信用卡」，並填入每月結帳日與繳款截止日。
                 </div>
                 <div class="fd-cs-box" :data-slide="cardSlide"><Transition name="fd-cs" mode="out-in"><div :key="cardOffset" class="space-y-6"><div v-for="card in cardStatements" :key="card.name" class="glass-card rounded-2xl fd-panel space-y-4">
                     <div class="flex items-center justify-between">
@@ -697,7 +697,7 @@
                     <div class="flex flex-wrap items-center gap-2 text-xs">
                         <template v-if="card.dueDay">
                             <span class="px-2 py-0.5 rounded border text-slate-400 bg-slate-800/80 border-slate-700">每月 {{ card.dueDay }} 日繳款截止</span>
-                            <button type="button" @click="addCardToGoogle(card.name)" class="px-3 py-1.5 rounded-lg text-xs fd-btn-secondary is-sky">加到 Google 日曆</button>
+                            <button type="button" @click="addCardDueToCalendar(card.name)" class="px-3 py-1.5 rounded-lg text-xs fd-btn-secondary is-sky">加到行事曆</button>
                         </template>
                         <button v-else type="button" @click="openPaymentSettings('methods')" class="text-xs fd-btn-ghost is-sky">設定繳款截止日</button>
                     </div>
@@ -1115,8 +1115,9 @@
                         <p class="text-xs text-slate-400"><span class="fd-hint-d">下列「類別＋項目」的組合不在對照表內。請為這些紀錄選擇新的類別與項目（沒選的欄位維持原值；改完要符合對照表才能套用）。要改哪一項，點開它再改；按「完成」才會生效，按「取消」全部還原。</span><span class="fd-hint-m">點開要修改的項目，改完按「套用」。<fd-info label="修改說明" list><span class="fd-tip-line">下列「類別＋項目」的組合不在對照表內。</span><span class="fd-tip-line">請為這些紀錄選擇新的類別與項目；沒選的欄位維持原值，改完要符合對照表才能套用。</span><span class="fd-tip-line">按下方「完成」才會生效，按「取消」會全部還原。</span></fd-info></span></p>
                         <div v-for="g in mismatchGroups" :key="g.key" class="fd-acc-item text-xs" :class="{ 'is-open': openFix === g.key }">
                             <button type="button" class="fd-fix-head" @click="openFix = openFix === g.key ? '' : g.key" :aria-expanded="openFix === g.key">
-                                <span class="min-w-0 flex-1"><span class="text-slate-200">{{ g.category }} ／ <b>{{ g.item }}</b></span><span class="block text-amber-300">{{ fixProblem(g) }}</span></span>
+                                <span class="min-w-0 flex-1"><span class="text-slate-200">{{ g.category }} ／ <b>{{ g.item }}</b></span></span>
                                 <span class="text-slate-400 whitespace-nowrap">{{ g.count }} 筆</span><span class="fd-acc-chev" aria-hidden="true">›</span>
+                                <span class="fd-fix-msg text-amber-300">{{ fixProblem(g) }}</span>
                             </button>
                             <div v-if="openFix === g.key" class="fd-acc-body">
                                 <div class="fd-fixgrid">
@@ -1135,9 +1136,9 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2">
+                                <div class="fd-fix-act">
                                     <span v-if="fixHint(g)" class="text-amber-300">{{ fixHint(g) }}</span>
-                                    <button @click="applyMismatchFix(g)" :disabled="!canApplyFix(g)" class="ml-auto px-3 py-1.5 rounded fd-btn-primary text-white disabled:opacity-40">套用</button>
+                                    <button @click="applyMismatchFix(g)" :disabled="!canApplyFix(g)" class="fd-fix-btn px-3 py-1.5 rounded fd-btn-primary text-white disabled:opacity-40">套用</button>
                                 </div>
                             </div>
                         </div>
@@ -1146,7 +1147,7 @@
 
                 <div class="space-y-3">
                     <h4 class="text-sm font-semibold text-slate-200">對照表（新增收支時，項目只會列出所屬類別的項目）</h4>
-                    <label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" :checked="showPassKind" @change="kindAdvanced = $event.target.checked" :disabled="appSettings.passThroughCategories.length > 0" class="rounded bg-slate-900 border-slate-700"><span>顯示進階屬性</span><fd-info label="進階屬性" list><span class="fd-tip-line">「代墊」用來記錄先替別人付款、之後會收回的款項，一般記帳用不到。</span><span class="fd-tip-line">已有類別設為代墊時會固定顯示。</span></fd-info></label>
+                    <label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" :checked="showPassKind" @change="kindAdvanced = $event.target.checked" :aria-disabled="appSettings.passThroughCategories.length > 0" @click="appSettings.passThroughCategories.length > 0 && $event.preventDefault()" :class="{ 'cursor-not-allowed': appSettings.passThroughCategories.length > 0 }" class="rounded bg-slate-900 border-slate-700 text-emerald-500"><span>顯示進階屬性</span><fd-info label="進階屬性" list><span class="fd-tip-line">「代墊」用來記錄先替別人付款、之後會收回的款項，一般記帳用不到。</span><span class="fd-tip-line">已有類別設為代墊時會固定顯示。</span></fd-info></label>
                     <div class="fd-acc">
                     <div v-for="cat in catMapKeys" :key="cat" class="fd-acc-item" :class="{ 'is-open': openCat === cat }">
                         <div class="fd-acc-row">
@@ -1291,10 +1292,10 @@
                         <ul v-if="pushResult.length" class="fd-push-result"><li v-for="(line, i) in pushResult" :key="i">{{ line }}</li></ul>
                     </div>
                     <div class="text-xs text-slate-400 fd-hint-box">
-                        <p>每個付款方式在這裡設定：<span class="fd-hint-m"><fd-info label="付款方式說明" list><span class="fd-tip-line">名稱</span><span class="fd-tip-line">是否為信用卡（填每月結帳日；29～31 日遇到較短的月份會自動取該月最後一天）</span><span class="fd-tip-line">是否為預付類（使用時記在已付金額、金額為 0）</span><span class="fd-tip-line">拖曳 ⋮⋮ 可調整順序，「記收支」與記股票的預設付款方式由第一個決定</span></fd-info></span></p>
+                        <p>每個付款方式在這裡設定：<span class="fd-hint-m"><fd-info label="付款方式說明" list><span class="fd-tip-line">名稱</span><span class="fd-tip-line">類型為「信用卡」時，填每月結帳日（29～31 日遇到較短的月份會自動取該月最後一天）</span><span class="fd-tip-line">類型為「預付類」時，使用金額記在已付金額、金額為 0</span><span class="fd-tip-line">拖曳 ⋮⋮ 可調整順序，「記收支」與記股票的預設付款方式由第一個決定</span></fd-info></span></p>
                         <p class="fd-hint-d">名稱</p>
-                        <p class="fd-hint-d">是否為信用卡（填每月結帳日；29～31 日遇到較短的月份會自動取該月最後一天）</p>
-                        <p class="fd-hint-d">是否為預付類（使用時記在已付金額、金額為 0）</p>
+                        <p class="fd-hint-d">類型為「信用卡」時，填每月結帳日（29～31 日遇到較短的月份會自動取該月最後一天）</p>
+                        <p class="fd-hint-d">類型為「預付類」時，使用金額記在已付金額、金額為 0</p>
                         <p class="fd-hint-d">拖曳 ⋮⋮ 可調整順序，「記收支」與記股票的預設付款方式由第一個決定</p>
                         <p class="fd-hint-stat">目前共 {{ prepaidUseCount }} 筆紀錄使用預付類付款方式。</p>
                     </div>
@@ -1302,8 +1303,9 @@
                         <h4 class="text-sm font-semibold" :class="payMismatchGroups.length ? 'text-amber-300' : 'text-emerald-400'">{{ payMismatchGroups.length ? `有 ${payMismatchTotal} 筆既有紀錄使用了已刪除的付款方式` : '當前記錄的付款方式都存在於清單' }}</h4>
                         <div v-for="g in payMismatchGroups" :key="g.key" class="fd-acc-item text-xs" :class="{ 'is-open': openFix === 'pay:' + g.key }">
                             <button type="button" class="fd-fix-head" @click="openFix = openFix === 'pay:' + g.key ? '' : 'pay:' + g.key" :aria-expanded="openFix === 'pay:' + g.key">
-                                <span class="min-w-0 flex-1"><span class="text-slate-200">付款方式 <b>{{ g.payment }}</b></span><span class="block text-amber-300">已被刪除，但仍有紀錄使用它</span></span>
+                                <span class="min-w-0 flex-1"><span class="text-slate-200">付款方式 <b>{{ g.payment }}</b></span></span>
                                 <span class="text-slate-400 whitespace-nowrap">{{ g.count }} 筆</span><span class="fd-acc-chev" aria-hidden="true">›</span>
+                                <span class="fd-fix-msg text-amber-300">已被刪除，但仍有紀錄使用它</span>
                             </button>
                             <div v-if="openFix === 'pay:' + g.key" class="fd-acc-body">
                                 <div class="space-y-1 min-w-0">
@@ -1313,7 +1315,7 @@
                                         <option v-for="p in payFixOptions(g)" :key="p" :value="p">{{ p }}</option>
                                     </select>
                                 </div>
-                                <div class="flex items-center gap-2"><button @click="applyPayFix(g)" :disabled="!canApplyPayFix(g)" class="ml-auto px-3 py-1.5 rounded fd-btn-primary text-white disabled:opacity-40">套用</button></div>
+                                <div class="fd-fix-act"><button @click="applyPayFix(g)" :disabled="!canApplyPayFix(g)" class="fd-fix-btn px-3 py-1.5 rounded fd-btn-primary text-white disabled:opacity-40">套用</button></div>
                             </div>
                         </div>
                     </div>
@@ -1330,26 +1332,26 @@
                                 <button type="button" class="fd-acc-tog" @click="openPay = openPay === pm ? '' : pm" :aria-label="(openPay === pm ? '收合 ' : '展開 ') + pm"><span class="fd-acc-chev" aria-hidden="true">›</span></button>
                             </div>
                             <div v-if="openPay === pm" class="fd-acc-body">
-                                <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                                    <label class="flex items-center space-x-1.5 text-slate-200 cursor-pointer">
-                                        <input type="checkbox" :checked="isCard(pm)" @change="toggleCard(pm)" class="rounded bg-slate-900 border-slate-700">
-                                        <span>信用卡</span>
+                                <div class="fd-paycfg text-xs">
+                                    <label class="fd-paycfg-type text-slate-400">
+                                        <span>類型</span>
+                                        <select :value="payTypeOf(pm)" @change="setPayType(pm, $event.target.value)" class="bg-slate-900 border border-slate-700 rounded p-1 text-slate-200" v-fd-select>
+                                            <option value="normal">一般</option>
+                                            <option value="card">信用卡</option>
+                                            <option value="prepaid">預付類</option>
+                                        </select>
                                     </label>
-                                    <span v-if="isCard(pm)" class="flex items-center space-x-1 text-slate-400">
+                                    <span v-if="isCard(pm)" class="flex items-center gap-2 text-slate-400">
                                         <span>每月</span>
                                         <input type="number" inputmode="numeric" min="1" max="31" :value="getCardDay(pm)" @input="setCardDay(pm, $event.target.value)" class="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-center text-slate-200">
                                         <span>日結帳</span>
                                     </span>
-                                    <span v-if="isCard(pm)" class="flex flex-wrap items-center gap-2 text-slate-400">
+                                    <span v-if="isCard(pm)" class="flex items-center gap-2 text-slate-400">
                                         <span>每月</span>
                                         <input type="number" inputmode="numeric" min="1" max="31" placeholder="—" :value="getCardDue(pm)" @input="setCardDue(pm, $event.target.value)" class="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-center text-slate-200">
                                         <span>日繳款截止</span>
-                                        <fd-info label="繳款截止日怎麼填"><span class="fd-tip-line">請照帳單填寫；留空就不顯示繳款資訊。</span><span class="fd-tip-line">信用卡頁每一期帳單會各自顯示截止日；「已繳款」依該期支出的「付款日」欄位判斷，全部填了才算。</span><span class="fd-tip-line">29～31 日：信用卡頁依真實日期計算，遇短月取月底（例如 31 日在 2 月＝2/28）；加到 Google 日曆時則固定放在每月最後一天。</span></fd-info>
+                                        <fd-info label="繳款截止日怎麼填" list><span class="fd-tip-line">請依帳單填寫；留空就不顯示繳款資訊，也不會提醒。</span><span class="fd-tip-line">「信用卡」分頁的每期帳單，會各自顯示截止日。</span><span class="fd-tip-line">該期支出的「付款日」全部填寫後，會顯示「已繳款」。</span><span class="fd-tip-line">開啟繳款提醒推播後，若還有付款日沒填，會在截止前 3 天、前 1 天與當天早上 9 點通知。</span></fd-info>
                                     </span>
-                                    <label class="flex items-center space-x-1.5 text-slate-200 cursor-pointer">
-                                        <input type="checkbox" :checked="appSettings.prepaidMethods.includes(pm)" @change="toggleFlowList('prepaidMethods', pm)" class="rounded bg-slate-900 border-slate-700">
-                                        <span>預付類</span>
-                                    </label>
                                 </div>
                             </div>
                         </div>
@@ -2143,7 +2145,7 @@ import { FdInfo } from './js/features/info.js';
                 });
 
                 // 範本（HTML）會用到的成員。範本新增用到的名稱時，要加在這裡；npm run check 會檢查每一個都存在。
-                const TEMPLATE_MEMBERS = ['hideAmt', 'toggleHideAmt', 'allocLegend', 'allocHover', 'themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'getCardDue', 'setCardDue', 'addCardToGoogle', 'syncActive', 'backendLabel', 'pushOn', 'pushBusy', 'pushMsg', 'pushResult', 'togglePush', 'sendTestPush', 'previewPush', 'backendMode', 'sbUser', 'sbBusy', 'sbMsg', 'sbLogin', 'sbLogout', 'gateState', 'gateMsg', 'gateBusy', 'gateShown', 'gateLogin', 'gateRetry', 'gateLogout', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
+                const TEMPLATE_MEMBERS = ['hideAmt', 'toggleHideAmt', 'allocLegend', 'allocHover', 'themeResolved', 'themeKnob', 'toggleTheme', 'onThemeClick', 'swatchColor', 'navVisual', 'navGo', 'cardSlide', 'goCardOlder', 'goCardNewer', 'getCardDue', 'setCardDue', 'addCardDueToCalendar', 'syncActive', 'backendLabel', 'pushOn', 'pushBusy', 'pushMsg', 'pushResult', 'togglePush', 'sendTestPush', 'previewPush', 'backendMode', 'sbUser', 'sbBusy', 'sbMsg', 'sbLogin', 'sbLogout', 'gateState', 'gateMsg', 'gateBusy', 'gateShown', 'gateLogin', 'gateRetry', 'gateLogout', 'plClass', 'plArrow', 'plSign', 'deleteEditingExpense', 'deleteEditingStock', 
             // V24 導覽
             'navWide', 'toggleNavPref', 'activeTabIndex', 'activeTabInfo', 'setTab',
                 'COLOR_CHOICES', 'activeDropdown', 'activeTab', 'addFundingRule', 'allKnownItems',
@@ -2181,7 +2183,7 @@ import { FdInfo } from './js/features/info.js';
                 'stockForm', 'stockHoldings', 'stockSearch', 'stockSymbolOptions', 'stockSymbolSelectOptions',
                 'stockTrades', 'stockYearOptions', 'stockYearSelectOptions', 'submitDialog', 'syncBadge',
                 'syncFromCloud', 'syncLegacyStockExpenses', 'syncState', 'targetBatchDate', 'targetCopyDate',
-                'toastClass', 'toasts', 'toggleAllItems', 'toggleCard', 'toggleCatItem',
+                'toastClass', 'toasts', 'toggleAllItems', 'payTypeOf', 'setPayType', 'toggleCatItem',
                 'toggleColorPanel', 'toggleDropdown', 'toggleFlowList', 'toggleSelectAllExpenses', 'toggleSelectAllStocks',
                 'totalDividend', 'totalInvestmentMarketValue', 'totalRealizedPL', 'totalUnrealizedPL', 'totalUnrealizedPLRate',
                 'typeSelectOptions', 'undoLast', 'undoToast', 'batchMenuOpen', 'catCircleStyle',
