@@ -4,7 +4,7 @@
    - push 收到就一定要顯示通知（iPhone 的規定：不顯示會被撤銷通知權限）。
    - 不攔截 Google Apps Script、報價等 API：同步與報價一定走網路，離線時由程式本身處理（離線記帳、連線後再同步）。
    更新方式：改了任何檔案就把 VERSION 加 1；新版會先在背景安裝，使用者在畫面上按「立即更新」才切換。 */
-const VERSION = 'findash-v27.7-24';
+const VERSION = 'findash-v27.7-25';
 const CDN_HOSTS = ['unpkg.com', 'cdn.jsdelivr.net'];   // 網址內含固定版本號，內容不會變：快取優先
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -20,6 +20,7 @@ const extractShellUrls = (html, base) => {
     if (map) { try { Object.values(JSON.parse(map[1]).imports || {}).forEach(add); } catch (e) { /* importmap 解析失敗就只用其他來源 */ } }
     add('./'); add('./index.html');
     add('./icons/favicon-light-64.png');   // 分頁圖示會隨主題切換，另一個主題的圖示也要先存起來
+    add('./icons/badge-96.png');          // 通知的狀態列小圖示（只有推播時才用到，index.html 不會引用）
     return [...out];
 };
 
@@ -103,7 +104,7 @@ self.addEventListener('push', (event) => {
     let d = {};
     try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
     event.waitUntil(self.registration.showNotification(d.title || '信用卡繳款提醒', {
-        body: d.body || '', tag: d.tag || 'findash-card-due', renotify: true, icon: './icons/icon-192.png', badge: './icons/favicon-64.png', data: { url: d.url || './' }
+        body: d.body || '', tag: d.tag || 'findash-card-due', renotify: true, icon: './icons/icon-192.png', badge: './icons/badge-96.png', data: { url: d.url || './' }
     }));
 });
 self.addEventListener('notificationclick', (event) => {
