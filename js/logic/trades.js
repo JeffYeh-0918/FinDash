@@ -31,6 +31,15 @@ export const calcRealized = (trades) => {
     });
     return { total, by, rows, ignored };
 };
+// 已實現損益「依標的」：每檔一組（合計、筆數、交易由新到舊），依損益金額大小（不分正負）排序
+export const groupRealized = (rows) => {
+    const m = new Map();
+    (rows || []).forEach(r => {
+        const g = m.get(r.symbol) || { symbol: r.symbol, name: '', gain: 0, rows: [] };
+        g.gain += r.gain; g.name = r.name || g.name; g.rows.unshift(r); m.set(r.symbol, g);
+    });
+    return [...m.values()].sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain));
+};
 // 目前還持有的股票代碼（買進加、賣出減，與持股卡同一套算法）；已全數賣出的不算——抓報價只需要這些
 export const heldSymbols = (trades) => {
     const shares = {};

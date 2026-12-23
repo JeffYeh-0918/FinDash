@@ -28,7 +28,7 @@
     "./js/logic/reorder.js": "./js/logic/reorder.js?v=2",
     "./js/logic/drag.js": "./js/logic/drag.js?v=3",
     "./js/logic/order.js": "./js/logic/order.js?v=3",
-    "./js/logic/trades.js": "./js/logic/trades.js?v=3",
+    "./js/logic/trades.js": "./js/logic/trades.js?v=4",
     "./js/logic/carddue.js": "./js/logic/carddue.js?v=1",
     "./js/logic/roles.js": "./js/logic/roles.js?v=8",
     "./js/logic/multiselect.js": "./js/logic/multiselect.js?v=2",
@@ -48,7 +48,7 @@
     "./js/logic/prices.js": "./js/logic/prices.js?v=4",
     "./js/data/supabase-config.js": "./js/data/supabase-config.js?v=2",
     "./js/logic/swipe.js": "./js/logic/swipe.js?v=1",
-    "./js/features/state.js": "./js/features/state.js?v=9",
+    "./js/features/state.js": "./js/features/state.js?v=10",
     "./js/features/options.js": "./js/features/options.js?v=7",
     "./js/features/ui.js": "./js/features/ui.js?v=5",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=14",
@@ -59,11 +59,11 @@
         "./js/data/push-config.js": "./js/data/push-config.js?v=1",
     "./js/logic/gate.js": "./js/logic/gate.js?v=1",
     "./js/features/modals.js": "./js/features/modals.js?v=7",
-    "./js/features/charts.js": "./js/features/charts.js?v=15",
+    "./js/features/charts.js": "./js/features/charts.js?v=16",
     "./js/features/import-export.js": "./js/features/import-export.js?v=12",
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=28",
     "./js/features/expenses.js": "./js/features/expenses.js?v=14",
-    "./js/features/stocks.js": "./js/features/stocks.js?v=22",
+    "./js/features/stocks.js": "./js/features/stocks.js?v=23",
     "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=14",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=13",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=6",
@@ -74,12 +74,12 @@
     "./js/features/info.js": "./js/features/info.js?v=3",
     "./js/features/privacy.js": "./js/features/privacy.js?v=1",
     "./js/logic/nav.js": "./js/logic/nav.js?v=1",
-    "./js/logic/money.js": "./js/logic/money.js?v=2",
+    "./js/logic/money.js": "./js/logic/money.js?v=3",
     "./js/logic/pl.js": "./js/logic/pl.js?v=1",
     "./js/logic/hero.js": "./js/logic/hero.js?v=2",
     "./js/logic/sortlist.js": "./js/logic/sortlist.js?v=2",
     "./js/logic/guide.js": "./js/logic/guide.js?v=3",
-    "./js/features/fd-sort.js": "./js/features/fd-sort.js?v=1"
+    "./js/features/fd-sort.js": "./js/features/fd-sort.js?v=3"
   }
 }
     </script>
@@ -87,7 +87,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=91">
+    <link rel="stylesheet" href="css/app.css?v=94">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -1077,7 +1077,7 @@
                             <tr v-for="r in itemDetail.rows" :key="r.e.id">
                                 <td class="whitespace-nowrap px-4 py-3">{{ r.e.date }}</td>
                                 <td class="px-4 py-3">{{ r.e.item }}<span class="block text-xs text-slate-400">{{ r.e.category }}</span></td>
-                                <td class="px-4 py-3">{{ r.e.content }}<span v-if="r.e.note" class="block text-xs text-slate-400">{{ r.e.note }}</span></td>
+                                <td class="fd-col-text px-4 py-3">{{ r.e.content }}<span v-if="r.e.note" class="block text-xs text-slate-400">{{ r.e.note }}</span></td>
                                 <td class="whitespace-nowrap px-4 py-3">{{ r.e.paymentMethod }}</td>
                                 <td class="text-right whitespace-nowrap px-4 py-3">{{ formatCurrency(r.e.amount || 0) }}</td>
                                 <td class="text-right whitespace-nowrap px-4 py-3">{{ formatCurrency(r.e.paidAmount || 0) }}</td>
@@ -1199,19 +1199,18 @@
 
                 <div v-show="catTab === 'options'" class="space-y-4 text-xs" data-fd-refresh="cattab">
                     <div class="text-slate-400 fd-hint-box">
-                        <p>此頁面為類別、項目增刪改、調整順序：<span class="fd-hint-m"><fd-info label="增刪選項說明" list><span class="fd-tip-line">改名會一併更新歷史紀錄與各項設定</span><span class="fd-tip-line">刪除不再出現於選單，但不會影響歷史紀錄</span><span class="fd-tip-line">拖曳 ⋮⋮ 可調整順序，「記收支」的預設類別與項目由第一個決定</span></fd-info></span></p>
+                        <p>此頁面為類別、項目增刪改、調整順序：<span class="fd-hint-m"><fd-info label="增刪選項說明" list><span class="fd-tip-line">改名會一併更新歷史紀錄與各項設定</span><span class="fd-tip-line">刪除不再出現於選單，但不會影響歷史紀錄</span><span class="fd-tip-line">長按（電腦按住）拖曳可調整順序，「記收支」的預設類別與項目由第一個決定</span></fd-info></span></p>
                         <p class="fd-hint-d">改名會一併更新歷史紀錄與各項設定</p>
                         <p class="fd-hint-d">刪除不再出現於選單，但不會影響歷史紀錄</p>
-                        <p class="fd-hint-d">拖曳 ⋮⋮ 可調整順序，「記收支」的預設類別與項目由第一個決定</p>
+                        <p class="fd-hint-d">長按（電腦按住）拖曳可調整順序，「記收支」的預設類別與項目由第一個決定</p>
                     </div>
                     <div>
                         <div class="flex justify-between items-center fd-mb-2">
                             <span class="font-bold text-emerald-400">收支類別</span>
                             <button @click="promptAddOption('category')" class="text-xs fd-btn-ghost is-accent">+ 新增類別</button>
                         </div>
-                        <div class="flex flex-wrap gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800" v-fd-sort="{ onMove: (f, sl) => sortOptions('category', f, sl), axis: 'x' }">
+                        <div class="fd-optgrid flex flex-wrap gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800" v-fd-sort="{ onMove: (f, sl) => sortOptions('category', f, sl), axis: 'x' }">
                             <div v-for="(cat, idx) in categoriesList" :key="cat" :data-sort-idx="idx" class="fd-sortchip flex items-center space-x-1 bg-slate-800 px-2 py-1 rounded border border-slate-700">
-                                <span class="fd-grip" role="img" aria-label="拖曳排序" title="拖曳排序">⋮⋮</span>
                                 <span>{{ cat }}</span>
                                 <button @click="editOptionName('category', idx)" aria-label="改名" title="改名" class="fd-opt-btn text-slate-400 hover:text-sky-300">✎</button>
                                 <button @click="deleteOptionItem('category', idx)" aria-label="從選單移除" title="從選單移除" class="fd-opt-btn text-slate-400 hover:text-rose-400">×</button>
@@ -1223,9 +1222,8 @@
                             <span class="font-bold text-indigo-400">明細項目</span>
                             <button @click="promptAddOption('item')" class="text-xs fd-btn-ghost is-item">+ 新增項目</button>
                         </div>
-                        <div class="flex flex-wrap gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800 max-h-48 overflow-y-auto" v-fd-sort="{ onMove: (f, sl) => sortOptions('item', f, sl), axis: 'x' }">
+                        <div class="fd-optgrid flex flex-wrap gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800" v-fd-sort="{ onMove: (f, sl) => sortOptions('item', f, sl), axis: 'x' }">
                             <div v-for="(it, idx) in itemsList" :key="it" :data-sort-idx="idx" class="fd-sortchip flex items-center space-x-1 bg-slate-800 px-2 py-1 rounded border border-slate-700">
-                                <span class="fd-grip" role="img" aria-label="拖曳排序" title="拖曳排序">⋮⋮</span>
                                 <span>{{ it }}</span>
                                 <button @click="editOptionName('item', idx)" aria-label="改名" title="改名" class="fd-opt-btn text-slate-400 hover:text-sky-300">✎</button>
                                 <button @click="deleteOptionItem('item', idx)" aria-label="從選單移除" title="從選單移除" class="fd-opt-btn text-slate-400 hover:text-rose-400">×</button>
@@ -1292,11 +1290,11 @@
                         <ul v-if="pushResult.length" class="fd-push-result"><li v-for="(line, i) in pushResult" :key="i">{{ line }}</li></ul>
                     </div>
                     <div class="text-xs text-slate-400 fd-hint-box">
-                        <p>每個付款方式在這裡設定：<span class="fd-hint-m"><fd-info label="付款方式說明" list><span class="fd-tip-line">名稱</span><span class="fd-tip-line">類型為「信用卡」時，填每月結帳日（29～31 日遇到較短的月份會自動取該月最後一天）</span><span class="fd-tip-line">類型為「預付類」時，使用金額記在已付金額、金額為 0</span><span class="fd-tip-line">拖曳 ⋮⋮ 可調整順序，「記收支」與記股票的預設付款方式由第一個決定</span></fd-info></span></p>
+                        <p>每個付款方式在這裡設定：<span class="fd-hint-m"><fd-info label="付款方式說明" list><span class="fd-tip-line">名稱</span><span class="fd-tip-line">類型為「信用卡」時，填每月結帳日（29～31 日遇到較短的月份會自動取該月最後一天）</span><span class="fd-tip-line">類型為「預付類」時，使用金額記在已付金額、金額為 0</span><span class="fd-tip-line">長按（電腦按住）拖曳可調整順序，「記收支」與記股票的預設付款方式由第一個決定</span></fd-info></span></p>
                         <p class="fd-hint-d">名稱</p>
                         <p class="fd-hint-d">類型為「信用卡」時，填每月結帳日（29～31 日遇到較短的月份會自動取該月最後一天）</p>
                         <p class="fd-hint-d">類型為「預付類」時，使用金額記在已付金額、金額為 0</p>
-                        <p class="fd-hint-d">拖曳 ⋮⋮ 可調整順序，「記收支」與記股票的預設付款方式由第一個決定</p>
+                        <p class="fd-hint-d">長按（電腦按住）拖曳可調整順序，「記收支」與記股票的預設付款方式由第一個決定</p>
                         <p class="fd-hint-stat">目前共 {{ prepaidUseCount }} 筆紀錄使用預付類付款方式。</p>
                     </div>
                     <div class="space-y-2">
@@ -1325,7 +1323,6 @@
                     <div class="fd-acc" v-fd-sort="{ onMove: (f, sl) => sortOptions('payment', f, sl), axis: 'y' }">
                         <div v-for="(pm, idx) in paymentMethodsList" :key="pm" :data-sort-idx="idx" class="fd-sortchip fd-acc-item" :class="{ 'is-open': openPay === pm }">
                             <div class="fd-acc-row">
-                                <span class="fd-grip" role="img" aria-label="拖曳排序" title="拖曳排序">⋮⋮</span>
                                 <button type="button" class="fd-acc-main" @click="openPay = openPay === pm ? '' : pm" :aria-expanded="openPay === pm"><span class="fd-acc-name">{{ pm }}</span><span class="fd-acc-tags"><span v-if="isCard(pm)">信用卡 {{ getCardDay(pm) }} 日</span><span v-if="appSettings.prepaidMethods.includes(pm)">預付類</span></span></button>
                                 <button @click="editOptionName('payment', idx)" aria-label="改名" class="fd-opt-btn text-slate-400 hover:text-sky-300" title="改名">✎</button>
                                 <button @click="deleteOptionItem('payment', idx)" aria-label="從選單移除" class="fd-opt-btn text-slate-400 hover:text-rose-400" title="從選單移除">×</button>
@@ -1421,8 +1418,8 @@
                             <tr v-for="r in cardDetail.rows" :key="r.id">
                                 <td class="whitespace-nowrap px-4 py-3">{{ r.date }}</td>
                                 <td class="px-4 py-3">{{ r.item }}<span class="block text-xs text-slate-400">{{ r.category }}</span></td>
-                                <td class="px-4 py-3">{{ r.content }}</td>
-                                <td class="text-slate-400 px-4 py-3">{{ r.note }}</td>
+                                <td class="fd-col-text px-4 py-3">{{ r.content }}</td>
+                                <td class="fd-col-text text-slate-400 px-4 py-3">{{ r.note }}</td>
                                 <td class="text-right text-rose-300 whitespace-nowrap px-4 py-3">{{ formatCurrency(r.amount) }}</td>
                                 <td class="text-slate-400 whitespace-nowrap px-4 py-3">{{ r.paymentDate || '未填' }}</td>
                                 <td class="text-slate-400 whitespace-nowrap px-4 py-3">{{ r.settlementDate || '未填' }}</td>
@@ -1438,29 +1435,59 @@
         <!-- 已實現損益計算明細 -->
         <transition name="fd-modal" :duration="{ enter: 220, leave: 200 }">
         <div v-if="showRealizedModal" data-modal="showRealizedModal" @click.self="onBackdrop('showRealizedModal')" class="fixed inset-0 z-50 flex items-start justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
-            <div class="glass-modal rounded-2xl w-full max-w-4xl p-6 space-y-4 border border-slate-700/80 my-8">
+            <div class="glass-modal fd-rz-card rounded-2xl w-full max-w-4xl p-6 space-y-4 border border-slate-700/80">
                 <div class="flex justify-between items-start border-b border-slate-800 pb-3">
                     <div>
-                        <h3 class="text-base font-bold text-slate-100">已實現損益計算明細</h3>
+                        <h3 class="text-base font-bold text-slate-100">已實現損益計算明細<fd-info label="已實現損益怎麼算" list><span class="fd-tip-line">採移動平均成本法：損益＝淨收入 − 成本。</span><span class="fd-tip-line">淨收入＝成交金額 − 手續費 − 交易稅。</span><span class="fd-tip-line">成本＝賣出當下的平均成本 × 賣出股數。</span><span class="fd-tip-line">平均成本含買進手續費；同一天先算買進、再算賣出。</span><span class="fd-tip-line">和券商 App 比對時，券商若採先進先出，數字會略有差異。</span></fd-info></h3>
                         <p class="text-xs text-slate-400 mt-1">合計 <span class="font-bold" :class="plClass(realizedInfo.total)"><span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(realizedInfo.total) }}</span>{{ plSign(realizedInfo.total) }}{{ formatCurrency(Math.round(realizedInfo.total)) }}</span>・共 {{ realizedInfo.rows.length }} 筆賣出</p>
                     </div>
                     <button @click="requestClose('showRealizedModal')" class="text-slate-400 hover:text-white text-lg leading-none" aria-label="關閉">✕</button>
                 </div>
-                <div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-lg p-3 space-y-1">
-                    <p>計算方式（移動平均成本法）：每筆賣出的損益 = 賣出淨收入（成交金額 − 手續費 − 交易稅）−（賣出當下的平均成本 × 賣出股數）。</p>
-                    <p>平均成本 = 賣出前持有部分的總成本（含買進手續費）÷ 持有股數；每次賣出會依平均成本等比例減少持有成本。同一天的交易先算買進、再算賣出。</p>
-                    <p>驗證方法：挑一筆賣出，用「淨收入 − 成本」自己算一次，再和該列的損益比對；也可以和券商 App 的已實現損益比較（券商若採先進先出，數字會略有差異）。</p>
+                <div class="fd-tabs2" role="tablist" :style="{ '--n': 2, '--i': realizedTab === 'trade' ? 1 : 0 }">
+                    <button type="button" role="tab" @click="realizedTab = 'symbol'" :class="{ 'is-on': realizedTab === 'symbol' }" :aria-selected="realizedTab === 'symbol'">依標的</button>
+                    <button type="button" role="tab" @click="realizedTab = 'trade'" :class="{ 'is-on': realizedTab === 'trade' }" :aria-selected="realizedTab === 'trade'">依交易</button>
                 </div>
+                <div class="fd-rz-scroll space-y-4">
                 <div v-if="realizedInfo.ignored.length" class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 space-y-1">
                     <p class="font-bold">以下賣出紀錄沒有被完整計入：</p>
                     <p v-for="(g, i) in realizedInfo.ignored" :key="i">{{ g.date }} {{ g.symbol }} {{ g.shares }} 股：{{ g.reason }}</p>
                 </div>
-                <div class="flex flex-wrap gap-2 text-xs">
-                    <span v-for="b in realizedBySymbolList" :key="b.symbol" class="px-2 py-1 rounded bg-slate-800 border border-slate-700" :class="plClass(b.gain)">{{ b.symbol }}：<span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(b.gain) }}</span>{{ plSign(b.gain) }}{{ formatCurrency(Math.round(b.gain)) }}</span>
+                <p v-if="realizedInfo.rows.length === 0" class="py-6 text-center text-xs text-slate-400">目前沒有可計算的賣出紀錄</p>
+                <div v-else-if="realizedTab === 'symbol'" class="fd-rz-list">
+                    <div v-for="g in realizedBySymbolList" :key="g.symbol" class="fd-rz-group">
+                        <button type="button" class="fd-rz-head" :aria-expanded="realizedOpen === g.symbol" @click="realizedOpen = realizedOpen === g.symbol ? '' : g.symbol">
+                            <b>{{ g.symbol }}</b>
+                            <span class="fd-rz-gain" :class="plClass(g.gain)">{{ plSign(g.gain) }}{{ formatCurrency(Math.round(g.gain)) }}</span>
+                            <span class="fd-rz-caret" aria-hidden="true">{{ realizedOpen === g.symbol ? '▾' : '▸' }}</span>
+                            <small>{{ g.name }}・{{ g.rows.length }} 筆</small>
+                        </button>
+                        <div v-if="realizedOpen === g.symbol" class="fd-rz-body">
+                            <div v-for="(r, i) in g.rows" :key="i" class="fd-rz-row">
+                                <div class="fd-rz-line"><span>{{ r.date }}</span><span class="fd-rz-gain" :class="plClass(r.gain)">{{ plSign(r.gain) }}{{ formatCurrency(Math.round(r.gain)) }}</span></div>
+                                <p>{{ r.shares.toLocaleString() }} 股 × 平均成本 {{ r.avgCost.toFixed(2) }}</p>
+                                <p>淨收入 {{ Math.round(r.proceeds).toLocaleString() }} − 成本 {{ Math.round(r.cost).toLocaleString() }}</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="overflow-x-auto max-h-[50vh] overflow-y-auto rounded-lg border border-slate-800">
+                <template v-else>
+                <div class="fd-rz-list fd-rz-cards">
+                    <div v-for="(r, i) in realizedRowsDesc" :key="i" class="fd-rz-group">
+                        <div class="fd-rz-head is-static">
+                            <b>{{ r.symbol }}</b>
+                            <span class="fd-rz-gain" :class="plClass(r.gain)">{{ plSign(r.gain) }}{{ formatCurrency(Math.round(r.gain)) }}</span>
+                            <small>{{ r.name }}</small>
+                        </div>
+                        <div class="fd-rz-body"><div class="fd-rz-row">
+                            <p>{{ r.date }}</p>
+                            <p>{{ r.shares.toLocaleString() }} 股 × 平均成本 {{ r.avgCost.toFixed(2) }}</p>
+                            <p>淨收入 {{ Math.round(r.proceeds).toLocaleString() }} − 成本 {{ Math.round(r.cost).toLocaleString() }}</p>
+                        </div></div>
+                    </div>
+                </div>
+                <div class="fd-rz-table rounded-lg border border-slate-800">
                     <table class="w-full text-left text-xs sm:text-sm">
-                        <thead class="bg-slate-800/90 text-slate-400 sticky top-0">
+                        <thead class="bg-slate-800 text-slate-400 sticky top-0">
                             <tr><th scope="col" class="px-4 py-3">賣出日</th><th scope="col" class="px-4 py-3">標的</th><th scope="col" class="text-right px-4 py-3">股數</th><th scope="col" class="text-right px-4 py-3">賣出時平均成本</th><th scope="col" class="text-right px-4 py-3">成本</th><th scope="col" class="text-right px-4 py-3">淨收入</th><th scope="col" class="text-right px-4 py-3">損益</th></tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800/60">
@@ -1471,11 +1498,12 @@
                                 <td class="text-right px-4 py-3">{{ r.avgCost.toFixed(2) }}</td>
                                 <td class="text-right px-4 py-3">{{ Math.round(r.cost).toLocaleString() }}</td>
                                 <td class="text-right px-4 py-3">{{ Math.round(r.proceeds).toLocaleString() }}</td>
-                                <td class="text-right font-bold whitespace-nowrap px-4 py-3" :class="plClass(r.gain)"><span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(r.gain) }}</span>{{ plSign(r.gain) }}{{ Math.round(r.gain).toLocaleString() }}</td>
+                                <td class="text-right font-bold whitespace-nowrap px-4 py-3" :class="plClass(r.gain)">{{ plSign(r.gain) }}{{ formatCurrency(Math.round(r.gain)) }}</td>
                             </tr>
-                            <tr v-if="realizedInfo.rows.length === 0"><td colspan="7" class="py-6 text-center text-slate-400">目前沒有可計算的賣出紀錄</td></tr>
                         </tbody>
                     </table>
+                </div>
+                </template>
                 </div>
             </div>
         </div>
@@ -1620,7 +1648,7 @@
                     <div v-for="s in guideSummary.steps" :key="s.id" class="fd-guide-panel" :class="{ 'is-active': !guideAtEnd && s.id === guideCurrent.id }" :aria-hidden="(!guideAtEnd && s.id === guideCurrent.id) ? null : 'true'">
                         <div class="fd-guide-kicker"><span>第 {{ s.n }} 關</span><em v-if="!s.required" class="fd-guide-opt">選用</em><strong v-if="s.status === 'done'" class="fd-guide-state is-done">已通過</strong><strong v-else-if="s.status === 'skipped'" class="fd-guide-state">已略過</strong></div>
                         <h4 class="fd-guide-h"><span>{{ s.title }}</span>
-                            <template v-if="s.id === 'pay'"><fd-info label="付款方式小提醒" list><span class="fd-tip-line">信用卡：填每月結帳日，才能算出每期要付多少</span><span class="fd-tip-line">預付類：先儲值、之後分次使用的付款方式，使用時記在已付金額</span><span class="fd-tip-line">拖曳 ⋮⋮ 可調整順序，第一個會是記帳時的預設付款方式</span></fd-info></template>
+                            <template v-if="s.id === 'pay'"><fd-info label="付款方式小提醒" list><span class="fd-tip-line">信用卡：填每月結帳日，才能算出每期要付多少</span><span class="fd-tip-line">預付類：先儲值、之後分次使用的付款方式，使用時記在已付金額</span><span class="fd-tip-line">長按（電腦按住）拖曳可調整順序，第一個會是記帳時的預設付款方式</span></fd-info></template>
                             <template v-if="s.id === 'cat'"><fd-info label="類別與項目小提醒" list><span class="fd-tip-line">一般消費：花掉就不會回來的支出，會算進消費與支出圖表</span><span class="fd-tip-line">儲蓄投資：資產之間的轉移（如存定存、買 ETF），不算消費</span><span class="fd-tip-line">項目對照決定每個類別底下有哪些項目</span></fd-info></template>
                         </h4>
                         <p class="fd-guide-d">{{ s.desc }}</p>
@@ -2177,7 +2205,7 @@ import { FdInfo } from './js/features/info.js';
                 'selectedStockIds', 'selectedStockStats', 'selectedTypeFilters', 'selectedYear', 'setCardDay',
                 'setCategoryColor', 'setCategoryKind', 'showAdvanceCol', 'showApiConfigModal', 'showBatchCopyModal',
                 'showBatchDateModal', 'showCardSettingsModal', 'showCategoryMapModal', 'showExpenseModal', 'showFlowSettingsModal',
-                'showImportHelpModal', 'showImportPreviewModal', 'showOptionManagerModal', 'showOtherCol', 'showRealizedModal',
+                'showImportHelpModal', 'showImportPreviewModal', 'showOptionManagerModal', 'showOtherCol', 'showRealizedModal', 'realizedTab', 'realizedOpen',
                 'showResetModal', 'showStockModal', 'showToast', 'signedCurrency', 'stockActionSelectOptions',
                 'stockFilterActions', 'stockFilterActive', 'stockFilterMonths', 'stockFilterSymbols', 'stockFilterYears',
                 'stockForm', 'stockHoldings', 'stockSearch', 'stockSymbolOptions', 'stockSymbolSelectOptions',

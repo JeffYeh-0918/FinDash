@@ -1,5 +1,6 @@
 // FinDash 功能模組：核心資料與共用狀態（收支、股票、設定、篩選條件、彈窗開關、表單）
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
+import { fmtMoney } from '../logic/money.js';
 import { parseSymbolFromCloud } from '../data/convert.js';
 import { withDefaultSettings, initialSettings, isFreshStart } from '../logic/ledger.js';
 import { parseGuide, GUIDE_KEY, GUIDE_LEGACY_KEY } from '../logic/guide.js';
@@ -100,7 +101,7 @@ export const useState = (ctx) => {
     // ---------- 股票交易 ↔ 收支 連動 ----------
     // V27.7：記股票自動帶出的付款方式＝付款方式清單的第一個（清單在 options 模組，用到的當下才讀）
     const defaultStockPay = () => (ctx.paymentMethodsList && ctx.paymentMethodsList.value && ctx.paymentMethodsList.value[0]) || '';
-    const formatCurrency = (val) => '$ ' + Math.round(val || 0).toLocaleString('zh-TW');
+    const formatCurrency = fmtMoney;
 
     return {
         STORAGE_KEY_EXPENSES, STORAGE_KEY_STOCKS, STORAGE_KEY_PRICES, STORAGE_KEY_CATEGORIES, STORAGE_KEY_ITEMS,

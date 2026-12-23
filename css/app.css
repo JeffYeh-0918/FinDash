@@ -1008,9 +1008,10 @@ th .fd-tip { margin-left: .25rem; }
 @media (min-width: 640px) { .fd-selbar { align-items: flex-start; } }
 
 /* ===== V27.7 階段三：設定頁清單拖曳排序、進階摺疊區、預付類標籤 ===== */
-.fd-grip { flex: none; box-sizing: content-box; display: inline-block; width: 12px; height: 18px; padding: 5px 8px; margin-left: -.375rem; font-size: 0; line-height: 0; color: var(--text-muted); background-image: radial-gradient(circle, currentColor 1.5px, transparent 1.9px); background-size: 6px 6px; background-position: 0 0; background-repeat: repeat; background-origin: content-box; background-clip: content-box; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: .375rem; }
-.fd-grip:hover { color: var(--text); }
-.fd-sortchip { position: relative; }
+.fd-sortchip { position: relative; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fd-sortchip .fd-acc-body { cursor: auto; user-select: text; -webkit-user-select: text; }
+.fd-optgrid > .fd-sortchip { min-height: 2.25rem; padding-left: .5rem; }
+.fd-acc-item.fd-sortchip .fd-acc-main { padding-left: .5rem; cursor: grab; }
 .fd-sort-drag { opacity: .45; }
 .fd-sort-bx { box-shadow: -3px 0 0 0 var(--accent); }
 .fd-sort-ax { box-shadow: 3px 0 0 0 var(--accent); }
@@ -1399,6 +1400,38 @@ html.fd-spot-lock, html.fd-spot-lock body { overflow: hidden; }   /* 聚光燈�
 .fd-fix-msg { flex: 0 0 100%; }
 .fd-fix-act { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
 .fd-fix-btn { align-self: flex-end; white-space: nowrap; }
+
+/* ===== V27.7.7g 表格欄名不換行、已實現損益視窗、類別／項目兩欄 ===== */
+table thead th { white-space: nowrap; }
+.fd-col-text { min-width: 7em; }
+.fd-rz-list { display: flex; flex-direction: column; gap: .5rem; }
+.fd-rz-group { border: 1px solid rgb(var(--c-slate-800)); border-radius: .75rem; }
+.fd-rz-head { display: grid; grid-template-columns: 1fr auto auto; column-gap: .75rem; align-items: center; width: 100%; padding: .5rem .75rem; background: none; border: 0; color: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
+.fd-rz-head small { grid-column: 1 / -1; font-size: .75rem; color: rgb(var(--t-slate-400)); }
+.fd-rz-gain { font-weight: 700; font-size: .875rem; white-space: nowrap; }
+.fd-rz-caret { width: 1em; color: rgb(var(--t-slate-400)); }
+.fd-rz-card { display: flex; flex-direction: column; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); }
+.fd-rz-card > * { flex: none; }
+.fd-rz-card > .fd-rz-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.fd-rz-scroll::-webkit-scrollbar { display: none; }
+.fd-rz-scroll .fd-rz-list { flex: none; }
+h3 > .fd-tip { font-size: .75rem; }   /* 大標題旁的 ⓘ 與其他地方同大 */
+.fd-rz-body { border-top: 1px solid rgb(var(--c-slate-800)); padding: 0 .75rem; }
+.fd-rz-body .fd-rz-row + .fd-rz-row { border-top: 1px solid rgb(var(--c-slate-800) / .6); }
+.fd-rz-row { padding: .5rem 0; font-size: .75rem; }
+.fd-rz-head.is-static { cursor: default; grid-template-columns: 1fr auto; }
+.fd-rz-row p { color: rgb(var(--t-slate-400)); }
+.fd-rz-line { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.fd-rz-table { display: none; }
+@media (min-width: 640px) { .fd-rz-cards { display: none; } .fd-rz-table { display: block; } }
+@media (min-width: 640px) { .fd-optgrid > .fd-sortchip { min-width: 8.5rem; } .fd-optgrid > .fd-sortchip > span { flex: 1; } }
+@media (max-width: 639px) {
+    .fd-optgrid.fd-optgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .5rem; }
+    .fd-optgrid > .fd-sortchip { min-width: 0; padding-left: .25rem; padding-right: 0; }
+    .fd-optgrid > .fd-sortchip > * { margin-left: 0; }
+    .fd-optgrid > .fd-sortchip > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .fd-optgrid .fd-opt-btn { width: 1.5rem; }
+}
 
 /* ===== V27.7 5b 按鈕分級（只管顏色與狀態，不改高度）=====
    主要 fd-btn-primary（is-stock 藍、is-danger 紅）／次要 fd-btn-secondary（is-danger）／文字 fd-btn-ghost（is-accent、is-danger、is-link） */

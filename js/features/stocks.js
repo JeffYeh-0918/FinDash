@@ -1,7 +1,7 @@
 // FinDash 功能模組：股票：持股與損益、報價、篩選、交易新增／編輯／刪除、與收支連動
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { cleanSymbol } from '../logic/symbol.js';
-import { sortTrades, calcRealized, calcDividends, heldSymbols } from '../logic/trades.js';
+import { sortTrades, calcRealized, calcDividends, heldSymbols, groupRealized } from '../logic/trades.js';
 import { syncSelection, isExactSelection } from '../logic/selection.js';
 import { sortByDateDesc, insertAtDayStart, putRecord } from '../logic/order.js';
 import { plClass, plArrow, plSign } from '../logic/pl.js';
@@ -167,7 +167,9 @@ export const useStocks = (ctx) => {
     const realizedInfo = computed(() => calcRealized(stockTrades.value));
     const totalRealizedPL = computed(() => roundTwo(realizedInfo.value.total));
     const realizedRowsDesc = computed(() => [...realizedInfo.value.rows].reverse());
-    const realizedBySymbolList = computed(() => Object.entries(realizedInfo.value.by).map(([symbol, gain]) => ({ symbol, gain })));
+    const realizedBySymbolList = computed(() => groupRealized(realizedInfo.value.rows));
+    const realizedTab = ref('symbol');   // 已實現損益視窗：依標的（預設）／依交易
+    const realizedOpen = ref('');        // 依標的：一次只展開一檔
     const dividendBySymbol = computed(() => calcDividends(expenses.value, rolesOf(appSettings.value)));
     const totalDividend = computed(() => roundTwo(Object.values(dividendBySymbol.value).reduce((a, b) => a + b, 0)));
     const stockSymbolOptions = computed(() => {
@@ -372,7 +374,7 @@ export const useStocks = (ctx) => {
 
     return {
         calculatedStockTotal, selectedStockStats, fetchStockPrices, isMarketOpen, stockHoldings, totalInvestmentMarketValue,
-        totalUnrealizedPL, totalUnrealizedPLRate, etfSummary, etfIncDiv, etfView, openHold, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList,
+        totalUnrealizedPL, totalUnrealizedPLRate, etfSummary, etfIncDiv, etfView, openHold, realizedInfo, totalRealizedPL, realizedRowsDesc, realizedBySymbolList, realizedTab, realizedOpen,
         totalDividend, stockSymbolOptions, stockYearOptions, filteredStockTrades, stockFilterActive, resetStockFilters,
         hiddenStockSel, stockYearSelectOptions, stockSymbolSelectOptions, stockActionSelectOptions, isAllStocksSelected, toggleSelectAllStocks, stockExpenseFields,
         systemRoleNames, stockRoleMissing, openStockModal, saveStockTradeSubmit, confirmDeleteStockTrade, deleteEditingStock, confirmBatchDeleteStockTrades, syncLegacyStockExpenses,
