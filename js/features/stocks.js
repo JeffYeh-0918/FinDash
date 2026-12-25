@@ -9,6 +9,7 @@ import { etfReturn, etfView as etfViewOf } from '../logic/hero.js';
 import { rolesOf, ROLE_LABELS } from '../logic/roles.js';
 import { makeId, getDeviceTag } from '../logic/ids.js';
 import { normalizePrices, summarizePriceRun, priceTagOf } from '../logic/prices.js';
+import { tradeAfterSplit, priceAfterSplit, normalizeSplits, splitLabel } from '../logic/splits.js';
 import { getSharedBackend } from '../data/supabase-shared.js';
 
 const { ref, computed, nextTick, watch } = Vue;
@@ -38,14 +39,16 @@ export const useStocks = (ctx) => {
             if (!ids.has(String(t.id))) return;
             r.n++;
             if (!visible.has(String(t.id))) r.hidden++;
-            const shares = Number(t.shares || 0), amt = Number(t.totalAmount || 0);
+            const after = tradeAfterSplit(t, ctx.appSettings.value.stockSplits, todayStr());
+            if (after) r.split = true;
+            const shares = after ? after.shares : Number(t.shares || 0), amt = Number(t.totalAmount || 0);
             if (t.action === '賣出') { r.sellN++; r.sellShares += shares; r.sellAmt += amt; } else { r.buyN++; r.buyShares += shares; r.buyAmt += amt; }
             r.fee += Number(t.fee || 0); r.tax += Number(t.tax || 0);
         });
         return r;
     });
     const fetchStockPrices = async (silent = false) => {
-        const symbols = heldSymbols(stockTrades.value);   // 只抓「目前還持有」的代碼；已全數賣出的不需要報價，也不會跳出抓不到報價的提示
+        const symbols = heldSymbols(stockTrades.value, ctx.appSettings.value.stockSplits, todayStr());   // 只抓「目前還持有」的代碼；已全數賣出的不需要報價，也不會跳出抓不到報價的提示
         if (symbols.length === 0 || isFetchingPrices.value) return;
         if (silent && typeof navigator !== 'undefined' && navigator.onLine === false) return;   // 離線時的自動更新直接略過，不跳「連不上」
         isFetchingPrices.value = true;
@@ -96,33 +99,20 @@ export const useStocks = (ctx) => {
         return t.getDay() >= 1 && t.getDay() <= 5 && mins >= 540 && mins <= 815;
     };
     const stockHoldings = computed(() => {
+        const today = todayStr(), splits = ctx.appSettings.value.stockSplits;
+        const { pos } = calcRealized(stockTrades.value, splits, today);
         const map = {};
-        const sortedTrades = sortTrades(stockTrades.value);
-        sortedTrades.forEach(t => {
+        sortTrades(stockTrades.value).forEach(t => {
             const sym = cleanSymbol(t.symbol);
-            if (!map[sym]) map[sym] = { symbol: sym, name: t.name, shares: 0, totalCost: 0 };
-            
-            const shares = Number(t.shares || 0);
-            const totalAmount = Number(t.totalAmount || 0);
-            if (t.action === '買進') {
-                map[sym].shares += shares;
-                map[sym].totalCost += totalAmount;
-            } else if (t.action === '賣出') {
-                if (map[sym].shares > 0) {
-                    const currentAvgCost = map[sym].totalCost / map[sym].shares;
-                    map[sym].shares -= shares;
-                    map[sym].totalCost -= (currentAvgCost * shares);
-                    if (map[sym].shares <= 0) {
-                        map[sym].shares = 0;
-                        map[sym].totalCost = 0;
-                    }
-                }
-            }
+            if (pos[sym] && !map[sym]) map[sym] = { symbol: sym, name: t.name, shares: pos[sym].shares, totalCost: pos[sym].cost };
         });
+        const upcoming = normalizeSplits(splits).filter(s => s.date > today).sort((a, b) => a.date.localeCompare(b.date));
         return Object.values(map).filter(h => h.shares > 0).map(h => {
             const avgCost = h.shares > 0 ? (h.totalCost / h.shares) : 0;
             const liveInfo = livePricesMap.value[h.symbol];
-            const currentPrice = (liveInfo && liveInfo.price) ? liveInfo.price : avgCost;
+            const currentPrice = (liveInfo && liveInfo.price) ? priceAfterSplit(liveInfo.price, liveInfo.date || liveInfo.time, h.symbol, splits, today) : avgCost;
+            const next = upcoming.find(s => s.symbol === h.symbol);
+            const splitNote = next ? `${Number(next.date.slice(5, 7))}/${Number(next.date.slice(8))} 起${splitLabel(next)} ${next.type === 'merge' ? next.n + '→1' : '1→' + next.n}` : '';
             const pt = priceTagOf(liveInfo, Date.now());   // 即時／收盤／舊價／無報價（收盤價：盤後與假日的新鮮收盤價，不叫舊價）
             const isLive = pt.tag === 'live';
             const isStale = pt.tag === 'stale';   // 有價格但不是新鮮的即時價或收盤價（昨收、FinMind、太久沒更新）
@@ -134,6 +124,7 @@ export const useStocks = (ctx) => {
             const unrealizedPLRate = h.totalCost > 0 ? ((unrealizedPL / h.totalCost) * 100).toFixed(2) : '0.00';
             return {
                 ...h,
+                splitNote,
                 currentPrice: roundTwo(currentPrice),
                 avgCost: roundTwo(avgCost),
                 marketValue: roundTwo(marketValue),
@@ -164,7 +155,7 @@ export const useStocks = (ctx) => {
     const openHold = ref('');   // 手機版持股卡：一次只展開一檔
     const etfView = computed(() => etfViewOf(etfSummary.value, etfIncDiv.value));
     watch(etfIncDiv, (v) => { try { localStorage.setItem(ETF_DIV_KEY, v ? '1' : '0'); } catch (e) { /* 無痕模式：略過 */ } nextTick(() => ctx.renderCharts && ctx.renderCharts()); });
-    const realizedInfo = computed(() => calcRealized(stockTrades.value));
+    const realizedInfo = computed(() => calcRealized(stockTrades.value, ctx.appSettings.value.stockSplits, todayStr()));
     const totalRealizedPL = computed(() => roundTwo(realizedInfo.value.total));
     const realizedRowsDesc = computed(() => [...realizedInfo.value.rows].reverse());
     const realizedBySymbolList = computed(() => groupRealized(realizedInfo.value.rows));

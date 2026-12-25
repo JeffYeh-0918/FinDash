@@ -148,7 +148,9 @@ export const useExpenses = (ctx) => {
         let amount = Number(f.amount || 0), paid = Number(f.paidAmount || 0);
         if (prepaidList.includes(f.paymentMethod)) { if (paid > 0) amount = 0; }   // 預付類：使用金額記在已付金額，金額為 0
         else paid = (editingExpenseId.value && !prepaidList.includes(orig.paymentMethod)) ? Number(orig.paidAmount || 0) : 0;   // 非預付類看不到已付金額：維持原值（新增＝0），不留下切換時的殘值
-        const data = { ...f, amount, paidAmount: paid };
+        let data = { ...f, amount, paidAmount: paid };
+        const before = editingExpenseId.value ? expenses.value.find(e => e.id === editingExpenseId.value) : null;
+        if (before && linkSourceOf(before)) data = { ...before, paymentDate: f.paymentDate, settlementDate: f.settlementDate };   // 連動紀錄只收付款日與結算日
         if (editingExpenseId.value) {
             // V22：日期沒變＝原地更新；日期改了＝搬到新日期當天的最上面
             expenses.value = putRecord(expenses.value, editingExpenseId.value, { id: editingExpenseId.value, ...data });
@@ -164,21 +166,21 @@ export const useExpenses = (ctx) => {
         if (!item || item.stockId === undefined || item.stockId === null || item.stockId === '') return null;
         return stockTrades.value.find(t => String(t.id) === String(item.stockId)) || null;
     };
-    const expenseDeleteNeedsConfirm = (item) => !!linkedTradeOf(item);
-    // 單筆刪除：一般收支不詢問、直接刪並提供「復原」；連動股票交易的收支要先確認，確認後股票交易一併刪除（復原會兩邊一起還原）
-    // opts.beforeRemove：真的要刪之前執行（滑動刪除的退場動畫、關掉編輯視窗）。回傳 true＝已刪除、false＝使用者取消
+    // 連動紀錄（股票交易或股票合併自動建立）：回傳來源名稱；來源已不存在就當一般紀錄
+    const linkSourceOf = (item) => {
+        if (linkedTradeOf(item)) return '股票紀錄';
+        const id = item && item.stockId ? String(item.stockId) : '';
+        return id && (ctx.appSettings.value.stockSplits || []).some(s => String(s.id) === id) ? '股票合併' : '';
+    };
+    const expenseLink = computed(() => showExpenseModal.value && editingExpenseId.value ? linkSourceOf(expenses.value.find(e => e.id === editingExpenseId.value)) : '');
+    const expenseDeleteNeedsConfirm = (item) => !!linkSourceOf(item);   // 滑動刪除：連動紀錄先彈回
+    const blockedHint = (src) => src === '股票合併' ? '此筆紀錄由股票合併自動建立\n刪除紀錄請到「股票分割」' : '此筆紀錄由股票紀錄自動建立\n刪除交易請到「股票交易紀錄」';
+    // 單筆刪除：一般收支直接刪並提供「復原」；連動紀錄不能在這裡刪。回傳 true＝已刪除
     const confirmDeleteExpense = async (item, opts = {}) => {
-        const trade = linkedTradeOf(item);
-        if (trade) {
-            const ok = await askConfirm({ title: '刪除連動的股票交易', message: `這筆收支連動一筆股票交易（${trade.date} ${trade.action} ${trade.symbol}）。\n刪除後，該筆股票交易也會一併刪除，持股與損益會重新計算。\n刪除後 10 秒內可以復原。`, confirmText: '一併刪除', danger: true });
-            if (!ok) return false;
-        }
+        const src = linkSourceOf(item);
+        if (src) { ctx.showToast(blockedHint(src), 'error'); return false; }
         if (opts.beforeRemove) await opts.beforeRemove();
-        const tid = trade ? String(trade.id) : null;
-        withUndo(trade ? '已刪除 1 筆收支與連動的股票交易' : '已刪除 1 筆收支紀錄', () => {
-            expenses.value = expenses.value.filter(e => e.id !== item.id && !(tid && String(e.stockId) === tid));
-            if (trade) stockTrades.value = stockTrades.value.filter(t => String(t.id) !== tid);
-        });
+        withUndo('已刪除 1 筆收支紀錄', () => { expenses.value = expenses.value.filter(e => e.id !== item.id); });
         pushToCloud();
         nextTick(() => renderCharts());
         return true;
@@ -190,13 +192,12 @@ export const useExpenses = (ctx) => {
         return confirmDeleteExpense(item, { beforeRemove: () => { showExpenseModal.value = false; } });
     };
     const confirmBatchDeleteExpenses = async () => {
-        const tradeIds = new Set(expenses.value.filter(e => selectedExpenseIds.value.includes(e.id)).map(linkedTradeOf).filter(Boolean).map(t => String(t.id)));
-        const nTrade = tradeIds.size;
-        if (await askConfirm({ title: '批次刪除', message: `確定要刪除勾選的 ${selectedExpenseIds.value.length} 筆收支紀錄？` + (nTrade ? `\n（其中連動的 ${nTrade} 筆股票交易也會一併刪除）` : '') + '\n刪除後 10 秒內可以復原。', confirmText: '刪除', danger: true })) {
-            withUndo(`已刪除 ${selectedExpenseIds.value.length} 筆收支紀錄` + (nTrade ? `與 ${nTrade} 筆連動股票交易` : ''), () => {
-                expenses.value = expenses.value.filter(e => !selectedExpenseIds.value.includes(e.id) && !(e.stockId !== undefined && e.stockId !== '' && tradeIds.has(String(e.stockId))));
-                if (nTrade) stockTrades.value = stockTrades.value.filter(t => !tradeIds.has(String(t.id)));
-            });
+        const picked = expenses.value.filter(e => selectedExpenseIds.value.includes(e.id));
+        const ids = new Set(picked.filter(e => !linkSourceOf(e)).map(e => e.id));
+        const kept = picked.length - ids.size;
+        if (!ids.size) { ctx.showToast('勾選記錄皆是連動記錄\n刪除紀錄請到「ETF與股票」或「股票分割」', 'error'); return; }
+        if (await askConfirm({ title: '批次刪除', message: `確定要刪除勾選的 ${ids.size} 筆收支紀錄？` + (kept ? `\n另有 ${kept} 筆連動紀錄不會刪除。` : '') + '\n刪除後 10 秒內可以復原。', confirmText: '刪除', danger: true })) {
+            withUndo(`已刪除 ${ids.size} 筆收支紀錄`, () => { expenses.value = expenses.value.filter(e => !ids.has(e.id)); });
             selectedExpenseIds.value = [];
             pushToCloud();
             nextTick(() => renderCharts());
@@ -240,6 +241,6 @@ export const useExpenses = (ctx) => {
         loadMoreExpenses, onExpenseScroll, dateFilterActive, yearsOf, expenseYearOptions, filteredExpenses,
         displayedExpenses, hiddenExpenseSel, expenseFilterActive, resetFilters, monthSelectOptions, typeSelectOptions, expenseYearSelectOptions,
         isAllExpensesSelected, toggleSelectAllExpenses, openBatchCopyModal, applyBatchCopy, openExpenseModal, saveExpenseSubmit,
-        confirmDeleteExpense, expenseDeleteNeedsConfirm, deleteEditingExpense, confirmBatchDeleteExpenses, newExpenseId, openBatchDateModal, applyBatchDate, changeMonth
+        confirmDeleteExpense, expenseDeleteNeedsConfirm, expenseLink, deleteEditingExpense, confirmBatchDeleteExpenses, newExpenseId, openBatchDateModal, applyBatchDate, changeMonth
     };
 };

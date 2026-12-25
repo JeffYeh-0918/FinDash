@@ -61,7 +61,11 @@ export const ADAPTERS = {
     }
 };
 export const fpRow = (kind, row) => hash53(JSON.stringify(FIELDS[kind].map((k) => (row[k] === undefined ? null : row[k]))));
-export const settingsFp = (s) => hash53(JSON.stringify(s || {}));
+// 指紋忽略「空的 stockSplits」：它是新版自動補上的預設欄位，不是使用者改的。
+// 不忽略的話，另一台更新 App 後會被當成「本機改過設定」：收不到別台的分割，還會用空清單蓋掉雲端。
+export const settingsFp = (s) => hash53(JSON.stringify(s || {}, (k, v) => (k === 'stockSplits' && Array.isArray(v) && !v.length ? undefined : v)));
+// 相容修正前存下的指紋（含空欄位）
+export const sameSettings = (snapFp, s) => snapFp === settingsFp(s) || snapFp === hash53(JSON.stringify(s || {}));
 
 // 目前清單 → [{ id, row, fp }]（id 為文字）
 export const buildRows = (kind, list, deviceId) => {

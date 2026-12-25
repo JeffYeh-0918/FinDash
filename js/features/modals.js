@@ -15,6 +15,7 @@ export const useModals = (ctx) => {
     const showCategoryMapModal = { get value() { return ctx.showCategoryMapModal.value; }, set value(v) { ctx.showCategoryMapModal.value = v; } };
     const itemDetail = { get value() { return ctx.itemDetail.value; }, set value(v) { ctx.itemDetail.value = v; } };
     const cardDetail = { get value() { return ctx.cardDetail.value; }, set value(v) { ctx.cardDetail.value = v; } };
+    const showSplitModal = { get value() { return ctx.showSplitModal.value; }, set value(v) { ctx.showSplitModal.value = v; } };
     const showResetModal = { get value() { return ctx.showResetModal.value; }, set value(v) { ctx.showResetModal.value = v; } };
 
     const modalRegistry = {
@@ -30,6 +31,7 @@ export const useModals = (ctx) => {
         cardDetail: { type: 'info', close: () => { cardDetail.value = null; } },
         showRealizedModal: { type: 'info', close: () => { showRealizedModal.value = false; } },
         showImportHelpModal: { type: 'info', close: () => { showImportHelpModal.value = false; } },
+        showSplitModal: { type: 'form', backdrop: true, close: () => { showSplitModal.value = false; }, dirty: () => ctx.splitDirty() },
         showResetModal: { type: 'danger', close: () => { showResetModal.value = false; } }
     };
     // ---------- stage4h：設定視窗「完成才生效」----------
@@ -84,7 +86,7 @@ export const useModals = (ctx) => {
         }
         m.close();
     };
-    const onBackdrop = (name) => { const m = modalRegistry[name]; if (m && (m.type === 'info' || m.type === 'setting')) requestClose(name); };
+    const onBackdrop = (name) => { const m = modalRegistry[name]; if (m && (m.type === 'info' || m.type === 'setting' || m.backdrop)) requestClose(name); };
     const topModalEl = () => {
         let best = null, bz = -1;
         document.querySelectorAll('[data-modal],[data-dialog]').forEach(el => { if (el.classList.contains('fd-modal-leave-active')) return; const z = parseInt(getComputedStyle(el).zIndex, 10) || 0; if (z >= bz) { best = el; bz = z; } });

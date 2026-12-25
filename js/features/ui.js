@@ -72,7 +72,7 @@ export const useUi = (ctx) => {
     // ---------- 復原 ----------
     let undoSnap = null, undoTimer = null;
     const undoToast = ref(null);
-    const captureUndo = () => { undoSnap = { e: JSON.stringify(expenses.value), s: JSON.stringify(stockTrades.value) }; };
+    const captureUndo = () => { undoSnap = { e: JSON.stringify(expenses.value), s: JSON.stringify(stockTrades.value), p: JSON.stringify(ctx.appSettings.value.stockSplits || []) }; };
     const armUndo = (msg) => {
         if (!undoSnap) return;
         undoToast.value = msg;
@@ -87,6 +87,7 @@ export const useUi = (ctx) => {
         clearUndo();
         expenses.value = JSON.parse(snap.e);
         stockTrades.value = JSON.parse(snap.s);
+        ctx.appSettings.value.stockSplits = JSON.parse(snap.p);
         selectedExpenseIds.value = [];
         selectedStockIds.value = [];
         pushToCloud();

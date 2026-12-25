@@ -1,4 +1,5 @@
 // FinDash 純邏輯模組（不依賴畫面、Vue、瀏覽器），可直接用 Node 測試。
+import { normalizeSplits } from './splits.js';
 import { normalizeRoles, rolesOf, isRoleItem } from './roles.js';
 // 預付／儲值／非消費類別的預設設定（可在「工具 → 付款與帳單」修改）
 export const DEFAULT_FLOW = {
@@ -30,6 +31,7 @@ export const assignCategoryColors = (st, cats) => {
 // 類別屬性（三選一）：代墊 > 儲蓄投資 > 一般消費；底層仍用兩個清單存，舊設定與舊裝置不需轉換
 export const categoryKindOf = (st, c) => (st.passThroughCategories || []).includes(c) ? 'pass' : (st.nonConsumptionCategories.includes(c) ? 'noncons' : 'normal');
 export const withDefaultSettings = (v) => ({
+    stockSplits: normalizeSplits(v && v.stockSplits),
     creditCards: Array.isArray(v && v.creditCards) ? v.creditCards : [],
     prepaidMethods: Array.isArray(v && v.prepaidMethods) ? v.prepaidMethods : [...DEFAULT_FLOW.prepaidMethods],
     fundingRules: Array.isArray(v && v.fundingRules) ? v.fundingRules : DEFAULT_FLOW.fundingRules.map(r => ({ ...r })),

@@ -28,11 +28,11 @@
     "./js/logic/reorder.js": "./js/logic/reorder.js?v=2",
     "./js/logic/drag.js": "./js/logic/drag.js?v=3",
     "./js/logic/order.js": "./js/logic/order.js?v=3",
-    "./js/logic/trades.js": "./js/logic/trades.js?v=4",
+    "./js/logic/trades.js": "./js/logic/trades.js?v=6",
     "./js/logic/carddue.js": "./js/logic/carddue.js?v=1",
     "./js/logic/roles.js": "./js/logic/roles.js?v=8",
     "./js/logic/multiselect.js": "./js/logic/multiselect.js?v=2",
-    "./js/logic/ledger.js": "./js/logic/ledger.js?v=9",
+    "./js/logic/ledger.js": "./js/logic/ledger.js?v=10",
     "./js/logic/palette.js": "./js/logic/palette.js?v=4",
     "./js/logic/chart-upsert.js": "./js/logic/chart-upsert.js?v=2",
     "./js/logic/alloc.js": "./js/logic/alloc.js?v=1",
@@ -42,15 +42,15 @@
     "./js/data/sync.js": "./js/data/sync.js?v=2",
     "./js/data/supabase.js": "./js/data/supabase.js?v=6",
     "./js/data/supabase-shared.js": "./js/data/supabase-shared.js?v=4",
-    "./js/data/rowsync.js": "./js/data/rowsync.js?v=4",
-    "./js/logic/rowsync.js": "./js/logic/rowsync.js?v=3",
+    "./js/data/rowsync.js": "./js/data/rowsync.js?v=5",
+    "./js/logic/rowsync.js": "./js/logic/rowsync.js?v=4",
     "./js/logic/ids.js": "./js/logic/ids.js?v=2",
     "./js/logic/prices.js": "./js/logic/prices.js?v=4",
     "./js/data/supabase-config.js": "./js/data/supabase-config.js?v=2",
     "./js/logic/swipe.js": "./js/logic/swipe.js?v=1",
     "./js/features/state.js": "./js/features/state.js?v=10",
     "./js/features/options.js": "./js/features/options.js?v=7",
-    "./js/features/ui.js": "./js/features/ui.js?v=5",
+    "./js/features/ui.js": "./js/features/ui.js?v=6",
     "./js/features/sync-ui.js": "./js/features/sync-ui.js?v=14",
     "./js/features/supabase-ui.js": "./js/features/supabase-ui.js?v=8",
     "./js/features/gate-ui.js": "./js/features/gate-ui.js?v=7",
@@ -58,12 +58,14 @@
         "./js/logic/push.js": "./js/logic/push.js?v=2",
         "./js/data/push-config.js": "./js/data/push-config.js?v=1",
     "./js/logic/gate.js": "./js/logic/gate.js?v=1",
-    "./js/features/modals.js": "./js/features/modals.js?v=7",
+    "./js/features/modals.js": "./js/features/modals.js?v=10",
     "./js/features/charts.js": "./js/features/charts.js?v=16",
-    "./js/features/import-export.js": "./js/features/import-export.js?v=12",
+    "./js/features/import-export.js": "./js/features/import-export.js?v=16",
     "./js/features/settings-ui.js": "./js/features/settings-ui.js?v=28",
-    "./js/features/expenses.js": "./js/features/expenses.js?v=14",
-    "./js/features/stocks.js": "./js/features/stocks.js?v=23",
+    "./js/features/expenses.js": "./js/features/expenses.js?v=17",
+    "./js/logic/splits.js": "./js/logic/splits.js?v=3",
+    "./js/features/splits-ui.js": "./js/features/splits-ui.js?v=5",
+    "./js/features/stocks.js": "./js/features/stocks.js?v=24",
     "./js/features/ledger-view.js": "./js/features/ledger-view.js?v=14",
     "./js/features/mobile-cards.js": "./js/features/mobile-cards.js?v=13",
     "./js/features/card-drag.js": "./js/features/card-drag.js?v=6",
@@ -78,7 +80,7 @@
     "./js/logic/pl.js": "./js/logic/pl.js?v=1",
     "./js/logic/hero.js": "./js/logic/hero.js?v=2",
     "./js/logic/sortlist.js": "./js/logic/sortlist.js?v=2",
-    "./js/logic/guide.js": "./js/logic/guide.js?v=3",
+    "./js/logic/guide.js": "./js/logic/guide.js?v=4",
     "./js/features/fd-sort.js": "./js/features/fd-sort.js?v=3"
   }
 }
@@ -87,7 +89,7 @@
     <!-- Tailwind：預先編譯的 CSS（npm run build:css 產生）。若找不到這個檔案，自動退回 CDN，避免頁面壞掉 -->
     <link rel="stylesheet" href="css/tailwind.css?v=2" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){window.tailwind.config={darkMode:'class',theme:{extend:{colors:{slate:{850:'#131e32',900:'#0f172a',950:'#020617'}}}}};};document.head.appendChild(s);console.warn('找不到 css/tailwind.css，暫時使用 Tailwind CDN。請執行 npm run build:css 並提交 css/tailwind.css');})()">
     <link rel="stylesheet" href="css/theme-map.css?v=1">
-    <link rel="stylesheet" href="css/app.css?v=94">
+    <link rel="stylesheet" href="css/app.css?v=97">
 
     <!-- Vue 3（正式版，版本固定） -->
     <script src="https://unpkg.com/vue@3.5.44/dist/vue.global.prod.js"></script>
@@ -136,6 +138,7 @@
 <div class="fd-group">常態設定</div>
 <button type="button" class="fd-tool" @click="openCategorySettings('map')"><i data-lucide="list-tree" class="w-4 h-4 text-teal-300"></i><span>類別與項目</span><span v-if="mismatchTotal" class="fd-badge">{{ mismatchTotal }}</span></button>
 <button type="button" class="fd-tool" @click="openPaymentSettings('methods')"><i data-lucide="credit-card" class="w-4 h-4 text-amber-300"></i><span>付款與帳單</span><span v-if="payMismatchTotal" class="fd-badge">{{ payMismatchTotal }}</span></button>
+<button type="button" class="fd-tool" @click="openSplitModal"><i data-lucide="split" class="w-4 h-4 text-indigo-300"></i><span>股票分割</span></button>
 <div class="fd-group">外觀</div>
 <button type="button" class="fd-theme-switch" role="switch" :aria-checked="themeKnob === 'dark'" :aria-label="themeResolved === 'dark' ? '目前是深色模式，點一下切換為亮色' : '目前是亮色模式，點一下切換為深色'" @click.stop="onThemeClick($event)">
 <span class="fd-theme-lead" aria-hidden="true">
@@ -759,6 +762,7 @@
 <b class="fd-val fd-hold-pv" :class="plClass(holding.totalPL)"><span><span class="fd-pl-arrow" aria-hidden="true">{{ plArrow(holding.totalPL) }}</span>{{ plSign(holding.totalPL) }}<fd-num :value="holding.totalPL" mask></fd-num></span><span class="fd-hold-pct">（{{ plSign(holding.totalPL) }}{{ holding.totalPLRate }}%）</span></b>
 </div>
 </div>
+<p v-if="holding.splitNote" class="text-xs text-right text-amber-300">{{ holding.splitNote }}</p>
 <p class="fd-hold-src" :class="holding.isStale ? 'text-amber-400' : 'text-slate-400'">{{ holding.isStale ? '舊價 · ' : '' }}{{ holding.priceSource }}</p>
 </div>
 </div>
@@ -844,6 +848,7 @@
                                     <div class="fdm-mid">
                                         <div class="fdm-t1"><b style="color:rgb(var(--t-indigo-300))">{{ t.symbol }}</b> {{ t.name }}</div>
                                         <div class="fdm-t2">$ {{ t.price }} × {{ (t.shares || 0).toLocaleString() }} 股 · 費用 {{ ((t.fee || 0) + (t.tax || 0)).toLocaleString() }}</div>
+                                    <div v-if="tradeSplit(t)" class="text-xs text-amber-300">$ {{ tradeSplit(t).price.toFixed(2) }} × {{ tradeSplit(t).shares.toLocaleString() }} 股</div>
                                     </div>
                                     <div class="fdm-amt" :class="{ 'is-in': t.action === '賣出' }">{{ t.action === '賣出' ? '+' : '-' }}{{ formatCurrency(t.totalAmount) }}</div>
                                 </div>
@@ -889,12 +894,13 @@
                                         <span :class="trade.action === '買進' ? 'bg-rose-500/10 text-rose-400 border-rose-500/30' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'" class="px-2 py-0.5 rounded text-xs border font-bold">
                                             {{ trade.action }}
                                         </span>
+<div v-if="tradeSplit(trade)" class="mt-2"><span class="px-2 py-0.5 rounded text-xs border font-bold bg-amber-500/10 border-amber-500/30 text-amber-300">{{ tradeSplit(trade).label }}</span></div>
                                     </td>
                                     <td class="font-medium text-slate-100 whitespace-nowrap px-4 py-3">
                                         <span class="font-bold text-indigo-400 mr-1">{{ trade.symbol }}</span> {{ trade.name }}
                                     </td>
-                                    <td class="text-right font-medium text-slate-200 px-4 py-3">$ {{ trade.price }}</td>
-                                    <td class="text-right text-slate-300 px-4 py-3">{{ (trade.shares || 0).toLocaleString() }} 股</td>
+                                    <td class="text-right font-medium text-slate-200 px-4 py-3">$ {{ trade.price }}<span v-if="tradeSplit(trade)" class="block mt-2 text-amber-300">$ {{ tradeSplit(trade).price.toFixed(2) }}</span></td>
+                                    <td class="text-right text-slate-300 px-4 py-3">{{ (trade.shares || 0).toLocaleString() }} 股<span v-if="tradeSplit(trade)" class="block mt-2 text-amber-300">{{ tradeSplit(trade).shares.toLocaleString() }} 股</span></td>
                                     <td class="text-right text-slate-400 text-xs px-4 py-3">
                                         $ {{ ((trade.fee || 0) + (trade.tax || 0)).toLocaleString() }}
                                     </td>
@@ -909,7 +915,8 @@
                         </table>
                     </div>
                     <div class="fd-desktop fd-selstat mt-2 px-4 py-3 rounded-xl border text-xs flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-1" :class="selectedStockStats.n ? 'bg-indigo-500/10 border-indigo-500/30 text-slate-200' : 'bg-slate-900/50 border-slate-800 text-slate-400'">
-                        <span v-if="!selectedStockStats.n">勾選交易後，這裡會顯示筆數與金額合計</span>
+                        <span v-if="selectedStockStats.split" class="text-amber-300">股數以分割／合併後計算</span>
+<span v-if="!selectedStockStats.n">勾選交易後，這裡會顯示筆數與金額合計</span>
                         <div v-if="selectedStockStats.n" class="font-bold text-indigo-300">已勾選 {{ selectedStockStats.n }} 筆<span v-if="selectedStockStats.hidden" class="font-normal text-amber-300">（含 {{ selectedStockStats.hidden }} 筆目前未顯示）</span></div>
                         <div v-if="selectedStockStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">買進 {{ selectedStockStats.buyN }} 筆</span><span><b class="text-rose-300">{{ formatCurrency(selectedStockStats.buyAmt) }}</b><span class="text-slate-400">（{{ selectedStockStats.buyShares.toLocaleString() }} 股）</span></span></div>
                         <div v-if="selectedStockStats.n" class="flex items-center justify-between sm:justify-start sm:gap-1.5"><span class="text-slate-400 sm:text-slate-200">賣出 {{ selectedStockStats.sellN }} 筆</span><span><b class="text-emerald-300">{{ formatCurrency(selectedStockStats.sellAmt) }}</b><span class="text-slate-400">（{{ selectedStockStats.sellShares.toLocaleString() }} 股）</span></span></div>
@@ -956,6 +963,7 @@
 <div class="fd-group">常態設定</div>
 <button type="button" class="fd-tool" @click="openCategorySettings('map')"><i data-lucide="list-tree" class="w-4 h-4 text-teal-300"></i><span>類別與項目</span><span v-if="mismatchTotal" class="fd-badge">{{ mismatchTotal }}</span></button>
 <button type="button" class="fd-tool" @click="openPaymentSettings('methods')"><i data-lucide="credit-card" class="w-4 h-4 text-amber-300"></i><span>付款與帳單</span><span v-if="payMismatchTotal" class="fd-badge">{{ payMismatchTotal }}</span></button>
+<button type="button" class="fd-tool" @click="openSplitModal"><i data-lucide="split" class="w-4 h-4 text-indigo-300"></i><span>股票分割</span></button>
 <div class="fd-group">外觀</div>
 <button type="button" class="fd-theme-switch" role="switch" :aria-checked="themeKnob === 'dark'" :aria-label="themeResolved === 'dark' ? '目前是深色模式，點一下切換為亮色' : '目前是亮色模式，點一下切換為深色'" @click.stop="onThemeClick($event)">
 <span class="fd-theme-lead" aria-hidden="true">
@@ -1464,7 +1472,7 @@
                         <div v-if="realizedOpen === g.symbol" class="fd-rz-body">
                             <div v-for="(r, i) in g.rows" :key="i" class="fd-rz-row">
                                 <div class="fd-rz-line"><span>{{ r.date }}</span><span class="fd-rz-gain" :class="plClass(r.gain)">{{ plSign(r.gain) }}{{ formatCurrency(Math.round(r.gain)) }}</span></div>
-                                <p>{{ r.shares.toLocaleString() }} 股 × 平均成本 {{ r.avgCost.toFixed(2) }}</p>
+                                <p><span v-if="r.merge">合併零股・</span>{{ r.shares.toLocaleString() }} 股 × 平均成本 {{ r.avgCost.toFixed(2) }}</p>
                                 <p>淨收入 {{ Math.round(r.proceeds).toLocaleString() }} − 成本 {{ Math.round(r.cost).toLocaleString() }}</p>
                             </div>
                         </div>
@@ -1480,7 +1488,7 @@
                         </div>
                         <div class="fd-rz-body"><div class="fd-rz-row">
                             <p>{{ r.date }}</p>
-                            <p>{{ r.shares.toLocaleString() }} 股 × 平均成本 {{ r.avgCost.toFixed(2) }}</p>
+                            <p><span v-if="r.merge">合併零股・</span>{{ r.shares.toLocaleString() }} 股 × 平均成本 {{ r.avgCost.toFixed(2) }}</p>
                             <p>淨收入 {{ Math.round(r.proceeds).toLocaleString() }} − 成本 {{ Math.round(r.cost).toLocaleString() }}</p>
                         </div></div>
                     </div>
@@ -1494,7 +1502,7 @@
                             <tr v-for="(r, i) in realizedRowsDesc" :key="i">
                                 <td class="whitespace-nowrap px-4 py-3">{{ r.date }}</td>
                                 <td class="whitespace-nowrap px-4 py-3">{{ r.symbol }}<span class="block text-xs text-slate-400">{{ r.name }}</span></td>
-                                <td class="text-right px-4 py-3">{{ r.shares.toLocaleString() }}</td>
+                                <td class="text-right px-4 py-3"><span v-if="r.merge">合併零股 </span>{{ r.shares.toLocaleString() }}</td>
                                 <td class="text-right px-4 py-3">{{ r.avgCost.toFixed(2) }}</td>
                                 <td class="text-right px-4 py-3">{{ Math.round(r.cost).toLocaleString() }}</td>
                                 <td class="text-right px-4 py-3">{{ Math.round(r.proceeds).toLocaleString() }}</td>
@@ -1532,6 +1540,7 @@
                     </div>
                     <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-1">
                         <div class="font-bold text-indigo-300">股票交易 {{ importSummary.stock.total }} 筆</div>
+<div v-if="importPreview.splits && importPreview.splits.length" class="text-slate-300">股票分割設定 {{ importPreview.splits.length }} 筆（同代碼同日不重複）</div>
                         <div class="text-slate-300">將匯入 <b>{{ importSummary.stock.will }}</b> 筆</div>
                         <div v-if="importSummary.stock.dup" class="text-amber-300">疑似重複 {{ importSummary.stock.dup }} 筆</div>
                         <div v-if="importSummary.stock.invalid" class="text-rose-400">無法匯入 {{ importSummary.stock.invalid }} 筆</div>
@@ -1567,8 +1576,57 @@
                 </div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-800 fd-sticky-foot fd-foot-row">
                     <button @click="requestClose('showImportPreviewModal')" class="fd-foot-btn px-4 h-10 fd-btn-ghost rounded-lg text-xs font-bold">取消</button>
-                    <button @click="commitImport" :disabled="importSummary.exp.will + importSummary.stock.will === 0" class="fd-foot-btn px-4 h-10 fd-btn-primary text-white rounded-lg text-xs font-bold disabled:opacity-40">確認匯入 {{ importSummary.exp.will + importSummary.stock.will }} 筆</button>
+                    <button @click="commitImport" :disabled="importSummary.exp.will + importSummary.stock.will + importSummary.newSplits === 0" class="fd-foot-btn px-4 h-10 fd-btn-primary text-white rounded-lg text-xs font-bold disabled:opacity-40">確認匯入 {{ importSummary.exp.will + importSummary.stock.will }} 筆<template v-if="importSummary.newSplits">＋分割 {{ importSummary.newSplits }} 筆</template></button>
                 </div>
+            </div>
+        </div>
+        </transition>
+
+        <transition name="fd-modal">
+        <div v-if="showSplitModal" data-modal="showSplitModal" @click.self="onBackdrop('showSplitModal')" class="fd-form-wrap fd-split-wrap fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
+            <div class="fd-form-card glass-modal rounded-2xl w-full max-w-md border border-slate-700/80">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <h3 class="text-lg font-bold text-slate-100">{{ splitView === 'list' ? '股票分割' : (splitForm.id ? '修改股票分割' : '新增股票分割') }}</h3>
+                    <button type="button" @click="requestClose('showSplitModal')" class="text-slate-400 hover:text-white" aria-label="關閉"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div v-if="splitView === 'list'" class="fd-form-body text-xs space-y-3">
+                    <p v-if="!splitRows.length" class="text-slate-400">還沒有分割設定。</p>
+                    <div class="max-h-[50vh] overflow-y-auto space-y-2">
+                        <div v-for="s in splitRows" :key="s.id" class="border border-slate-800 rounded-lg p-3">
+                            <div class="flex items-center gap-2 text-sm text-slate-100"><span class="min-w-0 truncate"><b class="text-indigo-300">{{ s.symbol }}</b> {{ splitName(s.symbol) }}</span><span class="shrink-0 px-2 py-0.5 rounded border text-xs font-bold whitespace-nowrap" :class="splitPending(s) ? 'border-amber-500/30 text-amber-300' : 'border-slate-700 text-slate-400'">{{ splitPending(s) ? '待生效' : '已生效' }}</span></div>
+                            <div class="mt-1 flex items-center justify-between gap-2">
+                                <div class="min-w-0 flex flex-wrap gap-x-3 text-slate-400"><span class="whitespace-nowrap">{{ s.date }}・{{ s.type === 'merge' ? '合併 ' + s.n + '→1' : '分割 1→' + s.n }}</span><span v-if="s.cash !== undefined" class="whitespace-nowrap">返還 $ {{ s.cash.toLocaleString() }}</span></div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" @click="editSplit(s)" class="text-slate-400 hover:text-white p-1" aria-label="修改這筆分割"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                <button type="button" @click="removeSplit(s)" class="text-slate-400 hover:text-rose-400 p-1" aria-label="刪除這筆分割"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-3"><button type="button" @click="addSplit" class="px-4 py-2 fd-btn-primary is-stock text-white rounded-lg">＋ 新增分割</button></div>
+                </div>
+                <form v-else @submit.prevent="saveSplit" class="fd-form-body text-xs space-y-3">
+                    <div class="fd-seg2 fd-seg-soft fd-seg-lg fd-seg-block" role="group" aria-label="分割或合併" :style="{ '--n': 2, '--i': splitForm.type === 'merge' ? 1 : 0 }">
+                        <button type="button" @click="splitForm.type = 'split'" :aria-pressed="splitForm.type === 'split'" :class="{ 'is-on': splitForm.type === 'split' }">分割</button>
+                        <button type="button" @click="splitForm.type = 'merge'" :aria-pressed="splitForm.type === 'merge'" :class="{ 'is-on': splitForm.type === 'merge' }">合併</button>
+                    </div>
+                    <div><label class="block text-slate-400 mb-1">標的</label><select v-model="splitForm.symbol" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select><option value="" disabled>請選擇</option><option v-for="o in splitSymbols" :key="o.symbol" :value="o.symbol">{{ o.symbol }} {{ o.name }}</option></select></div>
+                    <div><label class="block text-slate-400 mb-1">生效日（恢復交易日）</label><input type="date" v-model="splitForm.date" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></div>
+                    <div><label class="block text-slate-400 mb-1">{{ splitForm.type === 'merge' ? '合併數' : '分割數' }}</label><input type="number" min="2" step="1" inputmode="numeric" placeholder="6" v-model="splitForm.n" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></div>
+                    <div v-if="splitForm.type === 'merge'"><div class="flex items-center gap-1 mb-1"><label class="text-slate-400">返還現金（選填）</label><fd-info label="返還現金說明"><span class="fd-tip-line">返還現金會自動新增一筆股票收入（日期＝生效日），並將扣除零股成本的差額計入已實現損益。</span></fd-info></div><input type="number" min="0" step="any" inputmode="decimal" v-model="splitForm.cash" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></div>
+                    <div v-if="splitForm.type === 'merge'"><label class="block text-slate-400 mb-1">付款方式</label><select v-model="splitForm.pay" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select><option v-for="pm in paymentMethodsList" :key="pm" :value="pm">{{ pm }}</option></select></div>
+                    <div v-if="splitPreview" class="text-slate-300 space-y-1">
+                        <p v-if="splitPreview.none">生效日前沒有持股，目前不影響持股數字。</p>
+                        <template v-else>
+                            <p>股數 {{ splitPreview.before.toLocaleString() }} → {{ splitPreview.after.toLocaleString() }}<span v-if="splitPreview.frac">（零股 {{ splitPreview.frac }} 股捨去）</span></p>
+                            <p>均價 $ {{ splitPreview.avgBefore.toFixed(2) }} → $ {{ splitPreview.avgAfter.toFixed(2) }}</p>
+                            <p v-if="!splitPreview.moved">總成本不變</p>
+                            <p v-else>總成本 {{ Math.round(splitPreview.costAfter).toLocaleString() }}</p>
+                            <p v-if="splitPreview.moved">已實現損益 {{ Math.round(splitPreview.gain).toLocaleString() }}</p>
+                        </template>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3"><button type="button" @click="cancelSplit" class="px-4 py-2 fd-btn-ghost">取消</button><button type="submit" :disabled="!splitValid" class="px-4 py-2 fd-btn-primary is-stock text-white rounded-lg disabled:opacity-40">確定</button></div>
+                </form>
             </div>
         </div>
         </transition>
@@ -1585,11 +1643,11 @@
                 <div class="space-y-2" role="radiogroup" aria-label="初始化範圍">
                     <label class="fd-reset-opt" :class="{ 'is-on': resetMode === 'data' }">
                         <input type="radio" name="resetMode" value="data" v-model="resetMode" class="fd-reset-radio">
-                        <span class="min-w-0"><b class="block text-sm text-slate-100">清除資料</b><span class="block text-xs text-slate-400 mt-1">清空日常收支 <b class="text-slate-200">{{ expenses.length }}</b> 筆與股票交易 <b class="text-slate-200">{{ stockTrades.length }}</b> 筆。類別、付款方式等設定保留。</span></span>
+                        <span class="min-w-0"><b class="block text-sm text-slate-100">清除資料</b><span class="block text-xs text-slate-400 mt-1">清空日常收支 <b class="text-slate-200">{{ expenses.length }}</b> 筆與股票交易 <b class="text-slate-200">{{ stockTrades.length }}</b> 筆。類別、付款方式、股票分割等設定保留。</span></span>
                     </label>
                     <label class="fd-reset-opt" :class="{ 'is-on': resetMode === 'settings' }">
                         <input type="radio" name="resetMode" value="settings" v-model="resetMode" class="fd-reset-radio">
-                        <span class="min-w-0"><b class="block text-sm text-slate-100">還原設定</b><span class="block text-xs text-slate-400 mt-1">類別與項目、付款與帳單、系統用途、顏色與選單清單回到初始預設。紀錄保留；不在新對照表內的紀錄會被標出，可再調整。登入與雲端連線不變。</span></span>
+                        <span class="min-w-0"><b class="block text-sm text-slate-100">還原設定</b><span class="block text-xs text-slate-400 mt-1">類別與項目、付款與帳單、系統用途、顏色與選單清單回到初始預設。<b v-if="splitRows.length" class="text-amber-300">會清除 {{ splitRows.length }} 筆股票分割，持股股數將不再換算。</b>紀錄保留；不在新對照表內的紀錄會被標出，可再調整。登入與雲端連線不變。</span></span>
                     </label>
                     <label class="fd-reset-opt" :class="{ 'is-on': resetMode === 'all' }">
                         <input type="radio" name="resetMode" value="all" v-model="resetMode" class="fd-reset-radio">
@@ -1778,17 +1836,18 @@
                     <button @click="requestClose('showExpenseModal')" class="text-slate-400 hover:text-white" aria-label="關閉"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
                 <form @submit.prevent="saveExpenseSubmit" class="fd-form-body text-xs">
+                    <p v-if="expenseLink" class="text-amber-300">由{{ expenseLink }}自動建立<br>{{ expenseLink === '股票合併' ? '需修改內容請到設定頁「股票分割」調整' : '需修改內容請到「ETF與股票」分頁調整' }}</p>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-slate-400 mb-1">類型</label>
-                            <select v-model="expenseForm.type" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
+                            <select :disabled="!!expenseLink" v-model="expenseForm.type" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option value="支出">支出 (-)</option>
                                 <option value="收入">收入 (+)</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">日期</label>
-                            <input v-model="expenseForm.date" type="date" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                            <input :disabled="!!expenseLink" v-model="expenseForm.date" type="date" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
@@ -1796,20 +1855,20 @@
                             <div class="flex justify-between items-center gap-2 mb-1">
                                 <label class="block text-slate-400 whitespace-nowrap">類別</label>
                                 <span class="flex items-center gap-2 whitespace-nowrap">
-                                    <button type="button" @click="openCategorySettings('map')" class="text-xs fd-btn-ghost is-sky" title="調整各類別可選的項目（類別與項目的對照）" aria-label="調整類別與項目的對照">對照</button>
-                                    <button type="button" @click="promptAddOption('category')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
+                                    <button type="button" v-if="!expenseLink" @click="openCategorySettings('map')" class="text-xs fd-btn-ghost is-sky" title="調整各類別可選的項目（類別與項目的對照）" aria-label="調整類別與項目的對照">對照</button>
+                                    <button type="button" v-if="!expenseLink" @click="promptAddOption('category')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
                                 </span>
                             </div>
-                            <select v-model="expenseForm.category" @change="onCategoryChange" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
+                            <select :disabled="!!expenseLink" v-model="expenseForm.category" @change="onCategoryChange" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-for="cat in formCategories" :key="cat" :value="cat">{{ cat }}</option>
                             </select>
                         </div>
                         <div>
                             <div class="flex justify-between items-center mb-1">
                                 <label class="block text-slate-400">項目</label>
-                                <button type="button" @click="promptAddOption('item')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
+                                <button type="button" v-if="!expenseLink" @click="promptAddOption('item')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
                             </div>
-                            <select v-model="expenseForm.item" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
+                            <select :disabled="!!expenseLink" v-model="expenseForm.item" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-if="formItems.legacy" :value="formItems.legacy">{{ formItems.legacy }}（不在此類別設定內）</option>
                                 <option v-for="it in formItems.list" :key="it" :value="it">{{ it }}</option>
                             </select>
@@ -1817,32 +1876,32 @@
                     </div>
                     <div>
                         <label class="block text-slate-400 mb-1">內容</label>
-                        <input v-model="expenseForm.content" type="text" placeholder="詳細內容說明..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                        <input :disabled="!!expenseLink" v-model="expenseForm.content" type="text" placeholder="詳細內容說明..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <div class="fd-lbl-row justify-between">
                                 <label class="text-slate-400">付款方式</label>
-                                <button type="button" @click="promptAddOption('payment')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
+                                <button type="button" v-if="!expenseLink" @click="promptAddOption('payment')" class="text-xs fd-btn-ghost is-accent">+ 新增</button>
                             </div>
-                            <select v-model="expenseForm.paymentMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
+                            <select :disabled="!!expenseLink" v-model="expenseForm.paymentMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" v-fd-select>
                                 <option v-for="pm in paymentMethodsList" :key="pm" :value="pm">{{ pm }}</option>
                             </select>
                         </div>
                         <div>
                             <template v-if="expensePrepaid">
                                 <div class="fd-lbl-row"><label class="text-slate-400">已付金額</label><fd-info label="已付金額"><span class="fd-tip-line">預付類付款方式：使用的金額記在這裡，儲存時「金額」會記為 0。</span></fd-info></div>
-                                <input key="paid" v-model.number="expenseForm.paidAmount" type="number" inputmode="numeric" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                                <input :disabled="!!expenseLink" key="paid" v-model.number="expenseForm.paidAmount" type="number" inputmode="numeric" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                             </template>
                             <template v-else>
                                 <div class="fd-lbl-row"><label class="text-slate-400">金額</label></div>
-                                <input key="amt" v-model.number="expenseForm.amount" type="number" inputmode="numeric" min="0" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                                <input :disabled="!!expenseLink" key="amt" v-model.number="expenseForm.amount" type="number" inputmode="numeric" min="0" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                             </template>
                         </div>
                     </div>
                     <div>
                         <label class="block text-slate-400 mb-1">備註</label>
-                        <input v-model="expenseForm.note" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
+                        <input :disabled="!!expenseLink" v-model="expenseForm.note" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -1856,7 +1915,7 @@
                     </div>
                     <div v-if="formCheck.length" class="fd-form-warn rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300"><div v-for="w in formCheckShort" :key="w">{{ w }}</div><div class="text-slate-400">{{ formCheckOnlyNote ? '只是提醒，仍可儲存' : '仍可儲存，之後可到設定修正' }}</div></div>
                     <div class="pt-3 flex items-center justify-end space-x-2 border-t border-slate-800 fd-sticky-foot">
-                        <button v-if="editingExpenseId" type="button" @click="deleteEditingExpense" class="fd-del-btn fd-btn-ghost is-danger" aria-label="刪除這筆收支">刪除</button>
+                        <button v-if="editingExpenseId && !expenseLink" type="button" @click="deleteEditingExpense" class="fd-del-btn fd-btn-ghost is-danger" aria-label="刪除這筆收支">刪除</button>
                         <button type="button" @click="requestClose('showExpenseModal')" class="px-4 py-2 fd-btn-ghost">取消</button>
                         <button type="submit" class="px-4 py-2 fd-btn-primary text-white rounded-lg">儲存</button>
                     </div>
@@ -2034,6 +2093,7 @@
         import { useGateUi } from './js/features/gate-ui.js';
         import { usePushUi } from './js/features/push-ui.js';
         import { useModals } from './js/features/modals.js';
+import { useSplitsUi } from './js/features/splits-ui.js';
         import { useCharts } from './js/features/charts.js';
         import { useImportExport } from './js/features/import-export.js';
         import { useSettingsUi } from './js/features/settings-ui.js';
@@ -2109,6 +2169,7 @@ import { FdInfo } from './js/features/info.js';
                 Object.assign(ctx, useSettingsUi(ctx));
                 Object.assign(ctx, useExpenses(ctx));
                 Object.assign(ctx, useStocks(ctx));
+                Object.assign(ctx, useSplitsUi(ctx));
                 Object.assign(ctx, useLedgerView(ctx));
                 Object.assign(ctx, useMobileCards(ctx));
         Object.assign(ctx, useNav(ctx));
@@ -2202,7 +2263,7 @@ import { FdInfo } from './js/features/info.js';
                 'requestClose', 'resetAllData', 'resetConfirmText', 'resetFilters', 'resetStockFilters',
                 'runToastAction', 'saveExpenseSubmit', 'saveStockTradeSubmit', 'selectedCategoryFilters',
                 'selectedExpenseIds', 'selectedExpenseStats', 'selectedItemFilters', 'selectedMonth', 'selectedPaymentFilters',
-                'selectedStockIds', 'selectedStockStats', 'selectedTypeFilters', 'selectedYear', 'setCardDay',
+                'selectedStockIds', 'showSplitModal', 'splitForm', 'splitView', 'addSplit', 'cancelSplit', 'splitName', 'splitPending', 'splitRows', 'splitSymbols', 'splitValid', 'splitPreview', 'openSplitModal', 'editSplit', 'saveSplit', 'removeSplit', 'tradeSplit', 'expenseLink', 'selectedStockStats', 'selectedTypeFilters', 'selectedYear', 'setCardDay',
                 'setCategoryColor', 'setCategoryKind', 'showAdvanceCol', 'showApiConfigModal', 'showBatchCopyModal',
                 'showBatchDateModal', 'showCardSettingsModal', 'showCategoryMapModal', 'showExpenseModal', 'showFlowSettingsModal',
                 'showImportHelpModal', 'showImportPreviewModal', 'showOptionManagerModal', 'showOtherCol', 'showRealizedModal', 'realizedTab', 'realizedOpen',

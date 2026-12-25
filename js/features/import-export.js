@@ -1,7 +1,8 @@
 // FinDash 功能模組：Excel 匯入／匯出
 // 由 index.html 的 setup() 原文搬出；ctx 是共用環境（其他模組提供的成員）。
 import { cleanSymbol } from '../logic/symbol.js';
-import { buildImportPreview, importAdditions, pickSheet } from '../logic/importer.js';
+import { buildImportPreview, importAdditions, pickSheet, importDate } from '../logic/importer.js';
+import { normalizeSplits, tradeAfterSplit } from '../logic/splits.js';
 import { assignCategoryColors } from '../logic/ledger.js';
 import { savingIncomeNote } from '../logic/datacheck.js';
 import { insertAtDayStart, fromSheetOrder } from '../logic/order.js';
@@ -61,9 +62,12 @@ export const useImportExport = (ctx) => {
             '成交股數': s.shares, 
             '手續費': s.fee, 
             '交易稅': s.tax, 
-            '總金額': s.totalAmount
+            '總金額': s.totalAmount,
+            ...(a => ({ '分割後單價': a ? +a.price.toFixed(2) : '', '分割後股數': a ? a.shares : '' }))(tradeAfterSplit(s, appSettings.value.stockSplits, todayStr()))
         }));
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockData), 'ETF股票交易歷史');
+        const splitData = normalizeSplits(appSettings.value.stockSplits).map(s => ({ 'ID': s.id, '股票代碼': s.symbol, '生效日': formatSlashDate(s.date), '類型': s.type === 'merge' ? '合併' : '分割', '分割/合併數': s.n, '返還現金': s.cash ?? '' }));
+        if (splitData.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(splitData), '股票分割');
 
         XLSX.writeFile(wb, `FinDash_財務報表_${todayStr()}.xlsx`);
     };
@@ -77,7 +81,9 @@ export const useImportExport = (ctx) => {
         if (!p) return null;
         const f = (list) => ({ total: list.length, invalid: list.filter(r => r.invalid).length, dup: list.filter(r => r.dup).length, mismatch: list.filter(r => r.mismatch).length, payBad: list.filter(r => r.payBad).length, savingIn: list.filter(r => r.savingIncome).length,
             will: list.filter(r => !r.invalid && !(p.skipDup && r.dup)).length });
-        return { linkedPay: ctx.defaultStockPay(), exp: f(p.expenses), stock: f(p.stocks), add: importAdditions(p.expenses, appSettings.value.categoryItems || {}, appSettings.value.hiddenOptions || [], p.skipDup) };
+        const have = normalizeSplits(appSettings.value.stockSplits);
+        const newSplits = (p.splits || []).filter(n => !have.some(h => h.symbol === n.symbol && h.date === n.date)).length;
+        return { newSplits, linkedPay: ctx.defaultStockPay(), exp: f(p.expenses), stock: f(p.stocks), add: importAdditions(p.expenses, appSettings.value.categoryItems || {}, appSettings.value.hiddenOptions || [], p.skipDup) };
     });
     const importIssues = computed(() => {
         const p = importPreview.value;
@@ -99,7 +105,9 @@ export const useImportExport = (ctx) => {
                 const sheetRows = (name, i) => { const nm = pickSheet(workbook.SheetNames, name, i); return nm ? XLSX.utils.sheet_to_json(workbook.Sheets[nm]) : []; };
                 const p = buildImportPreview(sheetRows('日常收支紀錄', 0), sheetRows('ETF股票交易歷史', 1), expenses.value, stockTrades.value, appSettings.value.categoryItems, todayStr(), XLSX.SSF, appSettings.value.hiddenOptions || [], appSettings.value, importDefaults());
                 if (!p.expenses.length && !p.stocks.length) { showToast('檔案裡沒有可匯入的資料，請確認欄位名稱（可看「匯入說明」）。', 'error'); return; }
-                importPreview.value = { fileName: file.name, ...p, skipDup: true, createLinked: false, addOptions: true };
+                const splits = normalizeSplits((workbook.SheetNames.includes('股票分割') ? XLSX.utils.sheet_to_json(workbook.Sheets['股票分割']) : [])
+                    .map((r, i) => ({ id: r['ID'] || `s${Date.now().toString(36)}${i}`, symbol: r['股票代碼'], date: importDate(r['生效日'], XLSX.SSF), type: r['類型'] === '合併' ? 'merge' : 'split', n: r['分割/合併數'], cash: r['返還現金'] })));
+                importPreview.value = { splits, fileName: file.name, ...p, skipDup: true, createLinked: false, addOptions: true };
                 showImportPreviewModal.value = true;
             } catch (err) {
                 console.warn('匯入解析失敗', err);
@@ -114,6 +122,8 @@ export const useImportExport = (ctx) => {
         if (!p) return;
         const keep = (r) => !r.invalid && !(p.skipDup && r.dup);
         captureUndo();
+        const have = normalizeSplits(appSettings.value.stockSplits);
+        appSettings.value.stockSplits = [...have, ...(p.splits || []).filter(n => !have.some(h => h.symbol === n.symbol && h.date === n.date))];
         // 一併新增缺少的類別、項目與對照（預設勾選）：新類別屬性＝一般消費、自動配色；既有類別補上檔案裡出現的項目
         if (p.addOptions) {
             const add = importAdditions(p.expenses, appSettings.value.categoryItems || {}, appSettings.value.hiddenOptions || [], p.skipDup);

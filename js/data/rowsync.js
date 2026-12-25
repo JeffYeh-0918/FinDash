@@ -9,7 +9,7 @@
 //  · 刪除：直接刪除。使用者有 10 秒可以復原，所以刪除延後到復原期過了才上傳；本機突然變成全空（例如瀏覽器資料被清掉）時要先確認。
 //  · 拉取：取「有變動的列」＋「雲端全部 ID」（用來發現別台刪除的）；本機剛刪、還沒上傳的列，不會被雲端的舊內容復活。
 //  · 衝突：同一筆被兩台各自修改，後寫入者為準（與設計一致，每人獨自使用）。
-import { buildRows, diffRows, mergePulled, settingsFp, fpRow, compareIds, TABLE } from '../logic/rowsync.js';
+import { buildRows, diffRows, mergePulled, settingsFp, sameSettings, fpRow, compareIds, TABLE } from '../logic/rowsync.js';
 
 const OVERLAP_MS = 60000;   // 拉取時往前多抓 1 分鐘：別台的交易晚一點才完成，也不會漏
 const CHUNK = 200;
@@ -66,7 +66,7 @@ export const createRowSyncEngine = ({
             h.onState('syncing');
             const cur = localState();
             const dE = diffRows(cur.e, snap.e), dT = diffRows(cur.t, snap.t);
-            const sChanged = cur.sFp !== snap.s;
+            const sChanged = !sameSettings(snap.s, cur.settings);
 
             // 本機突然全空（上次同步時有資料）：多半是瀏覽器資料被清掉或程式異常，不是使用者刪的 → 先問
             const snapTotal = Object.keys(snap.e).length + Object.keys(snap.t).length;
@@ -179,7 +179,7 @@ export const createRowSyncEngine = ({
         };
         const mE = mergePulled({ kind: 'e', local: d.expenses, changed: echo('e', chE), remoteIds: idsE, snapMap: snap.e });
         const mT = mergePulled({ kind: 't', local: d.stockTrades, changed: echo('t', chT), remoteIds: idsT, snapMap: snap.t });
-        const localSettingsUntouched = cur0.sFp === snap.s;
+        const localSettingsUntouched = sameSettings(snap.s, cur0.settings);
         const newSettings = sr.data && Object.keys(sr.data).length && sr.updatedAt && sr.updatedAt !== cursor.s && localSettingsUntouched ? sr.data : null;
 
         if (mE.changedCount || mT.changedCount || newSettings) {

@@ -1427,12 +1427,19 @@ h3 > .fd-tip { font-size: .75rem; }   /* 大標題旁的 ⓘ 與其他地方同�
 @media (min-width: 640px) { .fd-optgrid > .fd-sortchip { min-width: 8.5rem; } .fd-optgrid > .fd-sortchip > span { flex: 1; } }
 @media (max-width: 639px) {
     .fd-optgrid.fd-optgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .5rem; }
-    .fd-optgrid > .fd-sortchip { min-width: 0; padding-left: .25rem; padding-right: 0; }
+    .fd-optgrid > .fd-sortchip { min-width: 0; padding-left: .5rem; padding-right: 0; }
     .fd-optgrid > .fd-sortchip > * { margin-left: 0; }
     .fd-optgrid > .fd-sortchip > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .fd-optgrid .fd-opt-btn { width: 1.5rem; }
+    .fd-optgrid .fd-opt-btn { width: 1.375rem; }
+    .fd-optgrid > .fd-sortchip { column-gap: 0; }
 }
 
+/* 股票分割：滑動切換（選中＝主題色半透明底＋框線）、視窗固定上緣、連動紀錄的鎖定欄位轉灰 */
+:root .fd-seg2.fd-seg-soft.fd-seg-block::before { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+:root .fd-seg2.fd-seg-soft.fd-seg-block > button.is-on { color: var(--accent-text); }
+[data-modal].fd-form-wrap.fd-split-wrap { align-items: flex-start; padding-top: max(8vh, env(safe-area-inset-top, 0px)); }
+[data-modal].fd-form-wrap.fd-split-wrap > :first-child { margin-top: 0; }
+[data-modal="showExpenseModal"] input:disabled { opacity: .5; cursor: not-allowed; }
 /* ===== V27.7 5b 按鈕分級（只管顏色與狀態，不改高度）=====
    主要 fd-btn-primary（is-stock 藍、is-danger 紅）／次要 fd-btn-secondary（is-danger）／文字 fd-btn-ghost（is-accent、is-danger、is-link） */
 .fd-btn-primary { color: #fff; }

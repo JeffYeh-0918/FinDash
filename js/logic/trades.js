@@ -1,6 +1,7 @@
 // FinDash 純邏輯模組（不依賴畫面、Vue、瀏覽器），可直接用 Node 測試。
 import { cleanSymbol } from './symbol.js';
 import { DEFAULT_SYSTEM_ROLES } from './roles.js';
+import { activeSplits, applySplit } from './splits.js';
 
 export const sortTrades = (list) => [...list].sort((a, b) => {
     const d = String(a.date || '').localeCompare(String(b.date || ''));
@@ -8,11 +9,29 @@ export const sortTrades = (list) => [...list].sort((a, b) => {
     return (a.action === '賣出' ? 1 : 0) - (b.action === '賣出' ? 1 : 0);  // 同一天先算買進、再算賣出
 });
 // 已實現損益（移動平均成本法）：賣出淨收入 −（賣出當下平均成本 × 賣出股數）
-export const calcRealized = (trades) => {
-    const pos = {}; const by = {}; const rows = []; const ignored = []; let total = 0;
+export const calcRealized = (trades, splits = [], today = '9999-12-31') => {
+    const pending = activeSplits(splits, today);
+    const pos = {}; const by = {}; const rows = []; const ignored = []; let total = 0; const names = {};
+    const splitUntil = (date) => {
+        while (pending.length && pending[0].date <= date) {
+            const s = pending.shift(), p = pos[s.symbol];
+            if (!p || !(p.shares > 0)) continue;
+            const after = applySplit(p.shares, s);
+            const frac = s.type === 'merge' ? p.shares - after * s.n : 0;   // 湊不成 1 股的舊股數
+            // 有填返還現金：零股成本移出，差額算已實現；全部湊不成 1 股時，沒填就當返還 0
+            if (frac > 0 && (s.cash !== undefined || !after)) {
+                const cost = p.cost * frac / p.shares, proceeds = s.cash || 0, gain = proceeds - cost;
+                rows.push({ date: s.date, symbol: s.symbol, name: names[s.symbol] || '', merge: true, shares: frac, avgCost: p.cost / p.shares, proceeds, cost, gain });
+                p.cost -= cost; by[s.symbol] = (by[s.symbol] || 0) + gain; total += gain;
+            }
+            p.shares = after; if (!after) p.cost = 0;
+        }
+    };
     sortTrades(trades).forEach(t => {
         const sym = cleanSymbol(t.symbol);
         if (!sym) return;
+        splitUntil(t.date);
+        if (t.name) names[sym] = t.name;
         const p = pos[sym] || (pos[sym] = { shares: 0, cost: 0 });
         const shares = Number(t.shares || 0), amt = Number(t.totalAmount || 0);
         if (t.action === '買進') { p.shares += shares; p.cost += amt; }
@@ -29,7 +48,8 @@ export const calcRealized = (trades) => {
             by[sym] = (by[sym] || 0) + gain; total += gain;
         }
     });
-    return { total, by, rows, ignored };
+    splitUntil(today);
+    return { total, by, rows, ignored, pos };
 };
 // 已實現損益「依標的」：每檔一組（合計、筆數、交易由新到舊），依損益金額大小（不分正負）排序
 export const groupRealized = (rows) => {
@@ -41,16 +61,9 @@ export const groupRealized = (rows) => {
     return [...m.values()].sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain));
 };
 // 目前還持有的股票代碼（買進加、賣出減，與持股卡同一套算法）；已全數賣出的不算——抓報價只需要這些
-export const heldSymbols = (trades) => {
-    const shares = {};
-    sortTrades(trades).forEach(t => {
-        const sym = cleanSymbol(t.symbol);
-        if (!sym) return;
-        const n = Number(t.shares || 0);
-        if (t.action === '買進') shares[sym] = (shares[sym] || 0) + n;
-        else if (t.action === '賣出' && (shares[sym] || 0) > 0) shares[sym] = Math.max(0, shares[sym] - n);
-    });
-    return Object.keys(shares).filter(k => shares[k] > 0);
+export const heldSymbols = (trades, splits, today) => {
+    const { pos } = calcRealized(trades, splits, today);
+    return Object.keys(pos).filter(k => pos[k].shares > 0);
 };
 
 // 股息：項目（或類別）為「股息用途」綁定的名稱，內容為股票代碼；roles 由設定帶入，沒帶就用預設「股息」；未指定＝不計

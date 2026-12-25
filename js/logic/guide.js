@@ -9,7 +9,7 @@ export const GUIDE_STEPS = [
     { id: 'first', short: '記帳', required: true, title: '記第一筆收支', desc: '先來記一筆吧！不用先設定什麼，預設的類別和付款方式就能直接用，記完你就會看到畫面開始有變化。', action: '去記一筆', skip: '略過這關' },
     { id: 'pay', short: '付款', required: true, title: '看看付款方式', desc: '現金、信用卡、轉帳……有沒有符合你的習慣？有信用卡的話，可以在這裡填結帳日，之後就能看到每期要付多少。', action: '看付款方式', skip: '略過這關' },
     { id: 'cat', short: '類別', required: true, title: '看看類別與項目', desc: '類別和項目決定了報表怎麼分。看一下有沒有想增減的，也可以拖曳調整順序。', action: '看類別與項目', skip: '略過這關' },
-    { id: 'stock', short: '股票', required: false, title: '有在投資嗎？', desc: '有買 ETF 或股票的話，記下買賣，系統會自動算出持股與損益；沒有的話直接略過就好。', action: '去記股票', skip: '我沒有投資' },
+    { id: 'stock', short: '股票', required: false, title: '有在投資嗎？', desc: '有買 ETF 或股票的話，記下買賣，系統會自動算出持股與損益；沒有的話直接略過就好。股票有分割或合併時，到設定選單的「股票分割」登記。', action: '去記股票', skip: '我沒有投資' },
     { id: 'report', short: '報表', required: true, title: '看看月收支表', desc: '記了幾筆之後，到月收支表看看每個月的收入、支出和結餘，會更清楚錢花到哪裡去了。', action: '去看看', skip: '先不用' }
 ];
 
