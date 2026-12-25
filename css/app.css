@@ -709,8 +709,8 @@ input, select, textarea, button { font-variant-numeric: inherit; }
 :root.fd-theme-swap *:not(.fd-theme-switch):not(.fd-theme-switch *) { transition: none !important; }
 /* 果凍節奏再誇張一點：前進側 .18s、後側延遲 .1s 再慢慢收，過衝 */
 :root { --jelly: cubic-bezier(.34, 1.5, .64, 1); }
-.fd-seg2[data-dir="r"]::before { transition: right .18s var(--jelly-lead), left .4s .1s var(--jelly), opacity .2s ease; }
-.fd-seg2[data-dir="l"]::before { transition: left .18s var(--jelly-lead), right .4s .1s var(--jelly), opacity .2s ease; }
+.fd-seg2[data-dir="r"]::before { transition: right .2s var(--jelly-lead-sw), left .32s .13s var(--jelly), opacity .2s ease; }
+.fd-seg2[data-dir="l"]::before { transition: left .2s var(--jelly-lead-sw), right .32s .13s var(--jelly), opacity .2s ease; }
 .fd-bottom[data-dir="r"] .fd-bn-ind { transition: right .18s var(--jelly-lead), left .4s .1s var(--jelly), background-color .2s ease; }
 .fd-bottom[data-dir="l"] .fd-bn-ind { transition: left .18s var(--jelly-lead), right .4s .1s var(--jelly), background-color .2s ease; }
 /* 亮色：側欄／工具面板的線條圖示統一成同一個色（不用多色）；hover 才用強調色 */
@@ -740,8 +740,8 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 
 /* ===== V27.4c：點擊順暢、按下只預告一小段、下拉長出來、期別／月份滑動 ===== */
 /* 日夜開關：滑塊動畫縮短到 ~0.35s（整頁 0.22s 後才換色）；深色的月亮＝深黃色（與亮色的橘色太陽對稱） */
-.fd-theme-switch[aria-checked="true"] .fd-theme-knob { transition: right .14s var(--jelly-lead), left .3s .05s var(--jelly), background .25s ease; }
-.fd-theme-switch[aria-checked="false"] .fd-theme-knob { transition: left .14s var(--jelly-lead), right .3s .05s var(--jelly), background .25s ease; }
+.fd-theme-switch[aria-checked="true"] .fd-theme-knob { transition: right .2s var(--jelly-lead-sw), left .32s .13s var(--jelly), background .25s ease; }
+.fd-theme-switch[aria-checked="false"] .fd-theme-knob { transition: left .2s var(--jelly-lead-sw), right .32s .13s var(--jelly), background .25s ease; }
 .fd-theme-switch[aria-checked="true"] .fd-theme-ic.is-moon { color: #b8860b; }
 
 /* 按下預告：滑塊只朝「要去的那一側」多長出一小段（--ext），不是整段；真正的移動在放開後（果凍）。手機底部導覽不做預告 */
@@ -753,7 +753,6 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
     left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / var(--n) - var(--ext) * clamp(0, var(--i) - var(--j), 1));
     right: calc(var(--pad) + (100% - 2 * var(--pad)) * (var(--n) - 1 - var(--i)) / var(--n) - var(--ext) * clamp(0, var(--j) - var(--i), 1));
 }
-.fd-seg2:has(> button:active)::before { transition: left .12s ease-out, right .12s ease-out, opacity .2s ease; }
 .fd-nav:has(> .fd-nav-item:nth-child(2):active) { --ni-j: 0; --ni-ext: 8px; } .fd-nav:has(> .fd-nav-item:nth-child(3):active) { --ni-j: 1; --ni-ext: 8px; }
 .fd-nav:has(> .fd-nav-item:nth-child(4):active) { --ni-j: 2; --ni-ext: 8px; } .fd-nav:has(> .fd-nav-item:nth-child(5):active) { --ni-j: 3; --ni-ext: 8px; }
 .fd-nav-ind {
@@ -816,8 +815,9 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -we
 @container (min-width: 500px) { .fd-alloc { flex-direction: row; gap: 3rem; } .fd-alloc-cv { width: 15rem; flex: none; } }
 
 /* ===== V27.5c ===== */
-.fd-seg2 { --ext-press: 8px; }
-@media (pointer: coarse), (max-width: 640px) { .fd-seg2 { --ext-press: clamp(10px, calc((100% - 2 * var(--pad)) / var(--n) * .2), 28px); } }
+/* 按住的伸長量＝一格寬度的 20%（8～40px）；按住只伸長、不換動畫，速度與日夜開關相同 */
+:root { --jelly-lead-sw: cubic-bezier(.35, .6, .4, 1); }   /* 切換鈕果凍感：前緣先走、後緣晚 .13s 出發，中間拉長 */
+.fd-seg2 { --ext-press: clamp(8px, calc((100% - 2 * var(--pad)) / var(--n) * .2), 40px); }
 
 /* ===== V27.5d ===== */
 /* 篩選下拉（多選）：常駐＋class 切換 */
@@ -1274,7 +1274,6 @@ html.fd-spot-lock, html.fd-spot-lock body { overflow: hidden; }   /* 聚光燈�
 .fd-ms-all { color: var(--ms-text); }
 .fd-ms-chk { color: rgb(var(--ms-accent)); accent-color: rgb(var(--ms-accent)); }
 /* 切換開關：按下的當下就先朝目標那一側伸出一小段（觸控的 :active 有延遲，快速點一下看不到），放開後才果凍式移過去 */
-.fd-seg2.is-pressing::before { transition: left .12s ease-out, right .12s ease-out, opacity .2s ease; }
 
 /* ===== stage4h plus5：暖色模式的配色（綠＝「記收支」按鈕色、藍＝「記股票」按鈕色；選取明細＝主題色）===== */
 /* 電腦版明細選取（日常收支、ETF）：選取圈、選取列底色、勾選框改用主題色（手機版 .fdm 原本就已覆蓋） */
@@ -1480,3 +1479,10 @@ h3 > .fd-tip { font-size: .75rem; }   /* 大標題旁的 ⓘ 與其他地方同�
 .fd-btn-ghost.is-link { text-decoration: underline; }
 .fd-btn-primary:disabled, .fd-btn-secondary:disabled, .fd-btn-ghost:disabled { cursor: not-allowed; }
 
+/* 觸控輕點沒有「按住伸長」的前段，後緣等太久會像慢半拍：手機的後緣比電腦早一點（拉伸約 1.8 格、0.41 秒到位），電腦不變 */
+@media (pointer: coarse) {
+    .fd-seg2[data-dir="r"]::before { transition: right .2s var(--jelly-lead-sw), left .32s .09s var(--jelly), opacity .2s ease; }
+    .fd-seg2[data-dir="l"]::before { transition: left .2s var(--jelly-lead-sw), right .32s .09s var(--jelly), opacity .2s ease; }
+    .fd-theme-switch[aria-checked="true"] .fd-theme-knob { transition: right .2s var(--jelly-lead-sw), left .32s .09s var(--jelly), background .25s ease; }
+    .fd-theme-switch[aria-checked="false"] .fd-theme-knob { transition: left .2s var(--jelly-lead-sw), right .32s .09s var(--jelly), background .25s ease; }
+}
